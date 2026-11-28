@@ -615,6 +615,13 @@ test.describe('Visual Regression Tests', () => {
         .poll(() => thirdParty.some(url => url.startsWith('https://www.google.com/')))
         .toBe(true)
       await expect(page.locator('.embed-facade')).toHaveCount(0)
+
+      // Nothing keeps the clicks, so a reload starts both placeholders over:
+      // the notices and /privacy name the reload as the way to switch off.
+      await page.reload()
+      await waitForStableUI(page)
+      await expect(page.locator('.embed-facade')).toHaveCount(2)
+      await expect(page.locator('iframe')).toHaveCount(0)
     })
   })
 

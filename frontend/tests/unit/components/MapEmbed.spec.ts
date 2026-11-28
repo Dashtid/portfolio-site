@@ -6,8 +6,9 @@ import MapEmbed from '@/components/MapEmbed.vue'
 
 const MAP = 'https://www.google.com/maps/embed?pb=abc123'
 const NOTICE =
-  'Loads Google Maps, which may store data on your device. ' +
-  'Nothing is requested from Google until you press the button.'
+  'Loads Google Maps, which then receives your IP address and may read and store data on your device. ' +
+  'Nothing is requested from Google until you press the button, and reloading the page switches it off again. ' +
+  'More on the privacy page.'
 
 // Mounts the component and presses the placeholder's button.
 const loadMap = async (props: { url: string; title?: string }) => {
@@ -28,8 +29,10 @@ describe('MapEmbed', () => {
     expect(wrapper.find('.embed-facade').exists()).toBe(true)
     expect(wrapper.get('.embed-facade button').attributes('type')).toBe('button')
     expect(wrapper.get('.embed-facade p').text()).toBe(NOTICE)
-    // The placeholder links nowhere.
-    expect(wrapper.find('a').exists()).toBe(false)
+    // The placeholder's one link is the notice's, to the privacy page in the same tab.
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/privacy'])
+    expect(wrapper.get('.embed-facade p a').attributes('target')).toBeUndefined()
+    expect(wrapper.get('.embed-facade p a').text()).toBe('the privacy page')
   })
 
   it('names the button after the map and hides its icon from screen readers', () => {

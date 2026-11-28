@@ -6,8 +6,9 @@ import VideoEmbed from '@/components/VideoEmbed.vue'
 
 const VIDEO = 'https://www.youtube.com/embed/dQw4w9WgXcQ'
 const NOTICE =
-  'Plays from YouTube, run by Google, which may store data on your device. ' +
-  'Nothing is requested from YouTube until you press play.'
+  'Plays from YouTube, run by Google, which then receives your IP address and may read and store data on your device. ' +
+  'Nothing is requested from YouTube until you press play, and reloading the page switches it off again. ' +
+  'More on the privacy page.'
 
 // Mounts the component and presses the placeholder's button.
 const loadVideo = async (props: { url: string; title?: string }) => {
@@ -57,9 +58,17 @@ describe('VideoEmbed', () => {
     expect(new Set(ids).size).toBe(2)
   })
 
+  it('links the notice to the privacy page, in the same tab', () => {
+    const wrapper = mount(VideoEmbed, { props: { url: VIDEO } })
+    const link = wrapper.get('.embed-facade p a')
+    expect(link.attributes('href')).toBe('/privacy')
+    expect(link.attributes('target')).toBeUndefined()
+    expect(link.text()).toBe('the privacy page')
+  })
+
   it('links to the video on youtube.com, in a new tab', () => {
     const wrapper = mount(VideoEmbed, { props: { url: VIDEO } })
-    const link = wrapper.get('.embed-facade a')
+    const link = wrapper.get('.embed-facade a[target="_blank"]')
     expect(link.attributes('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
@@ -75,7 +84,7 @@ describe('VideoEmbed', () => {
     ]) {
       const wrapper = mount(VideoEmbed, { props: { url } })
       expect(wrapper.find('.embed-facade').exists()).toBe(true)
-      expect(wrapper.find('.embed-facade a').exists()).toBe(false)
+      expect(wrapper.find('.embed-facade a[target="_blank"]').exists()).toBe(false)
     }
   })
 

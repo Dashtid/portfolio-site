@@ -31,8 +31,14 @@
           :id="noticeId"
           class="mt-3 max-w-sm text-balance font-mono text-xs leading-normal text-slate-600 dark:text-slate-400"
         >
-          Plays from YouTube, run by Google, which may store data on your device. Nothing is
-          requested from YouTube until you press play.
+          Plays from YouTube, run by Google, which then receives your IP address and may read and
+          store data on your device. Nothing is requested from YouTube until you press play, and
+          reloading the page switches it off again. More on
+          <a
+            href="/privacy"
+            class="text-slate-600 underline underline-offset-2 transition-colors hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-500 dark:text-slate-400 dark:hover:text-primary-400"
+            >the privacy page</a
+          >.
         </p>
         <a
           v-if="watchUrl"
@@ -75,10 +81,12 @@ import { useEmbedValidator } from '@/composables/useEmbedValidator'
  * VideoEmbed Component
  *
  * YouTube embed that loads on a click. Until then the box holds a
- * placeholder: a play button described by a notice, and a link to the video
- * on youtube.com. The server and the first client render both produce the
- * placeholder; only the button's click creates the iframe, which then takes
- * focus. The iframe carries no role/tabindex overrides (D3-FE-05):
+ * placeholder: a play button described by a notice, which links to /privacy,
+ * and a link to the video on youtube.com. The notice names what Google gets
+ * and how to switch the frame off again: nothing keeps the click, so a reload
+ * starts from the placeholder. The server and the first client render both
+ * produce the placeholder; only the button's click creates the iframe, which
+ * then takes focus. The iframe carries no role/tabindex overrides (D3-FE-05):
  * role="application" forced screen readers into application mode and
  * tabindex="0" double-stopped keyboard focus — the iframe is already
  * focusable and YouTube's player manages its own keyboard interaction. The
