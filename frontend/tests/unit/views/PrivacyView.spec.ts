@@ -38,6 +38,7 @@ const SRC = resolve(REPO_ROOT, 'frontend/src')
 const OPT_OUT_KEY = 'portfolio-analytics-opt-out'
 const LINKEDIN = 'https://www.linkedin.com/in/david-dashti/'
 const GOOGLE_PRIVACY_POLICY = 'https://policies.google.com/privacy'
+const VERCEL_PRIVACY_POLICY = 'https://vercel.com/legal/privacy-notice'
 const IMY = 'https://www.imy.se/'
 
 const COUNTED = 'Visits from this browser are counted, as described above.'
@@ -154,23 +155,25 @@ describe('PrivacyView', () => {
     vi.setSystemTime(new Date('2031-03-05T12:00:00Z'))
     try {
       const wrapper = await mountView()
-      expect(wrapper.text()).toContain('Last updated: 27 November 2026')
+      expect(wrapper.text()).toContain('Last updated: 29 November 2026')
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it("links to LinkedIn, Google's privacy policy and IMY, each in a new tab", async () => {
+  it("links to LinkedIn, Google's and Vercel's privacy policies and IMY, each in a new tab", async () => {
     const wrapper = await mountView()
     const external = wrapper.findAll('a[target="_blank"]')
     expect(external.map(link => link.attributes('href'))).toEqual([
       LINKEDIN,
       GOOGLE_PRIVACY_POLICY,
+      VERCEL_PRIVACY_POLICY,
       IMY
     ])
     expect(external.map(link => link.text())).toEqual([
       'linkedin.com/in/david-dashti (opens in a new tab)',
       'policies.google.com/privacy (opens in a new tab)',
+      'vercel.com/legal/privacy-notice (opens in a new tab)',
       'imy.se (opens in a new tab)'
     ])
     for (const link of external) {
@@ -209,7 +212,10 @@ describe('PrivacyView', () => {
         'Encrypted database backups',
         "30 days on GitHub, and up to 60 days in Fly.io's disk snapshots, so a deleted record can survive that long in a backup"
       ],
-      ["Vercel's request logs", 'a short time, kept by Vercel to run its service'],
+      [
+        "Vercel's request logs",
+        "up to a day in the logs this site can see; for Vercel's own purposes, until Vercel no longer needs them (its privacy policy names no fixed period)"
+      ],
       [
         'The daily random value behind the visitor key',
         'until the end of the day (UTC), in memory only'
@@ -299,27 +305,71 @@ describe('PrivacyView', () => {
     )
   })
 
-  it("names the site's one cookie, Google's after a click and what a refused sign-in keeps", async () => {
+  it("names the site's two cookies, Google's after a click and what a refused sign-in keeps", async () => {
     const wrapper = await mountView()
     // api/v1/auth.py: GET /api/v1/auth/github sets github_oauth for five
-    // minutes, and auth.login_refused logs the account's id and login.
+    // minutes, and auth.login_refused logs the account's id and login. A
+    // passed Vercel firewall challenge leaves a one-hour session cookie.
     // VideoEmbed.vue and MapEmbed.vue load Google's frame only on a click.
     const items = wrapper.findAll('li').map(item => item.text())
     const paragraphs = wrapper.findAll('p').map(paragraph => paragraph.text())
     expect(items).toContain(
-      "This site sets no cookies for visitors (starting the owner's sign-in sets one), and nothing here follows you to other websites."
+      "This site sets no cookies for visitors, with two exceptions described below: starting the owner's sign-in, and a security check that Vercel, the site's host, may show if it suspects an attack. Until you click a video or map, nothing here follows you to other websites."
     )
     expect(items).toContain(
       'Videos and maps stay switched off until you click them. Until then, nothing is requested from YouTube or Google; after a click, Google may set its own cookies.'
     )
     expect(paragraphs).toContain(
-      "This site sets no cookies for visitors; only starting the owner's sign-in, described below, sets one. The site uses your browser's own storage for:"
+      "This site sets no cookies for visitors, with two exceptions. Starting the owner's sign-in, described below, sets one. And if Vercel's firewall takes a visit for an attack, it shows a security check first; a browser that passes keeps a Vercel cookie for an hour, so that the check is not repeated. The site uses your browser's own storage for:"
     )
     expect(paragraphs).toContain(
       "The sign-in at /admin is for the site owner only, and goes through GitHub. Starting it sets a cookie on api.dashti.se that ties the sign-in to your browser for five minutes. If GitHub then names an account other than the owner's, the sign-in is refused, and the server log keeps that account's GitHub username and account number with the refusal."
     )
     expect(paragraphs).toContain(
-      'Under the GDPR you can ask to see the data held about you, to have it corrected or deleted, or to limit how it is used. Apart from a refused sign-in, which the server log keeps with its GitHub account, the records above are built so that they cannot be traced back to a person, so there is usually nothing I can find and connect to you; if you send the date and time of a visit, or the GitHub username you tried to sign in with, I will look and tell you what I found. Send requests as a LinkedIn message; you will get an answer within a month.'
+      "Under the GDPR you can ask to see the data held about you, to have it corrected or deleted, or to limit how it is used. Apart from a refused sign-in, which the server log keeps with its GitHub account, the site's own records do not name you, so there is usually nothing I can find and connect to you; if you send the date and time of a visit, or the GitHub username you tried to sign in with, I will look and tell you what I found. Send requests as a LinkedIn message; you will get an answer within a month."
+    )
+  })
+
+  it('names the legal basis of a clicked embed and of Vercel, and the right to object to each record', async () => {
+    const wrapper = await mountView()
+    // VideoEmbed.vue and MapEmbed.vue keep no record of a click, so a reload
+    // starts from the placeholder. The pin starts inside the link run, so the
+    // closing parenthesis after the link is checked too.
+    expect(wrapper.text()).toContain(
+      'policies.google.com/privacy (opens in a new tab)). Videos play in YouTube\'s privacy-enhanced mode (youtube-nocookie.com). If you are signed in to Google, Google may also store what you load with your Google account. Each click is your consent for that one video or map, and that consent is the legal basis for loading it (Article 6(1)(a)). You can withdraw it at any time by reloading the page, which removes the video or map and shows the placeholder again. Withdrawing does not undo what Google has already received, and anything Google stored on your device stays until it expires or you clear it in your browser. Instead of playing a video here, you can follow its "Watch on YouTube" link.'
+    )
+    const items = wrapper.findAll('li').map(item => item.text())
+    expect(items).toContain(
+      'Vercel hosts the website. Like any web host, it receives your IP address and browser details with each page you open, and keeps them in its request logs. The purpose is delivering the site and keeping it secure; the legal basis is legitimate interest (Article 6(1)(f)). Vercel also uses this data for its own purposes, such as running, securing and improving its services, under its own privacy policy, and requests about that use go to Vercel.'
+    )
+    expect(items).toContain(
+      'Google receives data only after you click a video or a map, as described above. Google and I are responsible together for that data reaching Google, so you can send requests about that step to either of us; what Google does with the data afterwards is up to Google alone, and requests about that go to Google.'
+    )
+    expect(wrapper.text()).toContain(
+      "This site sells no data and uses none for advertising; what Google and Vercel do with data for their own purposes is set out in their own privacy policies (Vercel's is at vercel.com/legal/privacy-notice (opens in a new tab))."
+    )
+    expect(wrapper.text()).toContain(
+      'and may read and store cookies or other data on your device under its own privacy policy ('
+    )
+    // The right to object sits in its own section, apart from the other text
+    // (GDPR Article 21(4)), and names every record the page bases on
+    // legitimate interest.
+    const objection = wrapper
+      .findAll('section')
+      .find(section => section.find('h2#objection').exists())
+    expect(objection).toBeDefined()
+    const objectionText = [
+      ...objection!.findAll('p').map(paragraph => paragraph.text()),
+      ...objection!.findAll('li').map(item => item.text())
+    ]
+    expect(objectionText).toContain(
+      'You can object to the visit statistics and the performance measurements at any time, without giving a reason. Two ways:'
+    )
+    expect(objectionText).toContain(
+      'Turn on Global Privacy Control or Do Not Track in your browser. This site then counts nothing and sends no performance measurements, and its server throws away any visit note that carries the signal.'
+    )
+    expect(objectionText).toContain(
+      "You can also object at any time to the server logs, the error reports and Vercel's request logs, for reasons that concern your own situation, in a LinkedIn message. They keep the site secure and working, but I will stop using your data in them unless I can show that a compelling reason to continue overrides your interests and rights. I will tell you the outcome within a month."
     )
   })
 })

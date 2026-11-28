@@ -143,7 +143,7 @@ import {
  * commit and moves LAST_UPDATED, a literal rather than a date formatted at
  * render time, so the prerendered page and the client always agree on it.
  */
-const LAST_UPDATED = '27 November 2026'
+const LAST_UPDATED = '29 November 2026'
 
 const DESCRIPTION =
   'This page says what this website records about the people who read it, why, who else handles it, how long it is kept, and what you can do about it.'
@@ -152,6 +152,7 @@ const INTRO = `${DESCRIPTION} It describes how the site works today, and it chan
 
 const LINKEDIN = 'https://www.linkedin.com/in/david-dashti/'
 const GOOGLE_PRIVACY_POLICY = 'https://policies.google.com/privacy'
+const VERCEL_PRIVACY_POLICY = 'https://vercel.com/legal/privacy-notice'
 const IMY = 'https://www.imy.se/'
 
 /** Text, or a link to another site, which opens in a new tab. */
@@ -178,7 +179,7 @@ const sections: Section[] = [
       {
         kind: 'list',
         items: [
-          "This site sets no cookies for visitors (starting the owner's sign-in sets one), and nothing here follows you to other websites.",
+          "This site sets no cookies for visitors, with two exceptions described below: starting the owner's sign-in, and a security check that Vercel, the site's host, may show if it suspects an attack. Until you click a video or map, nothing here follows you to other websites.",
           'For each page you open, the site records the page, your country, the website that sent you (its domain only) and a visitor key that changes every day. Your IP address and browser details are not stored with it.',
           'Videos and maps stay switched off until you click them. Until then, nothing is requested from YouTube or Google; after a click, Google may set its own cookies.',
           'If your browser sends Global Privacy Control or Do Not Track, nothing is counted. You can also switch counting off below.'
@@ -263,7 +264,7 @@ const sections: Section[] = [
       {
         kind: 'paragraph',
         runs: [
-          "This site sets no cookies for visitors; only starting the owner's sign-in, described below, sets one. The site uses your browser's own storage for:"
+          "This site sets no cookies for visitors, with two exceptions. Starting the owner's sign-in, described below, sets one. And if Vercel's firewall takes a visit for an attack, it shows a security check first; a browser that passes keeps a Vercel cookie for an hour, so that the check is not repeated. The site uses your browser's own storage for:"
         ]
       },
       {
@@ -279,16 +280,16 @@ const sections: Section[] = [
       {
         kind: 'paragraph',
         runs: [
-          "None of these names you, and none is sent anywhere. You can clear them in your browser's settings for this site at any time."
+          "None of the items in this list names you, and none is sent anywhere. You can clear them in your browser's settings for this site at any time."
         ]
       },
       { kind: 'heading', text: 'Videos and maps' },
       {
         kind: 'paragraph',
         runs: [
-          "The videos come from YouTube and the maps from Google Maps, both run by Google. Each shows a placeholder until you click it, and nothing is requested from Google before that. When you click, your browser connects to Google, which receives your IP address, your browser details and this site's address (not the page's), and may store cookies or other data on your device under its own privacy policy (",
+          "The videos come from YouTube and the maps from Google Maps, both run by Google. Each shows a placeholder until you click it, and nothing is requested from Google before that. When you click, your browser connects to Google, which receives your IP address, your browser details and this site's address (not the page's), and may read and store cookies or other data on your device under its own privacy policy (",
           { text: 'policies.google.com/privacy', href: GOOGLE_PRIVACY_POLICY },
-          '). Videos play in YouTube\'s privacy-enhanced mode (youtube-nocookie.com). Each click is your choice for that one video or map; reloading the page shows the placeholder again. You can also follow the "Watch on YouTube" link instead.'
+          '). Videos play in YouTube\'s privacy-enhanced mode (youtube-nocookie.com). If you are signed in to Google, Google may also store what you load with your Google account. Each click is your consent for that one video or map, and that consent is the legal basis for loading it (Article 6(1)(a)). You can withdraw it at any time by reloading the page, which removes the video or map and shows the placeholder again. Withdrawing does not undo what Google has already received, and anything Google stored on your device stays until it expires or you clear it in your browser. Instead of playing a video here, you can follow its "Watch on YouTube" link.'
         ]
       },
       { kind: 'heading', text: 'Signing in' },
@@ -307,18 +308,20 @@ const sections: Section[] = [
       {
         kind: 'list',
         items: [
-          'Vercel hosts the website. Like any web host, it receives your IP address and browser details with each page you open.',
+          'Vercel hosts the website. Like any web host, it receives your IP address and browser details with each page you open, and keeps them in its request logs. The purpose is delivering the site and keeping it secure; the legal basis is legitimate interest (Article 6(1)(f)). Vercel also uses this data for its own purposes, such as running, securing and improving its services, under its own privacy policy, and requests about that use go to Vercel.',
           'Fly.io hosts the server and its database, in Stockholm, and keeps the server logs.',
           'Sentry receives the error and performance reports, and stores them in its EU region, in Germany.',
           'ipapi.co receives the shortened IP address for the country lookup.',
           'GitHub stores encrypted backups of the database, which include the visit records. It cannot read them.',
-          'Google receives data only after you click a video or a map, as described above.'
+          'Google receives data only after you click a video or a map, as described above. Google and I are responsible together for that data reaching Google, so you can send requests about that step to either of us; what Google does with the data afterwards is up to Google alone, and requests about that go to Google.'
         ]
       },
       {
         kind: 'paragraph',
         runs: [
-          "Most of these companies are based in the United States. Where your data leaves the EU or EEA, they rely on the EU-US Data Privacy Framework or the European Commission's standard contractual clauses, as their terms describe. Nothing is sold, and nothing is used for advertising."
+          "Most of these companies are based in the United States. Where your data leaves the EU or EEA, they rely on the EU-US Data Privacy Framework or the European Commission's standard contractual clauses, as their terms describe. This site sells no data and uses none for advertising; what Google and Vercel do with data for their own purposes is set out in their own privacy policies (Vercel's is at ",
+          { text: 'vercel.com/legal/privacy-notice', href: VERCEL_PRIVACY_POLICY },
+          ').'
         ]
       }
     ]
@@ -338,7 +341,10 @@ const sections: Section[] = [
             'Encrypted database backups',
             "30 days on GitHub, and up to 60 days in Fly.io's disk snapshots, so a deleted record can survive that long in a backup"
           ],
-          ["Vercel's request logs", 'a short time, kept by Vercel to run its service'],
+          [
+            "Vercel's request logs",
+            "up to a day in the logs this site can see; for Vercel's own purposes, until Vercel no longer needs them (its privacy policy names no fixed period)"
+          ],
           [
             'The daily random value behind the visitor key',
             'until the end of the day (UTC), in memory only'
@@ -362,18 +368,24 @@ const sections: Section[] = [
       {
         kind: 'paragraph',
         runs: [
-          'You can object to the visit statistics at any time, without giving a reason. Two ways:'
+          'You can object to the visit statistics and the performance measurements at any time, without giving a reason. Two ways:'
         ]
       },
       {
         kind: 'list',
         items: [
-          'Turn on Global Privacy Control or Do Not Track in your browser. This site then counts nothing, and its server throws away any visit note that carries the signal.',
+          'Turn on Global Privacy Control or Do Not Track in your browser. This site then counts nothing and sends no performance measurements, and its server throws away any visit note that carries the signal.',
           'Use the switch below. It applies to this browser.'
         ]
       },
       { kind: 'switch' },
-      { kind: 'paragraph', runs: ['Without JavaScript, the site counts nothing at all.'] }
+      { kind: 'paragraph', runs: ['Without JavaScript, the site counts nothing at all.'] },
+      {
+        kind: 'paragraph',
+        runs: [
+          "You can also object at any time to the server logs, the error reports and Vercel's request logs, for reasons that concern your own situation, in a LinkedIn message. They keep the site secure and working, but I will stop using your data in them unless I can show that a compelling reason to continue overrides your interests and rights. I will tell you the outcome within a month."
+        ]
+      }
     ]
   },
   {
@@ -383,7 +395,7 @@ const sections: Section[] = [
       {
         kind: 'paragraph',
         runs: [
-          'Under the GDPR you can ask to see the data held about you, to have it corrected or deleted, or to limit how it is used. Apart from a refused sign-in, which the server log keeps with its GitHub account, the records above are built so that they cannot be traced back to a person, so there is usually nothing I can find and connect to you; if you send the date and time of a visit, or the GitHub username you tried to sign in with, I will look and tell you what I found. Send requests as a LinkedIn message; you will get an answer within a month.'
+          "Under the GDPR you can ask to see the data held about you, to have it corrected or deleted, or to limit how it is used. Apart from a refused sign-in, which the server log keeps with its GitHub account, the site's own records do not name you, so there is usually nothing I can find and connect to you; if you send the date and time of a visit, or the GitHub username you tried to sign in with, I will look and tell you what I found. Send requests as a LinkedIn message; you will get an answer within a month."
         ]
       },
       {
