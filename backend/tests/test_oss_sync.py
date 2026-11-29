@@ -1,16 +1,21 @@
 """Tests for the OSS sync service.
 
-Avoids the network entirely — the fetch path is tested at the endpoint
-layer with a mocked refresh. Here we cover the pure-function pipeline
-(_classify_response + _node_to_row) against the real fixture, plus the
-PAT-missing failure mode.
+Avoids the network entirely. Covers the pure-function pipeline
+(_classify_response + _node_to_row) against the real fixture, the
+PAT-missing failure mode and refresh() with _fetch_payload replaced.
+TestFetchPayloadThroughGitHubKit runs _fetch_payload itself through
+githubkit's client with a mock transport.
 """
 
 import json
 import logging
+import os
+import subprocess
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from sqlalchemy import select
@@ -19,15 +24,24 @@ from app.config import settings
 from app.models.oss import OssContribution
 from app.schemas.oss import OssDashboardResponse
 from app.services.bucket_classifier import Bucket
-from app.services.oss_queries import DONE_WINDOW_DAYS, TRACKED_REPOS, shard_tracked_repos
+from app.services.oss_queries import (
+    DONE_WINDOW_DAYS,
+    MERGE_INFO_PREVIEW_ACCEPT,
+    OSS_DASHBOARD_QUERY,
+    TRACKED_REPOS,
+    build_dashboard_variables,
+    shard_tracked_repos,
+)
 from app.services.oss_sync import (
     OssSyncError,
     OssSyncService,
     _node_to_row,
     _truncated_searches,
 )
+from tests import github_fetch_scenario
 from tests.conftest import TestSessionLocal
 
+_BACKEND = Path(__file__).resolve().parents[1]
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "oss_dashboard_response.json"
 
 # The fixture's grype PR merged before the closed window: only the
@@ -208,6 +222,72 @@ class TestRefreshGuards:
                 pass
         # The endpoint discriminates 503 vs 502 on this attribute.
         assert exc_info.value.is_pat_missing is True
+
+
+class TestFetchPayloadThroughGitHubKit:
+    """_fetch_payload with githubkit's own client: only the transport is a mock.
+
+    tests/github_fetch_scenario.py runs the fetch, in this process with
+    httpx2 and in a child process with httpx, the flavour githubkit falls
+    back to when httpx2 is not installed.
+    """
+
+    @staticmethod
+    def _assert_one_graphql_post(sent: dict[str, Any], flavour: str) -> None:
+        assert sent["httpx"] == flavour
+        [request] = sent["requests"]
+        assert request["method"] == "POST"
+        assert (request["scheme"], request["host"], request["path"]) == (
+            "https",
+            "api.github.com",
+            "/graphql",
+        )
+        assert request["query"] == ""
+        headers = request["headers"]
+        assert headers["authorization"] == f"token {github_fetch_scenario.TOKEN}"
+        assert headers["accept"] == MERGE_INFO_PREVIEW_ACCEPT
+        assert headers["user-agent"] == "portfolio-oss-dashboard/0.1"
+        assert headers["content-type"] == "application/json"
+        assert request["body"] == {
+            "query": OSS_DASHBOARD_QUERY,
+            "variables": build_dashboard_variables(
+                repos=shard_tracked_repos()[0], as_of=github_fetch_scenario.NOW
+            ),
+        }
+        assert "error" not in sent
+        assert sent["payload"] == github_fetch_scenario.graphql_data()
+        parsed = OssDashboardResponse.model_validate(sent["payload"])
+        assert parsed.rate_limit.remaining == 4993
+        assert [node.id for node in parsed.authored_merged.nodes] == [
+            "PR_kwDOExampleDONE01",
+            OLD_MERGED_NODE_ID,
+        ]
+
+    @pytest.mark.asyncio
+    async def test_one_graphql_post_with_the_pat_returns_the_data_object(self):
+        sent = await github_fetch_scenario.fetch(github_fetch_scenario.TOKEN)
+        self._assert_one_graphql_post(sent, "httpx2")
+
+    def test_the_httpx_fallback_sends_the_same_request(self, tmp_path: Path):
+        out = tmp_path / "sent.json"
+        proc = subprocess.run(
+            [sys.executable, "-m", "tests.github_fetch_scenario", str(out)],
+            cwd=_BACKEND,
+            env={**os.environ, "GITHUBKIT_HTTPX2_DISABLE_FLAG": "1"},
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr[-4000:]
+        self._assert_one_graphql_post(json.loads(out.read_text(encoding="utf-8")), "httpx")
+
+    @pytest.mark.asyncio
+    async def test_no_request_without_a_pat(self):
+        sent = await github_fetch_scenario.fetch(None)
+        assert sent["requests"] == []
+        assert "payload" not in sent
+        assert sent["error"]["is_pat_missing"] is True
 
 
 class TestPatSanitization:
