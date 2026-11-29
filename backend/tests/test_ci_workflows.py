@@ -52,9 +52,98 @@ def test_deploys_and_push_e2e_runs_accept_main_only() -> None:
         assert condition.count("github.ref") == 1, name
 
 
+def _needs(job: dict[str, Any]) -> list[str]:
+    """A job's `needs:` as a list, whether it names one job or several."""
+    needs = job.get("needs", [])
+    return [needs] if isinstance(needs, str) else list(needs)
+
+
 def test_the_rebake_deploys_from_main_only() -> None:
+    jobs = _load("rebake-frontend.yml")["jobs"]
+    rebake = jobs["rebake"]
+    # One ref check, and the gate's answer: main's tip passed its pipeline push run.
+    assert _condition(rebake) == (
+        "github.ref == 'refs/heads/main' && needs.gate.outputs.deploy == 'true'"
+    )
+    assert _needs(rebake) == ["gate"]
+    gate = jobs["gate"]
+    assert gate["outputs"] == {"deploy": "${{ steps.pipeline.outputs.deploy }}"}
+    assert [step.get("id") for step in gate["steps"]] == ["pipeline"]
+
+
+def test_the_rebake_runs_daily_and_by_hand() -> None:
+    triggers = _triggers(_load("rebake-frontend.yml"))
+    assert set(triggers) == {"schedule", "workflow_dispatch"}
+    assert triggers["schedule"] == [{"cron": "17 4 * * *"}]
+
+
+def test_only_the_rebake_keepalive_job_holds_actions_write() -> None:
+    # actions: write can delete the repository's artifacts, so it stays out of
+    # the job that holds the Vercel token and out of the gate.
+    workflow = _load("rebake-frontend.yml")
+    assert workflow["permissions"] == {"contents": "read"}
+    jobs = workflow["jobs"]
+    holders = [
+        name
+        for name, job in jobs.items()
+        if (job.get("permissions") or {}).get("actions") == "write"
+    ]
+    assert holders == ["keepalive"]
+    keepalive = jobs["keepalive"]
+    assert keepalive["permissions"] == {"actions": "write"}
+    [step] = keepalive["steps"]
+    assert "uses" not in step
+    assert step["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    assert "rebake-frontend.yml/enable" in step["run"]
+    # No `needs` either way: a failed enable call must not stop a deploy.
+    assert _needs(keepalive) == []
+    assert all("keepalive" not in _needs(job) for job in jobs.values())
+
+
+def test_the_rebake_gate_reads_runs_and_commits_with_no_action_beside_the_token() -> None:
+    gate = _load("rebake-frontend.yml")["jobs"]["gate"]
+    assert gate["permissions"] == {"actions": "read", "contents": "read"}
+    [step] = gate["steps"]
+    assert "uses" not in step
+    assert step["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    # A job that names the production environment adds a deployment record
+    # there, where scripts/deployed-commits.py looks for the last deploys.
+    assert "environment" not in gate
+    # Room for the step's 25-minute wait.
+    assert gate["timeout-minutes"] == 30
+
+
+def test_only_the_rebake_job_reads_secrets() -> None:
+    workflow = _load("rebake-frontend.yml")
+    readers = [name for name, job in workflow["jobs"].items() if "secrets." in yaml.safe_dump(job)]
+    assert readers == ["rebake"]
+    rest = {key: value for key, value in workflow.items() if key != "jobs"}
+    assert "secrets." not in yaml.safe_dump(rest)
+
+
+TIP_CHECK = "Check that this commit is still main's tip"
+
+
+def test_the_rebake_reads_main_s_tip_again_right_before_it_deploys() -> None:
+    # The gate's answer can be old by then: the job may wait for its
+    # concurrency group, and a re-run of the job alone reuses that answer.
     rebake = _load("rebake-frontend.yml")["jobs"]["rebake"]
-    assert _condition(rebake) == "github.ref == 'refs/heads/main'"
+    steps = rebake["steps"]
+    [check] = [step for step in steps if step.get("name") == TIP_CHECK]
+    [deploy] = [step for step in steps if "VERCEL_TOKEN" in step.get("env", {})]
+    [checkout] = _uses(rebake, "actions/checkout")
+    assert steps.index(checkout) < steps.index(check) == steps.index(deploy) - 1
+    # No token and no action: git asks the public repository with no credentials.
+    assert set(check) == {"name", "run"}
+    in_order = [
+        "git ls-remote origin refs/heads/main | awk '$2 == \"refs/heads/main\" { print $1 }'",
+        'if [ "${tip}" != "${GITHUB_SHA}" ]; then',
+        'echo "::error::',
+        "exit 1",
+        "fi",
+    ]
+    positions = [check["run"].index(fragment) for fragment in in_order]
+    assert positions == sorted(positions)
 
 
 def test_only_the_backup_keepalive_job_holds_actions_write() -> None:

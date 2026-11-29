@@ -20,6 +20,14 @@
 # The same job reads VERIFIED_ON in frontend/src/views/ColophonView.vue and
 # fails once it is more than 90 days old, which gives about four weekly
 # warnings before ColophonView.spec fails past 120.
+#
+# A third job checks the public OSS list against its sources. Every
+# repository in the profile README's oss.toml (Dashtid/Dashtid) must be in
+# TRACKED_REPOS; every pull request GitHub's search lists as merged by
+# GITHUB_USERNAME in a tracked repository more than 24 hours ago must be in
+# the API's list; and every row of that list merged more than 48 hours ago
+# must be linked from https://dashti.se/. So a refresh that fails quietly,
+# or a repository missing from TRACKED_REPOS, turns the run red.
 name: security.txt expiry
 
 on:
@@ -209,7 +217,8 @@ jobs:
           URL = "https://dashti.se/"
           # FooterSection.vue links the commit the bundle was built from.
           STAMP = re.compile(r'href="https://github\.com/Dashtid/portfolio-site/commit/([0-9a-f]{7,40})"')
-          FIX = "run rebake-frontend.yml, which deploys main's frontend"
+          FIX = ("re-run the failed jobs of main's CI/CD Pipeline push run if it failed; otherwise"
+                 " run rebake-frontend.yml, which deploys main's frontend once that run has passed")
 
 
           class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -302,4 +311,210 @@ jobs:
               print(f"::error::{path}: VERIFIED_ON is {age} days old, more than"
                     f" {FAIL_AFTER_DAYS} - {FIX}")
               sys.exit(1)
+          PY
+
+  # The API refreshes its OSS rows every 6 hours and the daily rebake bakes
+  # them into the homepage; the step allows 24 and 48 hours for the two. The
+  # checkout gives it backend/app/services/oss_queries.py to read.
+  oss-list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code (for oss_queries.py)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the public OSS list matches GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - backend/app/services/oss_queries.py <<'PY'
+          import ast
+          import json
+          import os
+          import re
+          import sys
+          import tomllib
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          PROFILE = "https://raw.githubusercontent.com/Dashtid/Dashtid/main/oss.toml"
+          API = "https://api.dashti.se/api/v1/oss/contributions"
+          HOME = "https://dashti.se/"
+          SEARCH = "https://api.github.com/search/issues"
+          NAME = re.compile(r"[\w.-]+/[\w.-]+", re.ASCII)
+          LINK = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)", re.ASCII)
+          ADD = ("add it to TRACKED_REPOS in backend/app/services/oss_queries.py and to the tests"
+                 " that pin that list: KNOWN_PUBLIC_REPOS, the count and the shards in"
+                 " backend/tests/test_oss_schemas.py, and the count in backend/tests/test_oss_endpoint.py")
+          REFRESH = ("the API's OSS refresh is not storing it: read the refresh's warnings and"
+                     " errors in `fly logs`, and check the GITHUB_OSS_DASHBOARD_PAT secret")
+          REBAKE = ("the baked strip is behind the API: no rebake has deployed since the API stored"
+                    " the row (the daily rebake has not run since, failed, or its gate skipped the"
+                    " deploy, and its warning or notice says why); run rebake-frontend.yml once"
+                    " main's tip has passed its CI/CD Pipeline push run")
+
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None  # report a redirect as an HTTP error instead of following it
+
+
+          def constants(path):
+              # (TRACKED_REPOS, GITHUB_USERNAME) as the module assigns them, read without importing it.
+              with open(path, encoding="utf-8") as module:
+                  tree = ast.parse(module.read(), path)
+              found = {node.target.id: node.value for node in tree.body
+                       if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)}
+              repos, user = found.get("TRACKED_REPOS"), found.get("GITHUB_USERNAME")
+              if not (isinstance(repos, ast.Tuple) and repos.elts
+                      and all(isinstance(item, ast.Constant) and isinstance(item.value, str)
+                              and NAME.fullmatch(item.value) for item in repos.elts)):
+                  raise ValueError("TRACKED_REPOS is not an annotated tuple of owner/name strings")
+              if not (isinstance(user, ast.Constant) and isinstance(user.value, str)
+                      and re.fullmatch(r"[A-Za-z0-9-]+", user.value)):
+                  raise ValueError("GITHUB_USERNAME is not an annotated string holding a login")
+              return tuple(item.value for item in repos.elts), user.value
+
+
+          def get(url):
+              # The decoded body at url. Only api.github.com gets the token.
+              headers = {"User-Agent": "oss-list"}
+              if urllib.parse.urlsplit(url).hostname == "api.github.com":
+                  headers["Accept"] = "application/vnd.github+json"
+                  headers["X-GitHub-Api-Version"] = "2022-11-28"
+                  if os.environ.get("GH_TOKEN"):
+                      headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.build_opener(NoRedirect).open(request, timeout=15) as response:
+                  return response.read().decode("utf-8")
+
+
+          def refusal(url, exc):
+              # GitHub's own reason for an HTTP error, e.g. a repo: qualifier naming a repository
+              # that was renamed or transferred; urllib's text leaves the body out.
+              if urllib.parse.urlsplit(url).hostname != "api.github.com":
+                  return ""
+              try:
+                  answer = json.loads(exc.read(20000))
+                  items = answer.get("errors") or ()
+                  reasons = [answer.get("message"), *(item.get("message") for item in items)]
+              except Exception:  # no body, or not GitHub's error shape
+                  return ""
+              found = "; ".join(" ".join(str(reason).split()) for reason in reasons if reason)
+              return f" ({found})" if found else ""
+
+
+          def load(url, parse):
+              # parse() of the body at url, or None once what went wrong is in errors.
+              try:
+                  body = get(url)
+              except urllib.error.HTTPError as exc:  # HTTP errors, redirects included
+                  errors.append(f"{url}: {exc}{refusal(url, exc)}")
+                  return None
+              except Exception as exc:  # network and decode errors
+                  errors.append(f"{url}: {exc}")
+                  return None
+              try:
+                  return parse(body)
+              except Exception as exc:  # an answer of another shape than this step reads
+                  errors.append(f"{url}: unexpected answer: {exc!r}")
+                  return None
+
+
+          def when(text):
+              # An ISO 8601 time in UTC; a time without an offset counts as UTC.
+              moment = datetime.fromisoformat(text)
+              return moment.astimezone(timezone.utc) if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+          def profile(body):
+              data = tomllib.loads(body)
+              return data["author"], [str(entry["slug"]) for entry in data["repo"]]
+
+
+          def merged(body):
+              # total_count and {number: merge time} of one page of search results.
+              data = json.loads(body)
+              return data["total_count"], {
+                  item["number"]: when((item.get("pull_request") or {}).get("merged_at") or item["closed_at"])
+                  for item in data["items"]}
+
+
+          def served(body):
+              return {(row["repoNameWithOwner"].lower(), row["number"]):
+                      (row["repoNameWithOwner"], when(row["mergedAt"])) for row in json.loads(body)}
+
+
+          def linked(body):
+              return {(repo.lower(), int(number)) for repo, number in LINK.findall(body)}
+
+
+          errors, warnings = [], []
+          now = datetime.now(timezone.utc)
+          try:
+              tracked, user = constants(sys.argv[1])
+          except (OSError, SyntaxError, ValueError) as exc:
+              print(f"::error::{sys.argv[1]}: {exc}")
+              sys.exit(1)
+
+          slugs = []
+          listed = load(PROFILE, profile)
+          if listed:
+              author, slugs = listed
+              if author != user:
+                  errors.append(f"{PROFILE}: author is {author!r}, but GITHUB_USERNAME in"
+                                f" {sys.argv[1]} is {user!r}")
+              known = {repo.lower() for repo in tracked}
+              errors.extend(f"{PROFILE} lists {slug}, which TRACKED_REPOS lacks: {ADD}"
+                            for slug in slugs if slug.lower() not in known)
+
+          # Every merged pull request GitHub lists, unless a search failed or was cut short.
+          github, complete = {}, True
+          for repo in tracked:
+              query = {"q": f"author:{user} is:pr is:merged repo:{repo}", "per_page": 100}
+              url = f"{SEARCH}?{urllib.parse.urlencode(query)}"
+              page = load(url, merged)
+              if page is None:
+                  complete = False
+                  continue
+              total, prs = page
+              if total > len(prs):
+                  complete = False
+                  errors.append(f"{url}: total_count is {total}, but {len(prs)} items came back,"
+                                " and this step reads one page only")
+              github.update({(repo.lower(), number): (repo, moment) for number, moment in prs.items()})
+
+          api = load(API, served)
+          links = load(HOME, linked)
+          if api is not None and complete:
+              for key, (repo, moment) in sorted(github.items()):
+                  if key not in api and now - moment > timedelta(hours=24):
+                      errors.append(f"GitHub lists {repo}#{key[1]} as merged on {moment:%Y-%m-%d %H:%M}"
+                                    f" UTC, and {API} does not serve it: {REFRESH}")
+              for key, (repo, moment) in sorted(api.items()):
+                  if key not in github:
+                      warnings.append(f"{API} serves {repo}#{key[1]}, which GitHub's search does not"
+                                      f" list as merged by {user} in TRACKED_REPOS; the API keeps"
+                                      " merged rows after a repository leaves that list")
+          if api is not None and links is not None:
+              for key, (repo, moment) in sorted(api.items()):
+                  if key not in links and now - moment > timedelta(hours=48):
+                      errors.append(f"{HOME} has no link to {repo}#{key[1]}, which {API} serves as"
+                                    f" merged on {moment:%Y-%m-%d %H:%M} UTC: {REBAKE}")
+
+          for warning in warnings:
+              print(f"::warning::{warning}")
+          for error in errors:
+              print(f"::error::{error}")
+          if errors:
+              sys.exit(1)
+          print(f"{len(tracked)} tracked repositories, {len(slugs)} of them in oss.toml; GitHub lists"
+                f" {len(github)} merged pull requests, the API serves {len(api)} and {HOME} links"
+                f" {len(links)}")
           PY

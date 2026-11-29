@@ -2,9 +2,10 @@
 
 Vercel serves the statically-generated frontend; Fly.io runs the FastAPI
 backend next to a Fly Postgres app. Everything deploys from
-`.github/workflows/ci-cd.yml` on pushes to `main`; content edits are
-republished by the manual `rebake-frontend.yml` dispatch, which rebuilds
-the current `main`.
+`.github/workflows/ci-cd.yml` on pushes to `main`; content edits and the
+API's OSS list are republished by `rebake-frontend.yml`, which rebuilds
+`main`'s tip daily at 04:17 UTC and on a manual dispatch, once that
+commit's pipeline push run has passed.
 
 **Production URLs**: <https://dashti.se> (frontend), <https://api.dashti.se> (backend)
 
@@ -107,7 +108,13 @@ live, and deploys no backend:
 Only `main` deploys: each deploy job, and the rebake, checks the ref. A
 branch cut before the rebake got that check keeps its own copy of
 `rebake-frontend.yml` without it, and only a main-only deployment branch
-policy on the production environment covers such a branch.
+policy on the production environment covers such a branch. A rebake also
+deploys only `main`'s tip, after that commit's pipeline push run passed:
+its `gate` job waits up to 25 minutes for a run in progress or not yet
+listed, and a failed run or a newer tip on `main` skips the deploy. The
+`rebake` job reads `main`'s tip again right before it deploys and fails
+unless that is still its commit, because a re-run of that job alone
+reuses the gate's answer.
 
 On a push the `changes` job also filters the range from each lane's last
 successful deploy, which `scripts/deployed-commits.py` reads from the
@@ -135,15 +142,15 @@ so keep the flags.
 
 Supporting workflows:
 
-| Workflow              | Trigger                     | Purpose                                                              |
-| --------------------- | --------------------------- | -------------------------------------------------------------------- |
-| `codeql.yml`          | push / PR + weekly          | CodeQL SAST for JS/TS, Python and the Actions workflows              |
-| `scorecard.yml`       | push + weekly               | OpenSSF Scorecard                                                    |
-| `image-scan.yml`      | Dockerfile change + weekly  | grype scan of the backend base image: Debian packages and CPython    |
-| `pre-commit.yml`      | push / PR                   | The shared pre-commit hook set against the full tree                 |
-| `db-backup.yml`       | nightly 03:30 UTC           | Postgres dump, encrypted to a public key before storage              |
-| `restore-drill.yml`   | quarterly (Jan/Apr/Jul/Oct) | Files a restore-checklist issue — backups are rehearsed, not assumed |
-| `rebake-frontend.yml` | manual, `main` only         | Re-runs the SSG bake so CMS edits reach the prerendered pages        |
+| Workflow              | Trigger                     | Purpose                                                                                                      |
+| --------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `codeql.yml`          | push / PR + weekly          | CodeQL SAST for JS/TS, Python and the Actions workflows                                                      |
+| `scorecard.yml`       | push + weekly               | OpenSSF Scorecard                                                                                            |
+| `image-scan.yml`      | Dockerfile change + weekly  | grype scan of the backend base image: Debian packages and CPython                                            |
+| `pre-commit.yml`      | push / PR                   | The shared pre-commit hook set against the full tree                                                         |
+| `db-backup.yml`       | nightly 03:30 UTC           | Postgres dump, encrypted to a public key before storage                                                      |
+| `restore-drill.yml`   | quarterly (Jan/Apr/Jul/Oct) | Files a restore-checklist issue — backups are rehearsed, not assumed                                         |
+| `rebake-frontend.yml` | daily 04:17 UTC + manual    | Re-bakes `main`'s tip once its pipeline push run passed, so CMS edits and the OSS list reach the baked pages |
 
 ---
 
@@ -169,9 +176,21 @@ Supporting workflows:
   footer of `https://dashti.se/` and fails when `frontend/` on `main`
   differs from it. The catch-up reads only GitHub's deployment records,
   so it misses a rollback in the Vercel dashboard, a deploy from outside
-  the pipeline and a failed deploy that no later push retried;
-  `rebake-frontend.yml` deploys `main`'s frontend again. The API states
-  no commit, so its half has no such check.
+  the pipeline and a failed deploy that no later push retried. After a
+  failed deploy, re-run the failed jobs of that CI/CD Pipeline push run,
+  whose `deploy-frontend` then deploys; after a rollback or an outside
+  deploy, run `rebake-frontend.yml`, which deploys `main`'s frontend
+  again once `main`'s tip has passed its pipeline push run. The API
+  states no commit, so its half has no such check.
+- **OSS list**: the same weekly workflow fails when the profile README's
+  `oss.toml` (`Dashtid/Dashtid`) lists a repository missing from
+  `TRACKED_REPOS` (`backend/app/services/oss_queries.py`), when a pull
+  request that GitHub's search lists as merged by `GITHUB_USERNAME` in a
+  tracked repository more than 24 hours ago is not in the API's
+  `/api/v1/oss/contributions`, or when a row there merged more than 48
+  hours ago has no link on `https://dashti.se/`. A row GitHub does not
+  list is a warning only: the API keeps merged rows after a repository
+  leaves `TRACKED_REPOS`.
 - **Sentry**: live on the **frontend**. The `VITE_SENTRY_DSN` GitHub
   secret (set 2026-08-16) is forwarded with `--build-env` by `ci-cd.yml`
   and `rebake-frontend.yml`; without it the whole init is
@@ -200,9 +219,9 @@ Supporting workflows:
 
 ## Troubleshooting
 
-| Issue                                 | First move                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------- |
-| 502 Bad Gateway                       | `fly status` / `fly logs`; restart with `fly apps restart dashti-portfolio-backend` |
-| CORS errors                           | Verify `CORS_ORIGINS` in backend config                                             |
-| OAuth failure                         | Check `GITHUB_CLIENT_ID` and the callback URL                                       |
-| Stale public content after a CMS edit | Run `rebake-frontend.yml` — content is baked at build time by design                |
+| Issue                                 | First move                                                                                                                                            |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 502 Bad Gateway                       | `fly status` / `fly logs`; restart with `fly apps restart dashti-portfolio-backend`                                                                   |
+| CORS errors                           | Verify `CORS_ORIGINS` in backend config                                                                                                               |
+| OAuth failure                         | Check `GITHUB_CLIENT_ID` and the callback URL                                                                                                         |
+| Stale public content after a CMS edit | Pages are baked at build time: run `rebake-frontend.yml` or wait for its daily run; either deploys once `main`'s tip has passed its pipeline push run |

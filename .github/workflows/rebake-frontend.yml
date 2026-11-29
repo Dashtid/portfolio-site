@@ -1,32 +1,190 @@
-# D3-INF-02: one-click republish for CMS content edits.
+# D3-INF-02: rebuild and redeploy main's frontend, so CMS edits and the
+# API's OSS list reach the baked pages.
 #
-# The SSG bake reads api.dashti.se at build time, and the main pipeline's
-# deploy-frontend only runs when frontend/** changes — so a CMS edit
-# (companies, education, documents) published nowhere until an unrelated
-# frontend commit landed. This workflow rebuilds and redeploys the CURRENT
-# main from the GitHub Actions UI (Run workflow button) with zero code
-# changes.
+# The SSG bake reads api.dashti.se at build time, and ci-cd.yml deploys only
+# on a push to main, so a CMS edit (companies, education, documents) or a
+# pull request newly merged in a tracked repository, neither of which pushes
+# to this repository, reaches the prerendered pages only with a new bake.
+# This workflow rebuilds and redeploys main's tip with no code change, daily
+# at 04:17 UTC and on a manual dispatch (Run workflow button).
 #
-# Deliberately no CI gates here: a rebake rebuilds main's tip, which the
-# pipeline has normally checked and deployed already, though nothing here
-# confirms that; only the baked API content is meant to change. The job's
-# `if:` keeps this copy to main. A copy on an older branch has no such
-# line, and only a main-only branch policy on the production environment
-# stops a dispatch there. The post-deploy smoke still runs so a rebake can
-# never silently ship missing security headers.
+# The gate job lets it deploy main's tip only after that commit's CI/CD
+# Pipeline push run passed. It asks again every 30 s, for up to 25 minutes,
+# while that run is not completed, not listed yet or not readable. It skips
+# the deploy with a warning after a failed run or one not completed at that
+# limit, and with a notice when main has moved on to a newer commit. It
+# fails when, at that limit, it has found no push run for the commit or
+# cannot read the run or main's tip. The rebake job reads main's tip again
+# right before it deploys and fails unless that is still this commit: the job
+# may have waited for its concurrency group, and a re-run of that job alone
+# reuses the gate's answer. The keepalive job re-enables this workflow on
+# every run, so the schedule survives GitHub's 60-day auto-disable. The
+# rebake job's `if:` keeps this copy to main. A copy on a branch cut before
+# that line existed has none, and only a main-only branch policy on the
+# production environment stops a dispatch there. The post-deploy smoke still
+# runs so a rebake can never silently ship missing security headers.
 name: Rebake Frontend (CMS republish)
 
 on:
+  schedule:
+    # 04:17 UTC daily: off the hour, after db-backup.yml's 03:30 dump.
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # Same 60-day auto-disable trap as db-backup.yml (see the comment above its
+  # keepalive job): re-enabling on every run resets that clock. No `needs`
+  # either way: a failed enable call never stops a deploy.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The enable call needs actions: write, which can also delete this
+    # repository's artifacts, so only this job holds it.
+    permissions:
+      actions: write
+    steps:
+      - name: Keepalive (reset the 60-day auto-disable clock)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/rebake-frontend.yml/enable"
+
+  # Lets the rebake deploy only main's tip, and only after that commit's
+  # CI/CD Pipeline push run passed, so a tree the pipeline failed never ships.
+  # Once main has moved on, the newer tip reaches the baked pages with its own
+  # pipeline run if that deploys the frontend, or else with the next rebake.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      deploy: ${{ steps.pipeline.outputs.deploy }}
+    steps:
+      - name: Wait for this commit's CI/CD Pipeline push run
+        id: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import time
+
+          REPO, SHA = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
+          OUTPUT = os.environ["GITHUB_OUTPUT"]
+          RUNS = f"repos/{REPO}/actions/workflows/ci-cd.yml/runs?head_sha={SHA}&event=push&per_page=10"
+          TIP = f"repos/{REPO}/commits/main"
+          LIMIT, PAUSE = 25 * 60, 30  # seconds: the whole wait, and the pause before each new try
+          RUN = f"the CI/CD Pipeline push run for {SHA[:12]}"
+          # The statuses GitHub gives a workflow run before it completes.
+          RUNNING = ("queued", "in_progress", "requested", "waiting", "pending")
+
+
+          def gh(*args):
+              # (stdout, None), or (None, what failed). gh reads GH_TOKEN itself; nothing here prints it.
+              try:
+                  done = subprocess.run(["gh", "api", *args], check=False, capture_output=True,
+                                        text=True, timeout=30)
+              except (OSError, subprocess.TimeoutExpired) as exc:
+                  return None, f"gh api {args[0]}: {exc}"
+              if done.returncode != 0:
+                  # On one line: a line break ends an annotation, and the runner reads a
+                  # line that starts with "::" as a workflow command.
+                  stderr = " ".join(done.stderr.split())
+                  return None, f"gh api {args[0]}: {stderr or f'exit code {done.returncode}'}"
+              return done.stdout, None
+
+
+          def finish(deploy, why, level=None):
+              # The rebake job reads deploy; the log gets the annotation, if any, and one plain line.
+              if level:
+                  print(f"::{level}::{why}")
+              print(f"deploy={deploy}: {why}")
+              with open(OUTPUT, "a", encoding="utf-8") as output:
+                  output.write(f"deploy={deploy}\n")
+              sys.exit(0)
+
+
+          def fail(why):
+              print(f"::error::{why}")
+              print(f"No deploy, and this job fails: {why}")
+              sys.exit(1)
+
+
+          def newest(out):
+              # The newest push run of SHA in gh's answer, or None when it lists none. The
+              # query asks for those runs only; the answer is held to it all the same.
+              runs = [run for run in json.loads(out)["workflow_runs"]
+                      if run["head_sha"] == SHA and run["event"] == "push"]
+              return max(runs, key=lambda run: (run["created_at"], run["id"]), default=None)
+
+
+          def poll():
+              # Finishes the step once it can decide. Otherwise returns the run's status, or None
+              # when the answer gives none the step knows, and what it found.
+              out, problem = gh(RUNS)
+              if problem:
+                  return None, problem
+              try:
+                  run = newest(out)
+                  status, conclusion = (run["status"], run["conclusion"]) if run else (None, None)
+              except (ValueError, KeyError, TypeError) as exc:
+                  return None, f"gh api {RUNS}: unexpected answer {exc!r}"
+              if run is None:
+                  return None, f"no CI/CD Pipeline push run is listed for {SHA[:12]}"
+              if status in RUNNING:
+                  return status, f"{RUN} is {status}"
+              if status != "completed":
+                  return None, f"{RUN} has the status {status!r}, which this step does not know"
+              if conclusion is None:
+                  return status, f"{RUN} is completed with no conclusion"
+              if conclusion != "success":
+                  finish("false", f"{RUN} concluded {conclusion}, so nothing is deployed", "warning")
+              out, problem = gh(TIP, "--jq", ".sha")
+              if problem:
+                  return status, problem
+              tip = out.strip()
+              if tip == SHA:
+                  finish("true", f"{RUN} passed, and {SHA[:12]} is still main's tip")
+              if not re.fullmatch(r"[0-9a-f]{40}", tip):
+                  return status, f"gh api {TIP}: {tip!r} is not a commit"
+              finish("false", f"main moved on from {SHA[:12]} to {tip[:12]}, and a rebake deploys only"
+                     " main's tip: the newer commit reaches the baked pages with its own pipeline run"
+                     " when that deploys the frontend, or else with the next rebake (daily at 04:17"
+                     " UTC, or a new dispatch)", "notice")
+
+
+          deadline = time.monotonic() + LIMIT
+          last = None  # the run's status in the newest answer that gave one
+          while True:
+              status, why = poll()
+              last = status or last
+              if time.monotonic() >= deadline:
+                  if last in RUNNING:
+                      finish("false", f"{RUN} did not complete within {LIMIT // 60} minutes (it was"
+                             f" {last} when last read), so nothing is deployed", "warning")
+                  fail(f"{why}, on the last try at the {LIMIT // 60}-minute limit")
+              # Flushed: stdout is a pipe on the runner, which would hold these lines back
+              # until the step ends.
+              print(f"{why}; asking again in {PAUSE} s", flush=True)
+              time.sleep(PAUSE)
+          PY
+
   rebake:
+    needs: gate
     # Main only: a dispatch on another branch would deploy that branch's
-    # tree, which no pipeline run has checked.
-    if: github.ref == 'refs/heads/main'
+    # tree, which no pipeline run has checked. The gate's output says whether
+    # main's tip passed its pipeline push run.
+    if: github.ref == 'refs/heads/main' && needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The group of ci-cd.yml's deploy-frontend too: two production deploys
@@ -53,6 +211,18 @@ jobs:
       # The same install and check as ci-cd.yml's deploy-frontend.
       - name: Install Vercel CLI
         run: bash .github/tools/vercel/install.sh
+
+      # The gate read main's tip before this job started, which can wait for
+      # its concurrency group, and a re-run of this job alone reuses the gate's
+      # answer. No token: the checkout leaves origin as the public https URL.
+      - name: Check that this commit is still main's tip
+        run: |
+          tip="$(git ls-remote origin refs/heads/main | awk '$2 == "refs/heads/main" { print $1 }')"
+          if [ "${tip}" != "${GITHUB_SHA}" ]; then
+            echo "::error::git ls-remote names '${tip}' as main's tip, not ${GITHUB_SHA}, so nothing is deployed: a rebake deploys only main's tip, and a new run of this workflow checks the current one"
+            exit 1
+          fi
+          echo "${GITHUB_SHA} is still main's tip"
 
       # No working-directory: the main pipeline deploys from the repo root
       # (Vercel's Root Directory project setting selects frontend/) — a
