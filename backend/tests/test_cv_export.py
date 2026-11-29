@@ -4,15 +4,29 @@ Tests for the admin-only CV profile + export endpoints.
 The public site is the CV; this feature is admin-only and its payload carries
 the owner's private contact, so authorization is the first thing asserted.
 Export data is assembled from the same companies/education/skills the public
-homepage renders — seeded here through the real admin CRUD endpoints.
+homepage renders — seeded here through the real admin CRUD endpoints. The
+oss_contributions rows behind the summary placeholders have no CRUD endpoint,
+so those tests insert them through the test session.
 """
 
+import asyncio
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.oss import OssContribution
+from app.schemas.oss import PublicOssContribution
+from app.services.bucket_classifier import Bucket
+from app.services.oss_queries import GITHUB_USERNAME
+from tests.conftest import TestSessionLocal
 
 PROFILE_URL = "/api/v1/admin/cv/profile"
 EXPORT_URL = "/api/v1/admin/cv/export"
+PUBLIC_OSS_URL = "/api/v1/oss/contributions"
 
 
 def _seed_cv_sources(client: TestClient, headers: dict[str, str]) -> None:
@@ -67,6 +81,40 @@ def _seed_cv_sources(client: TestClient, headers: dict[str, str]) -> None:
         headers=headers,
         json={"name": "Threat Modeling", "category": "Security", "order_index": 2},
     )
+
+
+def _oss_row(repo: str, number: int, **overrides: Any) -> OssContribution:
+    """A self-authored merged PR row, which the public OSS endpoint serves."""
+    fields: dict[str, Any] = {
+        "id": str(uuid.uuid4()),
+        "github_node_id": f"NODE_{uuid.uuid4().hex[:12]}",
+        "kind": "pr",
+        "repo_name_with_owner": repo,
+        "number": number,
+        "title": f"Merged change {number}",
+        "url": f"https://github.com/{repo}/pull/{number}",
+        "state": "MERGED",
+        "is_draft": False,
+        "author_login": GITHUB_USERNAME,
+        "bucket": Bucket.DONE.value,
+        "created_at": datetime(2026, 6, 1, tzinfo=UTC),
+        "last_activity_at": datetime(2026, 6, 15, tzinfo=UTC),
+        "closed_at": datetime(2026, 6, 15, tzinfo=UTC),
+        "merged_at": datetime(2026, 6, 15, tzinfo=UTC),
+    }
+    fields.update(overrides)
+    return OssContribution(**fields)
+
+
+def _seed_oss_rows(rows: list[OssContribution]) -> None:
+    """Insert rows into oss_contributions in the test database."""
+
+    async def insert() -> None:
+        async with TestSessionLocal() as session:
+            session.add_all(rows)
+            await session.commit()
+
+    asyncio.run(insert())
 
 
 class TestCvProfileEndpoint:
@@ -418,3 +466,184 @@ class TestCvHighlightsStayPrivate:
         # ...but it still reaches the admin-gated CV export.
         cv = client.get("/api/v1/admin/cv/export", headers=headers).json()
         assert cv["work"][0]["highlights"] == ["Curated CV bullet"]
+
+
+class TestCvSummaryPlaceholders:
+    """The export fills in basics.summary from the rows the public OSS endpoint serves.
+
+    The stored summary keeps its placeholders: GET and PUT /profile return the
+    raw text, which the admin form writes back on save.
+    """
+
+    TEMPLATE = (
+        "{merged_prs} merged pull requests in {merged_projects} projects, "
+        "{security_merged_prs} of them in {security_tools}."
+    )
+
+    def test_export_fills_in_the_summary_and_the_profile_keeps_the_text(
+        self, client: TestClient, admin_user_in_db: dict[str, Any]
+    ):
+        headers = admin_user_in_db["headers"]
+        _seed_oss_rows(
+            [
+                _oss_row("anchore/grype", 1),
+                _oss_row("anchore/syft", 2),
+                _oss_row("anchore/syft", 3),
+                _oss_row("pydicom/pydicom", 4),
+            ]
+        )
+        saved = client.put(PROFILE_URL, headers=headers, json={"summary": self.TEMPLATE})
+        assert saved.status_code == 200
+        assert saved.json()["summary"] == self.TEMPLATE
+
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["basics"]["summary"] == (
+            "Four merged pull requests in three projects, three of them in Syft, Grype."
+        )
+        # The export wrote nothing back to cv_profile.
+        assert client.get(PROFILE_URL, headers=headers).json()["summary"] == self.TEMPLATE
+
+    def test_export_counts_the_rows_the_public_endpoint_serves(
+        self, client: TestClient, admin_user_in_db: dict[str, Any]
+    ):
+        """Rows the public filter drops are left out of the counts as well."""
+        headers = admin_user_in_db["headers"]
+        served = [_oss_row(f"example/project-{index}", index) for index in range(10)]
+        served += [_oss_row("example/project-0", 10), _oss_row("example/project-1", 11)]
+        dropped = [
+            _oss_row("example/dropped", 20, author_login="someone-else"),
+            _oss_row("example/dropped", 21, author_login=None),
+            _oss_row("example/dropped", 22, state="OPEN", closed_at=None, merged_at=None),
+            _oss_row("example/dropped", 23, state="CLOSED", merged_at=None),
+            _oss_row("example/dropped", 24, is_draft=True),
+            _oss_row("example/dropped", 25, kind="issue", state="CLOSED"),
+        ]
+        _seed_oss_rows(served + dropped)
+        client.put(
+            PROFILE_URL,
+            headers=headers,
+            json={"summary": "{merged_prs} merged pull requests in {merged_projects} projects."},
+        )
+
+        public = client.get(PUBLIC_OSS_URL).json()
+        projects = {row["repoNameWithOwner"] for row in public}
+        assert (len(public), len(projects)) == (12, 10)
+        cv = client.get(EXPORT_URL, headers=headers).json()
+        assert cv["basics"]["summary"] == (
+            f"{len(public)} merged pull requests in {len(projects)} projects."
+        )
+
+    def test_an_unknown_placeholder_answers_409_naming_it(
+        self, client: TestClient, admin_user_in_db: dict[str, Any]
+    ):
+        headers = admin_user_in_db["headers"]
+        _seed_oss_rows([_oss_row("anchore/syft", 1)])
+        client.put(PROFILE_URL, headers=headers, json={"summary": "Merged {merged_pr} so far."})
+
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert "unknown placeholder {merged_pr}" in detail
+        assert "{merged_prs}, {merged_projects}, {security_merged_prs}, {security_tools}" in detail
+
+        profile = client.get(PROFILE_URL, headers=headers)
+        assert profile.status_code == 200
+        assert profile.json()["summary"] == "Merged {merged_pr} so far."
+
+    @pytest.mark.parametrize(
+        "summary", ["{{merged_prs}} merged.", "{ merged_prs } merged.", "Since {2026}."]
+    )
+    def test_a_brace_outside_a_placeholder_answers_409(
+        self, client: TestClient, admin_user_in_db: dict[str, Any], summary: str
+    ):
+        """No brace reaches the CV: a double-braced or spaced placeholder is refused,
+        not filled in half-way or printed raw."""
+        headers = admin_user_in_db["headers"]
+        _seed_oss_rows([_oss_row("anchore/syft", 1)])
+        client.put(PROFILE_URL, headers=headers, json={"summary": summary})
+
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 409
+        assert f'not part of a placeholder, near "{summary}"' in response.json()["detail"]
+
+    def test_a_zero_value_answers_409_and_points_at_the_oss_refresh(
+        self, client: TestClient, admin_user_in_db: dict[str, Any]
+    ):
+        headers = admin_user_in_db["headers"]
+        client.put(
+            PROFILE_URL, headers=headers, json={"summary": "{merged_prs} merged pull requests."}
+        )
+
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert "uses {merged_prs}" in detail
+        assert "holds no merged pull requests yet" in detail
+        assert "Refresh it in /admin/oss" in detail
+
+    def test_no_security_tool_row_answers_409_for_the_tool_list(
+        self, client: TestClient, admin_user_in_db: dict[str, Any]
+    ):
+        headers = admin_user_in_db["headers"]
+        _seed_oss_rows([_oss_row("pydicom/pydicom", 1)])
+        client.put(PROFILE_URL, headers=headers, json={"summary": "Merged in {security_tools}."})
+
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert "uses {security_tools}" in detail
+        assert "no merged pull requests in a security tool" in detail
+
+    @pytest.mark.parametrize(
+        "summary",
+        ["Product security engineer.", "Security (product) engineer: [SBOM] <SPDX>."],
+    )
+    def test_a_summary_without_a_brace_exports_on_an_empty_table(
+        self, client: TestClient, admin_user_in_db: dict[str, Any], summary: str
+    ):
+        headers = admin_user_in_db["headers"]
+        client.put(PROFILE_URL, headers=headers, json={"summary": summary})
+
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["basics"]["summary"] == summary
+
+    def test_only_a_summary_with_a_brace_reads_the_oss_rows(
+        self,
+        client: TestClient,
+        admin_user_in_db: dict[str, Any],
+        monkeypatch: pytest.MonkeyPatch,
+    ):
+        """The export reads the rows through the shared select, and only for a summary
+        that holds a brace."""
+        sessions: list[AsyncSession] = []
+        row = PublicOssContribution(
+            repo_name_with_owner="anchore/syft",
+            number=1,
+            title="A merged pull request",
+            url="https://github.com/anchore/syft/pull/1",
+            merged_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+
+        async def recorded(session: AsyncSession) -> list[PublicOssContribution]:
+            sessions.append(session)
+            return [row]
+
+        monkeypatch.setattr("app.api.v1.cv.list_public_contributions", recorded)
+        headers = admin_user_in_db["headers"]
+
+        client.put(PROFILE_URL, headers=headers, json={"summary": "Product security engineer."})
+        assert client.get(EXPORT_URL, headers=headers).status_code == 200
+        assert sessions == []
+
+        client.put(PROFILE_URL, headers=headers, json={"summary": "{merged_prs} merged."})
+        response = client.get(EXPORT_URL, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["basics"]["summary"] == "One merged."
+        assert len(sessions) == 1
+        assert isinstance(sessions[0], AsyncSession)
+
+        client.put(PROFILE_URL, headers=headers, json={"summary": "A closing } alone."})
+        assert client.get(EXPORT_URL, headers=headers).status_code == 409
+        assert len(sessions) == 2

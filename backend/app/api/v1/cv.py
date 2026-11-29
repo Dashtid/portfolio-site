@@ -15,7 +15,7 @@ any public / unauthenticated route.
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +28,8 @@ from app.models.education import Education
 from app.models.skill import Skill
 from app.models.user import User
 from app.schemas.cv_profile import CvProfileResponse, CvProfileUpdate
+from app.services.cv_placeholders import CvPlaceholderError, render_placeholders
+from app.services.oss_public import list_public_contributions
 
 router = APIRouter()
 
@@ -88,9 +90,29 @@ def _fmt_ym(value: date | None) -> str:
     return value.strftime("%Y-%m") if value else ""
 
 
+async def _render_summary(db: AsyncSession, summary: str) -> str:
+    """The export's copy of the summary, placeholders filled in from the public OSS rows.
+
+    The stored column keeps the placeholders. Without a brace there is nothing
+    to fill in or refuse, so oss_contributions is not read. A placeholder that
+    cannot be filled in, or a brace outside one, answers 409 with the reason as
+    the detail.
+    """
+    if "{" not in summary and "}" not in summary:
+        return summary
+    try:
+        return render_placeholders(summary, await list_public_contributions(db))
+    except CvPlaceholderError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
 @router.get("/profile", response_model=CvProfileResponse)
 async def get_cv_profile(db: DbSession, current_user: AdminUser) -> CvProfile:
-    """Return the CV profile (admin-only; includes private contact)."""
+    """Return the CV profile (admin-only; includes private contact).
+
+    The summary comes back as stored, placeholders unfilled: the form writes
+    this text back on save, and only the export fills them in.
+    """
     _ = current_user  # admin gate only
     return await _get_or_create_profile(db)
 
@@ -126,6 +148,9 @@ async def export_cv(db: DbSession, current_user: AdminUser) -> dict[str, Any]:
     set, personnummer). Experience, education and skills come straight from
     the same tables that render the public homepage, so the export always
     reflects the current site.
+
+    ``basics.summary`` has its placeholders filled in by ``_render_summary``,
+    which answers 409 for one it cannot fill.
     """
     _ = current_user  # admin gate only
     profile = await _get_or_create_profile(db)
@@ -218,7 +243,7 @@ async def export_cv(db: DbSession, current_user: AdminUser) -> dict[str, Any]:
         "email": profile.email,
         "phone": profile.phone,
         "url": profile.url,
-        "summary": profile.summary,
+        "summary": await _render_summary(db, profile.summary),
         "focus": profile.focus,
         "location": {
             "city": profile.location_city,

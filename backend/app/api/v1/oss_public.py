@@ -11,13 +11,11 @@ already public on the upstream PR page itself.
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models.oss import OssContribution
 from app.schemas.oss import PublicOssContribution
-from app.services.oss_queries import GITHUB_USERNAME
+from app.services.oss_public import list_public_contributions
 
 router = APIRouter()
 
@@ -28,24 +26,8 @@ DbSession = Annotated[AsyncSession, Depends(get_db)]
 async def get_public_contributions(session: DbSession) -> list[PublicOssContribution]:
     """Return merged upstream PRs, newest merge first.
 
-    Filter is server-side and structural: SELF-AUTHORED (the commented-*
-    GraphQL searches also persist other people's merged PRs that Dashtid
-    reviewed — presenting those as his contributions would be
-    misattribution), kind ``pr``, state ``MERGED``, non-draft, with a
-    real ``merged_at``. A row can't leak into the public list by bucket
-    misclassification alone.
+    The select and its filter live in ``app.services.oss_public``, which the
+    admin CV export also reads its summary placeholders through.
     """
 
-    stmt = (
-        select(OssContribution)
-        .where(
-            OssContribution.author_login == GITHUB_USERNAME,
-            OssContribution.kind == "pr",
-            OssContribution.state == "MERGED",
-            OssContribution.is_draft.is_(False),
-            OssContribution.merged_at.is_not(None),
-        )
-        .order_by(OssContribution.merged_at.desc())
-    )
-    result = await session.execute(stmt)
-    return [PublicOssContribution.model_validate(row) for row in result.scalars().all()]
+    return await list_public_contributions(session)
