@@ -15,6 +15,7 @@ raw ASGI instead.
 """
 
 import asyncio
+import json
 from pathlib import Path
 from typing import Any
 
@@ -168,6 +169,59 @@ class TestChunkedBodyPastTheCap:
         assert sum(len(frame["body"]) for frame in frames) <= MAX_BODY_SIZE
         assert after_terminal_frame == {"type": "http.disconnect"}
         assert client.handed_out == CHUNKS_PAST_THE_CAP
+
+    @pytest.mark.asyncio
+    async def test_every_chunk_in_flight_is_drained_before_the_disconnect(self):
+        """8 KB, then three 16 KB chunks to a 16 KB-capped path, then the client hangs up.
+
+        The chunk that passes the cap is held back and nothing is read ahead.
+        The next receive() reads and drops both chunks still in flight, then
+        returns the client's http.disconnect: five client messages in all.
+        """
+        path = "/api/v1/analytics/track/pageview"
+        cap = BODY_SIZE_CAPS[path]
+        chunks = [b"a" * (cap // 2), b"b" * cap, b"c" * cap, b"d" * cap]
+        client = ChunkedClient(chunks, hangs_up=True)
+        consumed: list[Message] = []
+
+        async def counted_receive() -> Message:
+            message = await client.receive()
+            consumed.append(message)
+            return message
+
+        received: list[tuple[Message, int]] = []
+
+        async def downstream(scope: Scope, receive: Receive, send: Send) -> None:
+            while True:
+                message = await receive()
+                received.append((message, len(consumed)))
+                if not message.get("more_body", False):
+                    break
+            received.append((await receive(), len(consumed)))
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"handler ran"})
+
+        async with asyncio.timeout(10):
+            await BodySizeLimitMiddleware(downstream)(
+                _chunked_scope("POST", path), counted_receive, client.send
+            )
+
+        assert received == [
+            ({"type": "http.request", "body": chunks[0], "more_body": True}, 1),
+            ({"type": "http.request", "body": b"", "more_body": False}, 2),
+            ({"type": "http.disconnect"}, 5),
+        ]
+        assert [message["type"] for message in consumed] == [
+            "http.request",
+            "http.request",
+            "http.request",
+            "http.request",
+            "http.disconnect",
+        ]
+        assert client.status == 413
+        assert json.loads(client.body) == {
+            "detail": "Request body too large. Maximum size is 16 KB."
+        }
 
     @pytest.mark.asyncio
     async def test_static_get_with_a_chunked_body_past_the_cap_serves_the_whole_file(self):
