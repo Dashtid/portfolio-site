@@ -7,6 +7,9 @@ PAT-missing failure mode.
 """
 
 import json
+import logging
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,16 +19,52 @@ from app.config import settings
 from app.models.oss import OssContribution
 from app.schemas.oss import OssDashboardResponse
 from app.services.bucket_classifier import Bucket
-from app.services.oss_sync import OssSyncError, OssSyncService, _node_to_row
+from app.services.oss_queries import DONE_WINDOW_DAYS, TRACKED_REPOS, shard_tracked_repos
+from app.services.oss_sync import (
+    OssSyncError,
+    OssSyncService,
+    _node_to_row,
+    _truncated_searches,
+)
 from tests.conftest import TestSessionLocal
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "oss_dashboard_response.json"
+
+# The fixture's grype PR merged before the closed window: only the
+# authoredMerged search returns it.
+OLD_MERGED_NODE_ID = "PR_kwDOExampleMERGEDOLD01"
 
 
 @pytest.fixture
 def parsed_fixture() -> OssDashboardResponse:
     with FIXTURE_PATH.open("r", encoding="utf-8") as fh:
         return OssDashboardResponse.model_validate(json.load(fh))
+
+
+class _RecordList(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__(level=logging.DEBUG)
+        self.records: list[logging.LogRecord] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)
+
+
+@pytest.fixture
+def sync_log_records() -> Iterator[list[logging.LogRecord]]:
+    """The records the oss_sync logger emits during the test.
+
+    The app loggers do not propagate, so caplog never sees them. Real records
+    let a test format each message, which a mocked logger never builds.
+    """
+    sync_logger = logging.getLogger("app.services.oss_sync")
+    handler = _RecordList()
+    previous_level = sync_logger.level
+    sync_logger.setLevel(logging.DEBUG)
+    sync_logger.addHandler(handler)
+    yield handler.records
+    sync_logger.removeHandler(handler)
+    sync_logger.setLevel(previous_level)
 
 
 class TestClassifyResponsePipeline:
@@ -47,6 +86,9 @@ class TestClassifyResponsePipeline:
         # - 1 PR -> WATCHING (fo-dicom drop, but len(comment)=80? — < threshold,
         #   so it's dropped; only the grype issue survives the heuristic)
         # - 1 PR -> DONE (dependency-track substantive comment, now merged)
+        # - 2 PRs from authoredMerged: the presidio one again (same node id,
+        #   so no second row) and a grype PR merged before the closed window,
+        #   which only authoredMerged returns -> DONE
         assert bucket_counts[Bucket.NOW.value] == 1
         assert bucket_counts[Bucket.WAITING.value] == 1
         # 1 authored-open issue + 1 substantive-commented open issue.
@@ -54,8 +96,9 @@ class TestClassifyResponsePipeline:
         # pattern we landed in pydicom last quarter." (62 chars < 80) so
         # it's dropped, leaving 2 WATCHING rows.
         assert bucket_counts[Bucket.WATCHING.value] == 2
-        # 1 merged authored + 1 closed authored issue + 1 commented-merged.
-        assert bucket_counts[Bucket.DONE.value] == 3
+        # 1 merged authored + 1 closed authored issue + 1 commented-merged
+        # + 1 merged authored that only the merged-history search returns.
+        assert bucket_counts[Bucket.DONE.value] == 4
 
     def test_every_row_has_node_id_and_bucket(self, parsed_fixture: OssDashboardResponse):
         rows = OssSyncService._classify_response(parsed_fixture)
@@ -77,6 +120,54 @@ class TestClassifyResponsePipeline:
         rows = OssSyncService._classify_response(parsed_fixture)
         node_ids = [r.github_node_id for r in rows]
         assert len(node_ids) == len(set(node_ids))
+
+    def test_merged_pr_from_both_authored_searches_is_one_row(
+        self, parsed_fixture: OssDashboardResponse
+    ):
+        """A PR merged inside the closed window comes back from authoredClosed
+        and authoredMerged; it is stored once, as a merged DONE row."""
+        closed_ids = {n.id for n in parsed_fixture.authored_closed.nodes}
+        merged_ids = {n.id for n in parsed_fixture.authored_merged.nodes}
+        assert closed_ids & merged_ids == {"PR_kwDOExampleDONE01"}
+
+        rows = OssSyncService._classify_response(parsed_fixture)
+        matching = [r for r in rows if r.github_node_id == "PR_kwDOExampleDONE01"]
+        assert len(matching) == 1
+        assert matching[0].state == "MERGED"
+        assert matching[0].bucket == Bucket.DONE.value
+
+    def test_merged_pr_only_the_merged_search_returns_is_a_done_row(
+        self, parsed_fixture: OssDashboardResponse
+    ):
+        rows = OssSyncService._classify_response(parsed_fixture)
+        row = next(r for r in rows if r.github_node_id == OLD_MERGED_NODE_ID)
+        assert row.kind == "pr"
+        assert row.state == "MERGED"
+        assert row.bucket == Bucket.DONE.value
+        assert row.author_login == "Dashtid"
+        assert row.is_draft is False
+        assert row.merged_at == datetime(2026, 3, 12, 10, 0, tzinfo=UTC)
+
+
+class TestTruncatedSearches:
+    """Each search fetches at most ``first`` nodes and is never paginated."""
+
+    def test_fixture_has_no_truncated_search(self, parsed_fixture: OssDashboardResponse):
+        assert _truncated_searches(parsed_fixture) == []
+
+    def test_a_count_above_the_returned_nodes_names_that_alias(
+        self, parsed_fixture: OssDashboardResponse
+    ):
+        parsed_fixture.authored_merged.issue_count = 60
+        parsed_fixture.commented_open.issue_count = 9
+        assert _truncated_searches(parsed_fixture) == ["authoredMerged", "commentedOpen"]
+
+    def test_a_count_at_or_below_the_returned_nodes_is_not_truncated(
+        self, parsed_fixture: OssDashboardResponse
+    ):
+        parsed_fixture.authored_merged.issue_count = len(parsed_fixture.authored_merged.nodes)
+        parsed_fixture.authored_open_prs.issue_count = 0
+        assert _truncated_searches(parsed_fixture) == []
 
 
 class TestNodeToRowMapping:
@@ -192,8 +283,6 @@ class TestRefreshIntegration:
         # Telemetry mirrors the fixture's rateLimit selection.
         # The fixture reports cost 7 and the fake serves it once per shard,
         # so the aggregated cost is 7 x the shard count (2 today).
-        from app.services.oss_queries import shard_tracked_repos
-
         assert result.rate_limit_cost == 7 * len(shard_tracked_repos())
         assert result.rate_limit_remaining == 4993
         assert result.contributions_count > 0
@@ -217,9 +306,10 @@ class TestRefreshIntegration:
         parsed_fixture: OssDashboardResponse,
     ):
         """Merged self-authored PRs are permanent public evidence (the
-        homepage Open Source strip reads them) — a refresh whose 30-day
-        GraphQL window no longer returns them must NOT delete them.
-        Non-merged rows and other-author rows are still replaced wholesale.
+        homepage Open Source strip reads them) — a refresh that no longer
+        returns them (past the search's node cap, or after a repo rename)
+        must NOT delete them. Non-merged rows and other-author rows are
+        still replaced wholesale.
         """
         _ = client
 
@@ -339,3 +429,74 @@ class TestRefreshIntegration:
             assert row.synced_at is not None
             # The row was genuinely refreshed in place, not left stale.
             assert row.title == node.title
+
+    @pytest.mark.asyncio
+    async def test_merged_pr_only_the_merged_search_returns_is_stored_and_public(
+        self,
+        client,
+        monkeypatch,
+        parsed_fixture: OssDashboardResponse,
+    ):
+        """A merged PR older than the closed window reaches the table only
+        through authoredMerged: the refresh stores it as a MERGED, DONE row
+        and the public endpoint serves it."""
+        old = next(n for n in parsed_fixture.authored_merged.nodes if n.id == OLD_MERGED_NODE_ID)
+        assert all(n.id != OLD_MERGED_NODE_ID for n in parsed_fixture.authored_closed.nodes)
+        assert old.merged_at is not None
+        assert old.merged_at < datetime.now(UTC) - timedelta(days=DONE_WINDOW_DAYS)
+
+        async def fake_fetch(self, repos):
+            return parsed_fixture.model_dump(by_alias=True)
+
+        monkeypatch.setattr(OssSyncService, "_fetch_payload", fake_fetch)
+
+        async with TestSessionLocal() as session:
+            await OssSyncService().refresh(session)
+
+        async with TestSessionLocal() as verify_session:
+            row = (
+                await verify_session.execute(
+                    select(OssContribution).where(
+                        OssContribution.github_node_id == OLD_MERGED_NODE_ID
+                    )
+                )
+            ).scalar_one()
+        assert row.state == "MERGED"
+        assert row.bucket == Bucket.DONE.value
+
+        response = client.get("/api/v1/oss/contributions")
+        assert response.status_code == 200
+        served = [(item["repoNameWithOwner"], item["number"]) for item in response.json()]
+        # Newest merge first. The other author's merged PR, stored from the
+        # commented searches, is not served.
+        assert served == [("data-privacy-stack/presidio", 8765), ("anchore/grype", 2501)]
+
+    @pytest.mark.asyncio
+    async def test_refresh_warns_when_a_search_count_exceeds_its_nodes(
+        self,
+        client,
+        monkeypatch,
+        parsed_fixture: OssDashboardResponse,
+        sync_log_records: list[logging.LogRecord],
+    ):
+        """No search is paginated, so a count above the nodes returned means
+        matches were left out; the warning names the alias and shard index."""
+        _ = client
+        payload = parsed_fixture.model_dump(by_alias=True)
+        payload["authoredMerged"]["issueCount"] = 60
+
+        async def fake_fetch(self, repos):
+            return payload
+
+        monkeypatch.setattr(OssSyncService, "_fetch_payload", fake_fetch)
+
+        async with TestSessionLocal() as session:
+            await OssSyncService().refresh(session)
+
+        warnings = [r for r in sync_log_records if r.levelno == logging.WARNING]
+        shard_count = len(shard_tracked_repos())
+        assert [r.args for r in warnings] == [("authoredMerged", i) for i in range(shard_count)]
+        for record in warnings:
+            message = record.getMessage()
+            assert "authoredMerged" in message
+            assert not any(repo in message for repo in TRACKED_REPOS)

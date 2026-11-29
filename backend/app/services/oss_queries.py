@@ -11,7 +11,7 @@ thousands-fold headroom even at several shards.
 Wire up:
 - ``OSS_DASHBOARD_QUERY`` is the static query document; githubkit caches
   the parsed form so the string is hashable + Sentry-breadcrumb readable.
-- ``build_dashboard_variables`` returns the 5 search-query strings + paging
+- ``build_dashboard_variables`` returns the 6 search-query strings + paging
   limits; accept an explicit ``as_of`` for deterministic tests.
 - ``TRACKED_REPOS`` is the source-of-truth list; bump in code when adding
   a new upstream target (v1.3 auto-discovery is roadmap).
@@ -34,6 +34,8 @@ from datetime import UTC, datetime, timedelta
 GITHUB_USERNAME: str = "Dashtid"
 """The single OSS contributor whose work the dashboard tracks."""
 
+# Every repo in the profile README's oss.toml (Dashtid/Dashtid) must be listed here
+# too, or its merged PRs never reach the public list; nothing syncs the two.
 TRACKED_REPOS: tuple[str, ...] = (
     "anchore/syft",
     "anchore/grype",
@@ -42,11 +44,14 @@ TRACKED_REPOS: tuple[str, ...] = (
     "pydicom/pydicom",
     "DefectDojo/django-DefectDojo",
     "DependencyTrack/dependency-track",
-    "microsoft/presidio",
+    "data-privacy-stack/presidio",
     "Efferent-Health/fo-dicom.Codecs",
     "cartography-cncf/cartography",
+    "scanoss/purl2cpe",
+    "flameshot-org/flameshot",
+    "bridgecrewio/checkov",
 )
-"""The 10 upstream repos covered by the dashboard. v1.3 will auto-discover.
+"""The 13 upstream repos covered by the dashboard. v1.3 will auto-discover.
 
 INVARIANT: every entry MUST be a public repository accessible to a PAT
 scoped only to ``public_repo``. Private / archived / renamed repos
@@ -90,10 +95,15 @@ separate tracker repository if the list grows past ~5).
 """
 
 DONE_WINDOW_DAYS: int = 30
-"""Rolling window for the DONE bucket. Long tail lives in the tracker repo."""
+"""Rolling window of the ``authoredClosed`` and ``commentedClosed`` searches.
+
+Merged PRs the user authored also arrive through ``authoredMerged``, which
+has no window, so a merged PR older than this window is still fetched.
+"""
 
 DEFAULT_SEARCH_LIMIT: int = 50
-"""Per-search node cap. ~8x headroom over current contribution volume."""
+"""Per-search node cap. Searches are not paginated: ``oss_sync`` logs a
+warning when a search's ``issueCount`` exceeds the nodes it returned."""
 
 COMMENT_BOT_ALLOWLIST: frozenset[str] = frozenset(
     {
@@ -130,6 +140,7 @@ query OssDashboard(
   $authoredOpenPRs: String!
   $authoredOpenIssues: String!
   $authoredClosed: String!
+  $authoredMerged: String!
   $commentedOpen: String!
   $commentedClosed: String!
   $first: Int = 50
@@ -158,6 +169,14 @@ query OssDashboard(
       __typename
       ... on PullRequest { ...PrCore }
       ... on Issue { ...IssueCore }
+    }
+  }
+
+  authoredMerged: search(query: $authoredMerged, type: ISSUE, first: $first) {
+    issueCount
+    nodes {
+      __typename
+      ... on PullRequest { ...PrCoreLite }
     }
   }
 
@@ -258,7 +277,7 @@ def _repo_filter(repos: tuple[str, ...]) -> str:
 
 
 def _search_strings(username: str, cutoff: str, repo_clause: str) -> dict[str, str]:
-    """The five search strings, in one place.
+    """The six search strings, in one place.
 
     ``build_dashboard_variables`` fills these for real, and
     ``shard_tracked_repos`` measures them with an empty repo clause to learn
@@ -269,12 +288,16 @@ def _search_strings(username: str, cutoff: str, repo_clause: str) -> dict[str, s
     ~10 chars vs ``is:closed updated:>=``; the trade-off is missing the rare
     long-closed thread that gets a recent comment — noise for an
     operational DONE bucket anyway.
+
+    ``authoredMerged`` has no date window: it returns every merged PR the
+    user authored in the shard's repos, up to ``first`` nodes.
     """
 
     return {
         "authoredOpenPRs": f"author:{username} is:pr is:open {repo_clause}",
         "authoredOpenIssues": f"author:{username} is:issue is:open {repo_clause}",
         "authoredClosed": f"author:{username} closed:>={cutoff} {repo_clause}",
+        "authoredMerged": f"author:{username} is:pr is:merged {repo_clause}",
         "commentedOpen": f"commenter:{username} -author:{username} is:open {repo_clause}",
         "commentedClosed": (
             f"commenter:{username} -author:{username} closed:>={cutoff} {repo_clause}"
@@ -332,7 +355,7 @@ def build_dashboard_variables(
     window_days: int = DONE_WINDOW_DAYS,
     first: int = DEFAULT_SEARCH_LIMIT,
 ) -> dict[str, str | int]:
-    """Build the 5 search-query strings + paging limit for ``OSS_DASHBOARD_QUERY``.
+    """Build the 6 search-query strings + paging limit for ``OSS_DASHBOARD_QUERY``.
 
     ``repos`` is required and should be ONE shard from
     ``shard_tracked_repos()`` — the full TRACKED_REPOS stopped fitting a

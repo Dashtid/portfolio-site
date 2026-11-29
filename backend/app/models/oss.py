@@ -1,6 +1,6 @@
 """Persistence layer for the admin OSS contribution dashboard.
 
-Every row is a single PR or Issue across the 8 tracked upstream repos
+Every row is a single PR or Issue across the tracked upstream repos
 (see ``app.services.oss_queries.TRACKED_REPOS``), tagged with the
 bucket the classifier assigned at last refresh time. The dashboard's
 GET endpoint groups rows by bucket; the POST endpoint triggers a

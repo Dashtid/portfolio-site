@@ -72,6 +72,11 @@ PAGE_VIEW_RETENTION = timedelta(days=180)
 # points per run it is free against GitHub's 5000/hour budget.
 OSS_REFRESH_INTERVAL_SECONDS = int(timedelta(hours=6).total_seconds())
 
+# Delay from boot to the first background OSS refresh. Each deploy restarts
+# the process and the wait with it, so a full interval here would hold the
+# public strip at its pre-deploy rows for six hours; 120 s lets boot settle.
+OSS_REFRESH_FIRST_DELAY_SECONDS = 120
+
 # Sentry error tracking and performance monitoring. The options, and what
 # they keep out of every event, transaction and breadcrumb, are in
 # app/core/sentry.py. init runs before the routers are included below, so
@@ -515,8 +520,10 @@ async def refresh_oss_dashboard_periodically():
 
     6h matches the cadence the sync service already documents for its
     httpx-client lifecycle. Cheap: ~4 rate-limit points per run against
-    5000/hour. The first run waits out the interval so boot stays fast and
-    a crash-looping machine cannot hammer the GitHub API.
+    5000/hour. The first run waits OSS_REFRESH_FIRST_DELAY_SECONDS, so boot
+    stays fast and a machine that crash-loops faster than that never calls
+    the GitHub API; one that stays up longer costs one refresh per boot.
+    Every later run waits the full interval, a failed one included.
 
     Failures are logged and swallowed: a GitHub outage or an expired PAT
     must never take the API process down, and the strip keeps serving the
@@ -525,9 +532,11 @@ async def refresh_oss_dashboard_periodically():
     from app.database import AsyncSessionLocal  # noqa: PLC0415
     from app.services.oss_sync import oss_sync_service  # noqa: PLC0415
 
+    delay = OSS_REFRESH_FIRST_DELAY_SECONDS
     while True:
         try:
-            await asyncio.sleep(OSS_REFRESH_INTERVAL_SECONDS)
+            await asyncio.sleep(delay)
+            delay = OSS_REFRESH_INTERVAL_SECONDS
             if not settings.GITHUB_OSS_DASHBOARD_PAT:
                 continue
             async with AsyncSessionLocal() as session:

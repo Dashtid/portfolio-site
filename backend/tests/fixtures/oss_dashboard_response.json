@@ -132,7 +132,7 @@
         "id": "PR_kwDOExampleDONE01",
         "number": 8765,
         "title": "feat: presidio recognizer for Swedish personnummer",
-        "url": "https://github.com/microsoft/presidio/pull/8765",
+        "url": "https://github.com/data-privacy-stack/presidio/pull/8765",
         "state": "MERGED",
         "isDraft": false,
         "merged": true,
@@ -142,7 +142,7 @@
         "updatedAt": "2026-06-05T16:20:00Z",
         "author": {"login": "Dashtid"},
         "repository": {
-          "nameWithOwner": "microsoft/presidio",
+          "nameWithOwner": "data-privacy-stack/presidio",
           "isArchived": false,
           "isDisabled": false
         },
@@ -167,6 +167,49 @@
         "author": {"login": "Dashtid"},
         "repository": {
           "nameWithOwner": "pydicom/pydicom",
+          "isArchived": false,
+          "isDisabled": false
+        }
+      }
+    ]
+  },
+  "authoredMerged": {
+    "issueCount": 2,
+    "nodes": [
+      {
+        "__typename": "PullRequest",
+        "id": "PR_kwDOExampleDONE01",
+        "number": 8765,
+        "title": "feat: presidio recognizer for Swedish personnummer",
+        "url": "https://github.com/data-privacy-stack/presidio/pull/8765",
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-06-05T16:20:00Z",
+        "closedAt": "2026-06-05T16:20:00Z",
+        "createdAt": "2026-05-22T10:00:00Z",
+        "updatedAt": "2026-06-05T16:20:00Z",
+        "author": {"login": "Dashtid"},
+        "repository": {
+          "nameWithOwner": "data-privacy-stack/presidio",
+          "isArchived": false,
+          "isDisabled": false
+        }
+      },
+      {
+        "__typename": "PullRequest",
+        "id": "PR_kwDOExampleMERGEDOLD01",
+        "number": 2501,
+        "title": "fix: keep the epoch when comparing RPM versions",
+        "url": "https://github.com/anchore/grype/pull/2501",
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-03-12T10:00:00Z",
+        "closedAt": "2026-03-12T10:00:00Z",
+        "createdAt": "2026-03-01T09:00:00Z",
+        "updatedAt": "2026-03-12T10:00:00Z",
+        "author": {"login": "Dashtid"},
+        "repository": {
+          "nameWithOwner": "anchore/grype",
           "isArchived": false,
           "isDisabled": false
         }

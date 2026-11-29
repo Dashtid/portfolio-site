@@ -25,7 +25,7 @@ export const BUCKET_LABEL: Record<Bucket, string> = {
   WAITING: 'WAITING — maintainer',
   WATCHING: 'WATCHING — open threads',
   LATER: 'LATER — queued',
-  DONE: 'DONE — recent (30d)'
+  DONE: 'DONE — merged & closed'
 }
 
 export const BUCKET_DESCRIPTION: Record<Bucket, string> = {
@@ -33,7 +33,9 @@ export const BUCKET_DESCRIPTION: Record<Bucket, string> = {
   WAITING: 'Open PRs awaiting maintainer action: review pending or approved-not-merged.',
   WATCHING: 'Issues you authored or substantively commented on.',
   LATER: 'Hardcoded queued future work (not yet on GitHub).',
-  DONE: 'Merged PRs, closed issues, and substantive comments on threads closed within 30 days.'
+  // The user's merged PRs come from a search with no date window; every other
+  // closed row from searches limited to DONE_WINDOW_DAYS (backend/app/services/oss_queries.py).
+  DONE: 'All your merged PRs, plus issues, PRs and commented threads closed in the last 30 days.'
 }
 
 /**
@@ -46,7 +48,7 @@ export const BUCKET_EMPTY_MESSAGE: Record<Bucket, string> = {
   WAITING: 'No PRs awaiting maintainer review.',
   WATCHING: 'No issues or threads being tracked.',
   LATER: 'No queued future work. Add entries to LATER_ITEMS in oss_queries.py.',
-  DONE: 'No recently completed work in the 30-day window.'
+  DONE: 'No merged PRs yet, and nothing else closed in the last 30 days.'
 }
 
 export interface OssContributionRow {

@@ -345,7 +345,7 @@ class Settings(BaseSettings):
     # GitHub PAT for the admin OSS contribution dashboard (separate from the
     # public-profile GITHUB_TOKEN so the dashboard can use a scoped, rotatable
     # token without disturbing the existing public-stats path). Needs
-    # public_repo scope; the 8 tracked upstreams are all public.
+    # public_repo scope; every repo in oss_queries.TRACKED_REPOS is public.
     GITHUB_OSS_DASHBOARD_PAT: str | None = None
 
     # Logging

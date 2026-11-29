@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from app.schemas.oss import (
     CheckStatusState,
@@ -26,6 +27,7 @@ from app.schemas.oss import (
     PullRequestState,
     ReviewDecision,
 )
+from app.services.bucket_classifier import Source
 from app.services.oss_queries import (
     COMMENT_BOT_ALLOWLIST,
     DEFAULT_SEARCH_LIMIT,
@@ -34,6 +36,7 @@ from app.services.oss_queries import (
     OSS_DASHBOARD_QUERY,
     SEARCH_QUERY_MAX_LEN,
     TRACKED_REPOS,
+    _search_strings,
     build_dashboard_variables,
     shard_tracked_repos,
 )
@@ -52,14 +55,36 @@ KNOWN_PUBLIC_REPOS = frozenset(
         "pydicom/pydicom",
         "DefectDojo/django-DefectDojo",
         "DependencyTrack/dependency-track",
-        "microsoft/presidio",
+        # Verified public 2026-11-29 (PR #2089 readable with an unauthenticated
+        # call; the old name, microsoft/presidio, answers with a redirect).
+        "data-privacy-stack/presidio",
         # Verified public 2026-08-29 (upstream org repo; PR #190 readable
         # with an unauthenticated call).
         "Efferent-Health/fo-dicom.Codecs",
         # Verified public, not archived (upstream org repo; PR #3088 readable
         # with an unauthenticated call).
         "cartography-cncf/cartography",
+        # Verified public 2026-11-29 (PR #32 readable with an unauthenticated
+        # call).
+        "scanoss/purl2cpe",
+        # Verified public 2026-11-29 (PR #4967 readable with an
+        # unauthenticated call).
+        "flameshot-org/flameshot",
+        # Verified public 2026-11-29 (PR #7610 readable with an
+        # unauthenticated call).
+        "bridgecrewio/checkov",
     }
+)
+
+# Every search alias, in query order. The query, the variable builder, the
+# response schema and the classifier's Source enum must all name this set.
+SEARCH_ALIASES = (
+    "authoredOpenPRs",
+    "authoredOpenIssues",
+    "authoredClosed",
+    "authoredMerged",
+    "commentedOpen",
+    "commentedClosed",
 )
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "oss_dashboard_response.json"
@@ -141,6 +166,23 @@ class TestOssDashboardResponseParsing:
         assert node.merged is True
         assert node.merged_at == datetime(2026, 5, 30, 14, 0, tzinfo=UTC)
 
+    def test_authored_merged_parsed_as_pull_request_lite(self, fixture_payload: dict):
+        """The merged-history search returns PRs in the lighter shape."""
+        response = OssDashboardResponse.model_validate(fixture_payload)
+        assert response.authored_merged.issue_count == 2
+        assert len(response.authored_merged.nodes) == 2
+        for node in response.authored_merged.nodes:
+            assert isinstance(node, PullRequestLite)
+            assert node.state == PullRequestState.MERGED
+            assert node.merged is True
+
+    def test_authored_merged_is_required(self, fixture_payload: dict):
+        """A response without the merged-history search fails validation
+        instead of parsing as if that search had matched nothing."""
+        del fixture_payload["authoredMerged"]
+        with pytest.raises(ValidationError, match="authoredMerged"):
+            OssDashboardResponse.model_validate(fixture_payload)
+
 
 class TestBuildDashboardVariables:
     def test_pinned_as_of_produces_deterministic_strings(self):
@@ -156,19 +198,13 @@ class TestBuildDashboardVariables:
         assert "closed:>=2026-05-15" in variables["authoredClosed"]
         assert "closed:>=2026-05-15" in variables["commentedClosed"]
         assert "commenter:Dashtid -author:Dashtid is:open" in variables["commentedOpen"]
+        assert "author:Dashtid is:pr is:merged" in variables["authoredMerged"]
 
     def test_every_tracked_repo_appears_in_exactly_one_shard_search(self):
         """Across all shards, every tracked repo is queried once — the
         merge in oss_sync depends on shards being disjoint AND complete."""
         as_of = datetime(2026, 6, 14, 12, 0, tzinfo=UTC)
-        search_keys = (
-            "authoredOpenPRs",
-            "authoredOpenIssues",
-            "authoredClosed",
-            "commentedOpen",
-            "commentedClosed",
-        )
-        for key in search_keys:
+        for key in SEARCH_ALIASES:
             hits: dict[str, int] = dict.fromkeys(TRACKED_REPOS, 0)
             for shard in shard_tracked_repos():
                 search = build_dashboard_variables(repos=shard, as_of=as_of)[key]
@@ -185,6 +221,20 @@ class TestBuildDashboardVariables:
         )
         assert "closed:>=2026-06-07" in variables["authoredClosed"]
 
+    def test_merged_search_has_no_date_window(self):
+        """authoredMerged returns merged PRs of any age: neither ``as_of`` nor
+        ``window_days`` reaches its search string."""
+        shard = shard_tracked_repos()[0]
+        june = build_dashboard_variables(repos=shard, as_of=datetime(2026, 6, 14, tzinfo=UTC))
+        november = build_dashboard_variables(
+            repos=shard, as_of=datetime(2026, 11, 29, tzinfo=UTC), window_days=7
+        )
+        merged = june["authoredMerged"]
+        assert isinstance(merged, str)
+        assert merged == november["authoredMerged"]
+        for qualifier in ("closed:", "merged:", "updated:", "created:"):
+            assert qualifier not in merged
+
     def test_custom_first_propagates(self):
         as_of = datetime(2026, 6, 14, 12, 0, tzinfo=UTC)
         variables = build_dashboard_variables(repos=shard_tracked_repos()[0], as_of=as_of, first=25)
@@ -194,20 +244,14 @@ class TestBuildDashboardVariables:
         """GitHub rejects search queries over 256 chars with Validation failed.
 
         Sharding is what makes a 9th (or 15th) tracked repo safe — but only
-        if EVERY shard's five searches genuinely fit. The runtime guard
+        if EVERY shard's six searches genuinely fit. The runtime guard
         raises before sending to GitHub; a CI failure here catches the
         regression first.
         """
         as_of = datetime(2026, 6, 14, 12, 0, tzinfo=UTC)
         for shard in shard_tracked_repos():
             variables = build_dashboard_variables(repos=shard, as_of=as_of)
-            for key in (
-                "authoredOpenPRs",
-                "authoredOpenIssues",
-                "authoredClosed",
-                "commentedOpen",
-                "commentedClosed",
-            ):
+            for key in SEARCH_ALIASES:
                 value = variables[key]
                 assert isinstance(value, str)
                 assert len(value) <= SEARCH_QUERY_MAX_LEN, (
@@ -228,10 +272,13 @@ class TestBuildDashboardVariables:
 class TestConstants:
     def test_tracked_repos_immutable_and_complete(self):
         assert isinstance(TRACKED_REPOS, tuple)
-        assert len(TRACKED_REPOS) == 10
+        assert len(TRACKED_REPOS) == 13
         # Sanity-check a couple of well-known entries from NOTES.md.
         assert "anchore/syft" in TRACKED_REPOS
-        assert "microsoft/presidio" in TRACKED_REPOS
+        # A renamed repo returns empty search results (the TRACKED_REPOS
+        # invariant), so presidio is tracked under its current name only.
+        assert "data-privacy-stack/presidio" in TRACKED_REPOS
+        assert "microsoft/presidio" not in TRACKED_REPOS
 
     def test_tracked_repos_match_known_public_allowlist(self):
         """Forces a manual public-visibility check at PR time.
@@ -264,16 +311,39 @@ class TestConstants:
         )
 
     def test_query_document_is_self_consistent(self):
-        # Sanity-check: the 5 search aliases must appear in the query text or
-        # the variable builder will set keys the query doesn't reference.
-        for alias in (
-            "authoredOpenPRs",
-            "authoredOpenIssues",
-            "authoredClosed",
-            "commentedOpen",
-            "commentedClosed",
-        ):
-            assert f"{alias}:" in OSS_DASHBOARD_QUERY
+        # Sanity-check: the 6 search aliases must appear in the query text,
+        # each bound to the declared variable of the same name, or the
+        # variable builder will set keys the query doesn't reference.
+        for alias in SEARCH_ALIASES:
+            assert f"${alias}: String!" in OSS_DASHBOARD_QUERY
+            assert f"{alias}: search(query: ${alias}," in OSS_DASHBOARD_QUERY
+        searches = [
+            line.split(":")[0].strip()
+            for line in OSS_DASHBOARD_QUERY.splitlines()
+            if ": search(" in line
+        ]
+        assert tuple(searches) == SEARCH_ALIASES
+
+    def test_aliases_agree_across_variables_schema_and_classifier(self):
+        """A search added in one place only either sends a variable the query
+        never reads or parses a result that nothing classifies."""
+        variables = build_dashboard_variables(repos=shard_tracked_repos()[0])
+        assert set(variables) - {"first"} == set(SEARCH_ALIASES)
+        schema_aliases = {field.alias for field in OssDashboardResponse.model_fields.values()}
+        assert schema_aliases - {"rateLimit"} == set(SEARCH_ALIASES)
+        assert {source.value for source in Source} == set(SEARCH_ALIASES)
+
+    def test_merged_search_selects_only_the_lite_fragment(self):
+        """authoredMerged reads PrCoreLite, which holds no nested connection,
+        so the extra search adds no per-node requests to the query cost."""
+        block = OSS_DASHBOARD_QUERY.split("authoredMerged: search(", 1)[1].split("\n  }\n", 1)[0]
+        assert "... on PullRequest { ...PrCoreLite }" in block
+        assert "comments(" not in block
+        assert "... on Issue" not in block
+        lite = OSS_DASHBOARD_QUERY.split("fragment PrCoreLite on PullRequest {", 1)[1]
+        lite_body = lite.split("\n}", 1)[0]
+        assert "last:" not in lite_body
+        assert "first:" not in lite_body
 
     def test_username_constant_matches_notes_doc(self):
         assert GITHUB_USERNAME == "Dashtid"
@@ -290,13 +360,30 @@ class TestShardTrackedRepos:
         assert flattened == list(TRACKED_REPOS)
 
     def test_current_list_needs_exactly_two_shards(self):
-        """The first 8 repos measured 255/256 in one query, so the 9th opens
-        a second shard and the 10th joins it. If a template edit ever changes
-        this, the assertion forces a conscious look rather than a silent
-        repack."""
+        """The clause budget is 202 chars. The first 7 repos use 177 of it,
+        data-privacy-stack/presidio would take the shard to 210, so it opens
+        a second shard and the other 5 join it (180). If a template edit ever
+        changes this, the assertion forces a conscious look rather than a
+        silent repack."""
         shards = shard_tracked_repos()
         assert len(shards) == 2
-        assert shards[1] == ("Efferent-Health/fo-dicom.Codecs", "cartography-cncf/cartography")
+        assert shards[0] == TRACKED_REPOS[:7]
+        assert shards[1] == (
+            "data-privacy-stack/presidio",
+            "Efferent-Health/fo-dicom.Codecs",
+            "cartography-cncf/cartography",
+            "scanoss/purl2cpe",
+            "flameshot-org/flameshot",
+            "bridgecrewio/checkov",
+        )
+
+    def test_merged_template_leaves_the_shard_budget_alone(self):
+        """The budget is measured on the longest template, commentedClosed;
+        authoredMerged is shorter, so adding it left the budget at 202 chars."""
+        templates = _search_strings(GITHUB_USERNAME, "0000-00-00", "")
+        assert max(templates, key=lambda key: len(templates[key])) == "commentedClosed"
+        assert len(templates["authoredMerged"]) < len(templates["commentedClosed"])
+        assert SEARCH_QUERY_MAX_LEN - len(templates["commentedClosed"]) == 202
 
     def test_every_shard_builds_valid_variables(self):
         """No shard may trip the runtime 256-char guard."""

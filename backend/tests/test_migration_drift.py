@@ -16,17 +16,17 @@ assertion wholesale.
 """
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine
 
 # Import every model so Base.metadata is fully populated.
 import app.models  # noqa: F401
-from alembic import command  # type: ignore[attr-defined]
 from app.database import Base
 
 _BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -34,19 +34,33 @@ _BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 @pytest.fixture
 def empty_db_at_head(tmp_path):
-    """Yield a sync SQLAlchemy engine for an empty DB migrated to head."""
+    """Yield a sync SQLAlchemy engine for an empty DB migrated to head.
+
+    The upgrade runs the alembic CLI with alembic.ini in a child process, so
+    env.py's logging.config.fileConfig configures that process; run here, it
+    would disable the app's loggers for every test that runs after this one.
+    """
     db_path = tmp_path / "drift-check.db"
-    async_url = f"sqlite+aiosqlite:///{db_path}"
-
-    config = Config(str(_BACKEND_DIR / "alembic.ini"))
-    config.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
-
     # env.py honours ALEMBIC_DATABASE_URL over the settings singleton.
-    os.environ["ALEMBIC_DATABASE_URL"] = async_url
-    try:
-        command.upgrade(config, "head")
-    finally:
-        os.environ.pop("ALEMBIC_DATABASE_URL", None)
+    env = {**os.environ, "ALEMBIC_DATABASE_URL": f"sqlite+aiosqlite:///{db_path}"}
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "-c",
+            str(_BACKEND_DIR / "alembic.ini"),
+            "upgrade",
+            "head",
+        ],
+        cwd=_BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr[-4000:]
 
     engine = create_engine(f"sqlite:///{db_path}")
     yield engine

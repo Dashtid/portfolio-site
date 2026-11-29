@@ -78,6 +78,7 @@ class Source(StrEnum):
     AUTHORED_OPEN_PRS = "authoredOpenPRs"
     AUTHORED_OPEN_ISSUES = "authoredOpenIssues"
     AUTHORED_CLOSED = "authoredClosed"
+    AUTHORED_MERGED = "authoredMerged"
     COMMENTED_OPEN = "commentedOpen"
     COMMENTED_CLOSED = "commentedClosed"
 
@@ -195,8 +196,9 @@ def classify(  # noqa: PLR0911, PLR0912 — match-case dispatcher; collapsing br
                 return None
             return Bucket.WATCHING
 
-        case Source.AUTHORED_CLOSED:
-            # Anything Dashtid authored that has closed -> DONE.
+        case Source.AUTHORED_CLOSED | Source.AUTHORED_MERGED:
+            # Anything Dashtid authored that has closed -> DONE. authoredMerged
+            # holds his merged PRs with no date window, so they bucket the same.
             if not _is_authored_by(node, username):
                 logger.warning(
                     "OSS classifier dropped non-%s-authored node from %s",

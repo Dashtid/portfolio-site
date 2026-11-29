@@ -188,7 +188,8 @@ class PullRequestNode(_OssBase):
 
 
 class PullRequestLite(_OssBase):
-    """Lighter PR shape — used for PRs Dashtid only commented on."""
+    """Lighter PR shape — used for PRs Dashtid only commented on, and for the
+    merged PRs of the ``authoredMerged`` search, which has no date window."""
 
     typename: Literal["PullRequest"] = Field(alias="__typename")
     id: str
@@ -211,6 +212,7 @@ class PullRequestLite(_OssBase):
 AuthoredPrNode = PullRequestNode
 AuthoredIssueNode = IssueNode
 AuthoredMixedNode = PullRequestNode | IssueNode
+AuthoredMergedNode = PullRequestLite
 CommentedNode = PullRequestLite | IssueNode
 
 
@@ -235,6 +237,13 @@ class AuthoredMixedSearchResult(_OssBase):
     nodes: list[AuthoredMixedNode] = Field(default_factory=list)
 
 
+class AuthoredMergedSearchResult(_OssBase):
+    """Search result containing only merged PullRequest nodes (``is:pr is:merged``)."""
+
+    issue_count: int = Field(alias="issueCount", default=0)
+    nodes: list[AuthoredMergedNode] = Field(default_factory=list)
+
+
 class CommentedSearchResult(_OssBase):
     issue_count: int = Field(alias="issueCount", default=0)
     nodes: list[CommentedNode] = Field(default_factory=list)
@@ -255,6 +264,7 @@ class OssDashboardResponse(_OssBase):
     authored_open_prs: AuthoredPrSearchResult = Field(alias="authoredOpenPRs")
     authored_open_issues: AuthoredIssueSearchResult = Field(alias="authoredOpenIssues")
     authored_closed: AuthoredMixedSearchResult = Field(alias="authoredClosed")
+    authored_merged: AuthoredMergedSearchResult = Field(alias="authoredMerged")
     commented_open: CommentedSearchResult = Field(alias="commentedOpen")
     commented_closed: CommentedSearchResult = Field(alias="commentedClosed")
 

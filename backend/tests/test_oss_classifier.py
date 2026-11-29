@@ -120,6 +120,28 @@ def _base_issue_node(**overrides) -> IssueNode:
     return IssueNode(**defaults)
 
 
+def _merged_pr_lite(**overrides) -> PullRequestLite:
+    """A merged PR in the PrCoreLite shape the authoredMerged search returns."""
+
+    defaults: dict = {
+        "typename": "PullRequest",
+        "id": "PR_merged",
+        "number": 3,
+        "title": "m",
+        "url": "https://example.com",
+        "state": PullRequestState.MERGED,
+        "merged": True,
+        "merged_at": datetime(2026, 3, 12, tzinfo=UTC),
+        "closed_at": datetime(2026, 3, 12, tzinfo=UTC),
+        "created_at": datetime(2026, 3, 1, tzinfo=UTC),
+        "updated_at": datetime(2026, 3, 12, tzinfo=UTC),
+        "author": Actor(login=USERNAME),
+        "repository": RepoStub(name_with_owner="anchore/grype"),
+    }
+    defaults.update(overrides)
+    return PullRequestLite(**defaults)
+
+
 class TestAuthoredOpenPRsClassification:
     """NOW vs WAITING discrimination on PRs Dashtid authored."""
 
@@ -228,6 +250,29 @@ class TestAuthoredClosedClassification:
     def test_closed_issue_is_done(self):
         issue = _base_issue_node(state=IssueState.CLOSED)
         assert classify(issue, source=Source.AUTHORED_CLOSED, username=USERNAME) == Bucket.DONE
+
+
+class TestAuthoredMergedClassification:
+    """The merged-history search buckets like the authored closed one."""
+
+    def test_merged_pr_lite_is_done(self):
+        pr = _merged_pr_lite()
+        assert classify(pr, source=Source.AUTHORED_MERGED, username=USERNAME) == Bucket.DONE
+
+    def test_merge_older_than_the_closed_window_is_still_done(self):
+        """The classifier reads no dates, so the search's lack of a window
+        carries through: a years-old merge lands in DONE like a fresh one."""
+        pr = _merged_pr_lite(
+            merged_at=datetime(2024, 1, 5, tzinfo=UTC),
+            closed_at=datetime(2024, 1, 5, tzinfo=UTC),
+            created_at=datetime(2023, 12, 1, tzinfo=UTC),
+            updated_at=datetime(2024, 1, 5, tzinfo=UTC),
+        )
+        assert classify(pr, source=Source.AUTHORED_MERGED, username=USERNAME) == Bucket.DONE
+
+    def test_full_pr_shape_under_merged_source_is_done(self):
+        pr = _base_pr_node(state=PullRequestState.MERGED, merged=True)
+        assert classify(pr, source=Source.AUTHORED_MERGED, username=USERNAME) == Bucket.DONE
 
 
 class TestCommentedOpenClassification:
@@ -376,6 +421,13 @@ class TestClassifierOnFixture:
         ]
         assert all(r == Bucket.DONE for r in results)
 
+    def test_fixture_authored_merged_all_done(self, parsed_fixture: OssDashboardResponse):
+        results = [
+            classify(node, source=Source.AUTHORED_MERGED, username=USERNAME)
+            for node in parsed_fixture.authored_merged.nodes
+        ]
+        assert results == [Bucket.DONE, Bucket.DONE]
+
     def test_fixture_commented_closed_with_substantive_dashtid_comment_is_done(
         self, parsed_fixture: OssDashboardResponse
     ):
@@ -425,6 +477,16 @@ class TestAuthorGuardOnAuthoredSources:
             merged=True,
         )
         assert classify(pr, source=Source.AUTHORED_CLOSED, username=USERNAME) is None
+
+    def test_non_dashtid_pr_under_authored_merged_is_dropped(self):
+        """The public list reads merged rows, so the merged-history source
+        keeps the same author guard."""
+        pr = _merged_pr_lite(author=Actor(login="someone-else"))
+        assert classify(pr, source=Source.AUTHORED_MERGED, username=USERNAME) is None
+
+    def test_null_author_under_authored_merged_is_dropped(self):
+        pr = _merged_pr_lite(author=None)
+        assert classify(pr, source=Source.AUTHORED_MERGED, username=USERNAME) is None
 
     def test_null_author_under_authored_source_is_dropped(self):
         """GitHub ghost-user threads: author can be None on very old rows."""

@@ -148,11 +148,11 @@ class OssSyncService:
             responses: list[OssDashboardResponse] = []
             try:
                 # One query per shard: TRACKED_REPOS outgrew GitHub's
-                # 256-char search limit at 9 entries, so the same 5-alias
+                # 256-char search limit at 9 entries, so the same 6-alias
                 # document runs once per repo group and the results merge
                 # below. Shards are disjoint, so the merge dedupe is a
                 # guard, not a workhorse.
-                for shard in shard_tracked_repos():
+                for shard_index, shard in enumerate(shard_tracked_repos()):
                     payload = await self._fetch_payload(shard)
                     response = OssDashboardResponse.model_validate(payload)
                     responses.append(response)
@@ -168,6 +168,15 @@ class OssSyncService:
                             "node_count": response.rate_limit.node_count,
                         },
                     )
+                    # No search is paginated, so the matches past ``first``
+                    # never reach the table; say which search and shard.
+                    for alias in _truncated_searches(response):
+                        logger.warning(
+                            "OSS dashboard search %s in shard %d returned fewer "
+                            "nodes than its issueCount",
+                            alias,
+                            shard_index,
+                        )
             finally:
                 # Release the in-progress flag before the DB write so the
                 # admin endpoint shows progress only during the network
@@ -186,11 +195,12 @@ class OssSyncService:
             # Replace-with-history transaction (D3-FEAT-01): the operational
             # buckets are replaced wholesale, but merged self-authored PRs
             # are PERMANENT public evidence — the homepage Open Source strip
-            # reads them via /api/v1/oss/contributions, and the GraphQL
-            # searches only cover a 30-day closed window, so a plain
-            # delete-all would silently erase every older merged PR from
-            # the public surface on the first refresh. Keep merged history;
-            # upsert incoming rows over it by github_node_id.
+            # reads them via /api/v1/oss/contributions. authoredMerged
+            # fetches them with no date window, but at most ``first`` per
+            # shard and unpaginated, and a renamed repo silently drops out
+            # of the search, so a plain delete-all could erase merged PRs
+            # from the public surface. Keep merged history; upsert incoming
+            # rows over it by github_node_id.
             merged_history = (
                 (OssContribution.kind == "pr")
                 & (OssContribution.state == "MERGED")
@@ -209,7 +219,7 @@ class OssSyncService:
             # preserved row wrote NULL into a NOT NULL column and aborted
             # the entire refresh — which is what silently froze the public
             # Open Source strip once a merged PR was both preserved AND
-            # still inside the 30-day fetch window.
+            # fetched again.
             synced_at = datetime.now(UTC)
             for row in rows:
                 existing = preserved.get(row.github_node_id)
@@ -297,17 +307,21 @@ class OssSyncService:
             emit(issue, source=Source.AUTHORED_OPEN_ISSUES)
         for mixed in response.authored_closed.nodes:
             emit(mixed, source=Source.AUTHORED_CLOSED)
+        for merged in response.authored_merged.nodes:
+            emit(merged, source=Source.AUTHORED_MERGED)
         for commented in response.commented_open.nodes:
             emit(commented, source=Source.COMMENTED_OPEN)
         for closed in response.commented_closed.nodes:
             emit(closed, source=Source.COMMENTED_CLOSED)
 
         # De-duplicate by github_node_id, keeping the FIRST occurrence.
-        # The five aliases above run in this order: AUTHORED_OPEN_PRS,
-        # AUTHORED_OPEN_ISSUES, AUTHORED_CLOSED, COMMENTED_OPEN,
-        # COMMENTED_CLOSED. The current GraphQL queries already exclude
-        # self-authored via ``-author:{username}`` on the commented_*
-        # searches, so collisions can't happen today — but the iteration
+        # The six aliases above run in this order: AUTHORED_OPEN_PRS,
+        # AUTHORED_OPEN_ISSUES, AUTHORED_CLOSED, AUTHORED_MERGED,
+        # COMMENTED_OPEN, COMMENTED_CLOSED. A PR merged inside the closed
+        # window comes back from both AUTHORED_CLOSED and AUTHORED_MERGED as
+        # the same DONE row; the AUTHORED_CLOSED one is kept. The commented_*
+        # searches exclude self-authored via ``-author:{username}``, so they
+        # can't collide with the authored ones today — but the iteration
         # order makes the authored variant win if a future query change
         # ever drops the exclusion, which is the right priority (the
         # authored row carries the richer NOW/WAITING signals).
@@ -351,6 +365,23 @@ def _node_to_row(
         closed_at=node.closed_at,
         merged_at=merged_at,
     )
+
+
+def _truncated_searches(response: OssDashboardResponse) -> list[str]:
+    """Aliases of the searches whose ``issueCount`` exceeds the nodes returned.
+
+    Walks every response field that carries ``nodes`` (each search alias, not
+    ``rateLimit``) by its GraphQL alias, so a search added to the query and
+    the schema is checked without being listed here.
+    """
+
+    truncated: list[str] = []
+    for name, field in OssDashboardResponse.model_fields.items():
+        search = getattr(response, name)
+        nodes = getattr(search, "nodes", None)
+        if nodes is not None and search.issue_count > len(nodes):
+            truncated.append(field.alias or name)
+    return truncated
 
 
 # Module-level singleton — wired into the FastAPI lifespan and injected
