@@ -5,7 +5,7 @@
  * by a real router, so a renamed or reordered route shows up here.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { createApp as createVueApp } from 'vue'
+import { createApp as createVueApp, defineComponent, h } from 'vue'
 import {
   createMemoryHistory,
   createRouter,
@@ -13,6 +13,7 @@ import {
   type Router
 } from 'vue-router'
 import { routes } from '@/router'
+import { captureException } from '@/utils/sentry'
 
 type SetupContext = {
   app: ReturnType<typeof createVueApp>
@@ -114,5 +115,42 @@ describe('main.ts page-view tracking', () => {
     navigatedTo('/admin/no-such-page')
 
     expect(trackPageView).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The app.config.errorHandler main.ts sets, which Vue calls for an error
+ * that no ErrorBoundary caught.
+ */
+describe('main.ts error handler', () => {
+  beforeAll(async () => {
+    await import('@/main')
+  })
+
+  it('reports the __name of a component that has no name option', () => {
+    const thrown = new Error('render failed')
+    // The shape the SFC compiler gives a <script setup> component: no name
+    // option, only __name.
+    const ScriptSetupThrowingChild = defineComponent({
+      __name: 'ScriptSetupThrowingChild',
+      setup() {
+        return () => {
+          throw thrown
+        }
+      }
+    })
+    const app = createVueApp({ render: () => h(ScriptSetupThrowingChild) })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    ssg.setup!({ app, router, isClient: true, initialState: {} })
+    vi.mocked(captureException).mockClear()
+    const devLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    app.mount(document.createElement('div'))
+    app.unmount()
+    devLog.mockRestore()
+
+    expect(vi.mocked(captureException).mock.calls).toEqual([
+      [thrown, { componentName: 'ScriptSetupThrowingChild', errorInfo: expect.any(String) }]
+    ])
   })
 })

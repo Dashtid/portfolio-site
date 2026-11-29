@@ -18,6 +18,7 @@ import './style.css'
 import App from './App.vue'
 import analyticsService from './services/analytics'
 import { findPost } from './data/writing'
+import { componentNameOf } from './utils/componentName'
 import { initSentry, captureException } from './utils/sentry'
 
 // D3-SEC-03: vite-ssg hardcodes its state transport as an EXECUTABLE
@@ -168,7 +169,7 @@ export const createApp = ViteSSG(
         // Gating on isSentryInitialized() here would silently drop every Vue
         // error thrown during the idle window — the window this defer created.
         captureException(error, {
-          componentName: (instance as { $options?: { name?: string } })?.$options?.name,
+          componentName: componentNameOf(instance),
           errorInfo: info
         })
       }

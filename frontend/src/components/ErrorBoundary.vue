@@ -44,6 +44,7 @@
 <script setup lang="ts">
 import { ref, watch, onErrorCaptured, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { componentNameOf } from '@/utils/componentName'
 import { errorLogger } from '@/utils/logger'
 import { captureException } from '@/utils/sentry'
 
@@ -112,7 +113,7 @@ onErrorCaptured((err: Error, instance: ComponentPublicInstance | null, info: str
   // boundary.
   try {
     captureException(err, {
-      componentName: (instance as { $options?: { name?: string } })?.$options?.name,
+      componentName: componentNameOf(instance),
       errorInfo: info
     })
   } catch {

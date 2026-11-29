@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { defineComponent, h, type App } from 'vue'
+import { defineComponent, h, type App, type Component } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory, Router } from 'vue-router'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
@@ -177,10 +177,24 @@ describe('ErrorBoundary reporting to Sentry', () => {
     }
   })
 
-  const mountAroundThrowingChild = (appErrorHandler: AppErrorHandler) =>
+  // The shape the SFC compiler gives a <script setup> component: no name
+  // option, only __name.
+  const ScriptSetupThrowingChild: Component = {
+    __name: 'ScriptSetupThrowingChild',
+    setup() {
+      return () => {
+        throw thrown
+      }
+    }
+  }
+
+  const mountAroundThrowingChild = (
+    appErrorHandler: AppErrorHandler,
+    child: Component = ThrowingChild
+  ) =>
     mount(ErrorBoundary, {
       global: { plugins: [router], config: { errorHandler: appErrorHandler } },
-      slots: { default: () => h(ThrowingChild) }
+      slots: { default: () => h(child) }
     })
 
   /** Run the load initSentry() scheduled for idle, and wait for the SDK's init(). */
@@ -273,6 +287,28 @@ describe('ErrorBoundary reporting to Sentry', () => {
     ]
     expect(error).toBe(thrown)
     expect(hint.extra).toEqual({ componentName: 'ThrowingChild', errorInfo: expect.any(String) })
+    expect(appErrorHandler).not.toHaveBeenCalled()
+  })
+
+  it('reports the __name of a component that has no name option', async () => {
+    await loadSentry()
+    const appErrorHandler = vi.fn<AppErrorHandler>()
+
+    const wrapper = mountAroundThrowingChild(appErrorHandler, ScriptSetupThrowingChild)
+    await wrapper.vm.$nextTick()
+    await settle()
+
+    expect(wrapper.find('.error-boundary').exists()).toBe(true)
+    expect(sdk.captureException).toHaveBeenCalledTimes(1)
+    const [error, hint] = sdk.captureException.mock.calls[0] as [
+      Error,
+      { extra: Record<string, unknown> }
+    ]
+    expect(error).toBe(thrown)
+    expect(hint.extra).toEqual({
+      componentName: 'ScriptSetupThrowingChild',
+      errorInfo: expect.any(String)
+    })
     expect(appErrorHandler).not.toHaveBeenCalled()
   })
 
