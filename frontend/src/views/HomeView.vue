@@ -957,9 +957,11 @@
         </div>
       </section>
 
-      <!-- Words block (D3-FEAT-03): latest writing, filippo.io-style.
-           Hidden until the first article is approved and committed —
-           re-check the band alternation around About at launch. -->
+      <!-- Words block: latest writing, filippo.io-style. Renders only when
+           writingPosts has entries, and none are published (content/writing
+           holds only its README). This band is bg-white, like About above it
+           and the footer below, so the band colours around About assume the
+           section is absent. -->
       <section
         v-if="writingPosts.length"
         id="writing-latest"

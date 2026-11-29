@@ -539,20 +539,24 @@ export default defineConfig({
       // mangle.safari10 dropped with the es2022 target: Safari 10 cannot
       // run es2022 output anyway, so the workaround was dead weight.
     },
-    // vite 8 (Rolldown): rollupOptions -> rolldownOptions. There is
-    // deliberately NO custom chunk grouping here anymore. On Rolldown
-    // 1.2.1 ANY custom vendor grouping — output.codeSplitting.groups or
-    // the deprecated manualChunks function, with either minifier — emits
-    // an axios-bearing chunk that throws at module scope ("TypeError: e
-    // is not a function": the cross-chunk export helper is consumed
-    // before its chunk initializes), killing the whole eager graph and
-    // the app mount. 100% reproducible via a 6-boot pageerror probe
-    // (see BACKLOG Watching). Rolldown's DEFAULT splitting both works
-    // and preserves the D4-PERF invariant on its own: marked rides the
-    // lazy WritingArticleView chunk (never eager), and the eager total
-    // is ~7KB smaller than the vite-7 build. Trade-off: coarser vendor
-    // cache granularity — reintroduce named groups only after Rolldown
-    // fixes the init-order bug AND the probe passes.
+    // vite 8 (Rolldown): rollupOptions -> rolldownOptions, and no custom
+    // chunk grouping. On Rolldown 1.2.1 any custom vendor grouping
+    // (output.codeSplitting.groups or the deprecated manualChunks, with
+    // either minifier) emitted an axios-bearing chunk that threw at module
+    // scope ("TypeError: e is not a function": the cross-chunk export
+    // helper was consumed before its chunk initialized), so the app never
+    // mounted. vite 8.2.2 with Rolldown 1.2.5 passed a 6-boot pageerror
+    // probe (six fresh Chromium boots, failing on any pageerror) 6 of 6 at
+    // 957bb6d on 2026-08-24. Named vendor groups stay out on measurement:
+    // with the default splitting the eager total came out about 7 KB below
+    // the vite 7 build, which had named groups, and marked stays in the
+    // lazy WritingArticleView chunk unaided, so groups would buy only finer
+    // vendor caching. They would also reopen the init-order risk.
+    // verify-dist-invariants.mjs checks that marked stays out of the eager
+    // graph, but it reads the built files without running them, so none of
+    // its checks sees module-init order. A probe result holds only for the
+    // toolchain and config it ran on, so run it again with the groups in
+    // place before adding them back.
     rolldownOptions: {
       output: {
         // Asset naming for cache busting
