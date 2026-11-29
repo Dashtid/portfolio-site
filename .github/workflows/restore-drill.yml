@@ -90,9 +90,4 @@ jobs:
           gh issue create \
             --repo "$REPO" \
             --title "Restore drill — ${QUARTER}" \
-            --label "ops" \
-            --body "$BODY" \
-          || gh issue create \
-            --repo "$REPO" \
-            --title "Restore drill — ${QUARTER}" \
             --body "$BODY"
