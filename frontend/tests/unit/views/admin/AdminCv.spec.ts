@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { createRouter, createWebHistory, type Router } from 'vue-router'
@@ -54,6 +56,47 @@ const exportFixture = () => ({
   languages: [{ language: 'Swedish', fluency: 'Native' }]
 })
 
+const serveCvData = (url: string) =>
+  Promise.resolve({ data: url.endsWith('/export') ? exportFixture() : profileFixture() })
+
+// Two 409 details the export answers with when the summary has a placeholder
+// it cannot fill in (backend/app/services/cv_placeholders.py).
+const UNKNOWN_PLACEHOLDER =
+  'The CV summary uses an unknown placeholder {merged_pr}. The known placeholders are ' +
+  '{merged_prs}, {merged_projects}, {security_merged_prs}, {security_tools}; correct it or ' +
+  'remove it from the summary.'
+const NO_MERGED_PRS =
+  'The CV summary uses {merged_prs}, but the open-source data holds no merged pull requests ' +
+  'yet. Refresh it in /admin/oss, or remove the placeholder from the summary.'
+
+// GET /export rejects the way the api client does on an HTTP error, with the
+// FastAPI detail under response.data; GET /profile still loads.
+const failExport = (detail: string): void => {
+  vi.mocked(api.get).mockImplementation((url: string) =>
+    url.endsWith('/export')
+      ? Promise.reject({
+          isAxiosError: true,
+          message: 'Request failed with status code 409',
+          response: { status: 409, data: { detail } }
+        })
+      : Promise.resolve({ data: profileFixture() })
+  )
+}
+
+const buttonNamed = (wrapper: VueWrapper, name: string): HTMLButtonElement =>
+  wrapper.findAll('button').find(b => b.text().includes(name))!.element as HTMLButtonElement
+
+const REPO_ROOT = path.resolve(__dirname, '../../../../..')
+const CV_PLACEHOLDERS = path.join(REPO_ROOT, 'backend/app/services/cv_placeholders.py')
+
+/** The placeholders the export fills in, braces added, read from the backend's PLACEHOLDERS. */
+const backendPlaceholders = (): string[] => {
+  const source = fs.readFileSync(CV_PLACEHOLDERS, 'utf-8')
+  const block = /^PLACEHOLDERS: tuple\[str, \.\.\.\] = \(([^)]*)\)/m.exec(source)
+  expect(block, `PLACEHOLDERS not found in ${CV_PLACEHOLDERS}`).not.toBeNull()
+  return [...block![1].matchAll(/"([a-z][a-z0-9_]*)"/g)].map(m => `{${m[1]}}`)
+}
+
 const createTestRouter = (): Router =>
   createRouter({
     history: createWebHistory(),
@@ -85,9 +128,7 @@ const createWrapper = async (): Promise<VueWrapper> => {
 describe('AdminCv', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(api.get).mockImplementation((url: string) =>
-      Promise.resolve({ data: url.endsWith('/export') ? exportFixture() : profileFixture() })
-    )
+    vi.mocked(api.get).mockImplementation(serveCvData)
     vi.mocked(api.put).mockResolvedValue({ data: profileFixture() })
   })
 
@@ -104,6 +145,76 @@ describe('AdminCv', () => {
     const wrapper = await createWrapper()
     expect(mockToast.error).toHaveBeenCalledWith('Failed to load CV data')
     expect(wrapper.text()).toContain('Failed to load CV data.')
+  })
+
+  it('shows why the export failed and keeps Print and Download disabled', async () => {
+    failExport(UNKNOWN_PLACEHOLDER)
+    const wrapper = await createWrapper()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      `The CV could not be built: ${UNKNOWN_PLACEHOLDER}`
+    )
+    expect(buttonNamed(wrapper, 'Print').disabled).toBe(true)
+    expect(buttonNamed(wrapper, 'Download JSON').disabled).toBe(true)
+    expect(wrapper.find('.cv-preview').exists()).toBe(false)
+    // The profile itself loaded, so the form stays up to correct the summary.
+    expect((wrapper.find('#cv-summary').element as HTMLTextAreaElement).value).toBe(
+      'Security engineer.'
+    )
+    expect(wrapper.text()).not.toContain('Failed to load CV data.')
+    expect(mockToast.error).not.toHaveBeenCalledWith('Failed to load CV data')
+  })
+
+  it('says the profile was saved when only the rebuilt CV fails, and disables Print', async () => {
+    const wrapper = await createWrapper()
+    expect(buttonNamed(wrapper, 'Print').disabled).toBe(false)
+
+    failExport(NO_MERGED_PRS)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const message = `The profile was saved, but the CV could not be built: ${NO_MERGED_PRS}`
+    expect(api.put).toHaveBeenCalledTimes(1)
+    expect(mockToast.error).toHaveBeenCalledWith(message)
+    expect(mockToast.error).not.toHaveBeenCalledWith('Failed to save CV profile')
+    expect(mockToast.success).not.toHaveBeenCalled()
+    expect(wrapper.find('[role="alert"]').text()).toBe(message)
+    // The CV built before the save no longer matches the profile: nothing to print.
+    expect(buttonNamed(wrapper, 'Print').disabled).toBe(true)
+    expect(buttonNamed(wrapper, 'Download JSON').disabled).toBe(true)
+    expect(wrapper.find('.cv-preview').exists()).toBe(false)
+  })
+
+  it('clears the message and enables Print again once a save builds the CV', async () => {
+    failExport(UNKNOWN_PLACEHOLDER)
+    const wrapper = await createWrapper()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+
+    vi.mocked(api.get).mockImplementation(serveCvData)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(buttonNamed(wrapper, 'Print').disabled).toBe(false)
+    expect(buttonNamed(wrapper, 'Download JSON').disabled).toBe(false)
+    expect(wrapper.find('.cv-preview').exists()).toBe(true)
+    expect(mockToast.success).toHaveBeenCalledWith('CV profile saved')
+  })
+
+  it('lists the placeholders the export fills in under the summary field', async () => {
+    const wrapper = await createWrapper()
+    const hint = wrapper.find('#cv-summary-hint')
+
+    expect(wrapper.find('#cv-summary').attributes('aria-describedby')).toBe('cv-summary-hint')
+    expect(hint.findAll('code').map(c => c.text())).toEqual([
+      '{merged_prs}',
+      '{merged_projects}',
+      '{security_merged_prs}',
+      '{security_tools}'
+    ])
+    expect(hint.findAll('code').map(c => c.text())).toEqual(backendPlaceholders())
+    expect(hint.text()).toContain('filled in from the open-source data when the CV is built.')
+    expect(hint.text()).toContain('Any other brace stops the build.')
   })
 
   it('prunes blank language rows before the PUT and toasts success', async () => {
@@ -145,6 +256,11 @@ describe('AdminCv', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(mockToast.error).toHaveBeenCalledWith('Failed to save CV profile')
+    expect(mockToast.success).not.toHaveBeenCalled()
+    // Nothing was stored, so the CV built at load still matches the profile.
+    const exportCalls = vi.mocked(api.get).mock.calls.filter(([url]) => url.endsWith('/export'))
+    expect(exportCalls).toHaveLength(1)
+    expect(buttonNamed(wrapper, 'Print').disabled).toBe(false)
   })
 
   it('removes a language row', async () => {

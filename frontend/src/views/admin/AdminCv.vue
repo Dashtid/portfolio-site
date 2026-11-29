@@ -25,6 +25,9 @@
         </div>
       </div>
 
+      <!-- Print and Download stay disabled while no CV is built; this says why. -->
+      <p v-if="exportError" class="error-alert" role="alert">{{ exportError }}</p>
+
       <p class="intro">
         The public site is your CV — there is no public CV page. This screen assembles a complete,
         downloadable CV from the data you already maintain:
@@ -60,7 +63,13 @@
               v-model="profile.summary"
               class="form-control"
               rows="4"
+              aria-describedby="cv-summary-hint"
             ></textarea>
+            <span id="cv-summary-hint" class="field-hint">
+              Placeholders <code>{merged_prs}</code>, <code>{merged_projects}</code>,
+              <code>{security_merged_prs}</code> and <code>{security_tools}</code> are filled in
+              from the open-source data when the CV is built. Any other brace stops the build.
+            </span>
           </div>
           <div class="form-group">
             <label for="cv-focus">Current focus</label>
@@ -279,6 +288,7 @@ import { useRouter } from 'vue-router'
 import api from '../../api/client'
 import { useAuthStore } from '../../stores/auth'
 import { apiLogger } from '../../utils/logger'
+import { getErrorMessage } from '../../utils/typeGuards'
 import { useToast } from '@/composables/useToast'
 import CvDocument from '@/components/cv/CvDocument.vue'
 import type { CvProfile, CvResume } from '@/types/cv'
@@ -291,6 +301,8 @@ const profile = ref<CvProfile | null>(null)
 const exportData = ref<CvResume | null>(null)
 const isSaving = ref<boolean>(false)
 const loadError = ref<string | null>(null)
+// Why the last GET /export failed, with the server's detail; null once one succeeds.
+const exportError = ref<string | null>(null)
 
 const photoInput = ref<HTMLInputElement | null>(null)
 const photoError = ref<string | null>(null)
@@ -348,24 +360,38 @@ const fetchProfile = async (): Promise<void> => {
 }
 
 const fetchExport = async (): Promise<void> => {
-  const response = await api.get<CvResume>('/api/v1/admin/cv/export')
-  exportData.value = response.data
+  try {
+    const response = await api.get<CvResume>('/api/v1/admin/cv/export')
+    exportData.value = response.data
+    exportError.value = null
+  } catch (error) {
+    // Print and Download act on exportData: clearing it keeps them from
+    // printing or downloading a CV built before the failed request.
+    exportData.value = null
+    throw error
+  }
 }
 
 const load = async (): Promise<void> => {
-  try {
-    loadError.value = null
-    await Promise.all([fetchProfile(), fetchExport()])
-  } catch (error) {
-    apiLogger.error('Error loading CV data:', error)
+  loadError.value = null
+  const [profileLoad, exportLoad] = await Promise.allSettled([fetchProfile(), fetchExport()])
+  if (profileLoad.status === 'rejected') {
+    apiLogger.error('Error loading CV data:', profileLoad.reason)
     loadError.value = 'Failed to load CV data.'
     toast.error('Failed to load CV data')
+  }
+  if (exportLoad.status === 'rejected') {
+    apiLogger.error('Error building the CV:', exportLoad.reason)
+    exportError.value = `The CV could not be built: ${getErrorMessage(exportLoad.reason)}`
   }
 }
 
 const save = async (): Promise<void> => {
   if (!profile.value || isSaving.value) return
   isSaving.value = true
+  // True once the PUT has succeeded, so a failed export after it is not
+  // reported as a failed save.
+  let saved = false
   try {
     const p = profile.value
     await api.put('/api/v1/admin/cv/profile', {
@@ -394,12 +420,21 @@ const save = async (): Promise<void> => {
       personnummer: p.personnummer,
       photo: p.photo
     })
-    toast.success('CV profile saved')
+    saved = true
     // Re-assemble the export so the preview reflects the saved profile.
     await fetchExport()
+    toast.success('CV profile saved')
   } catch (error) {
-    apiLogger.error('Error saving CV profile:', error)
-    toast.error('Failed to save CV profile')
+    if (saved) {
+      apiLogger.error('Error building the CV after saving the profile:', error)
+      const reason = getErrorMessage(error)
+      const message = `The profile was saved, but the CV could not be built: ${reason}`
+      exportError.value = message
+      toast.error(message)
+    } else {
+      apiLogger.error('Error saving CV profile:', error)
+      toast.error('Failed to save CV profile')
+    }
   } finally {
     isSaving.value = false
   }
@@ -490,6 +525,18 @@ onMounted(async (): Promise<void> => {
   background: var(--bg-secondary, #f8fafc);
   color: var(--text-secondary);
   font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* The .print-hint shape in the error-surface tokens, which swap in dark mode. */
+.error-alert {
+  max-width: 60ch;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--color-error, #dc2626);
+  background: var(--error-bg, #fef2f2);
+  color: var(--error-text, #b91c1c);
+  font-size: 0.9rem;
   line-height: 1.5;
 }
 
