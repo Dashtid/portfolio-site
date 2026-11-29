@@ -300,6 +300,33 @@ class TestHostCheck:
         assert response.headers["location"] == "http://evil.example/api/v1/companies/"
 
 
+class TestSlashRedirectEncodedPath:
+    """A slash redirect keeps an encoded ? or # encoded in its Location.
+
+    /api/v1/companies/{company_id} has no trailing-slash twin, so the app
+    router answers /api/v1/companies/x%3F/ with a 307 to the path without
+    the slash. starlette builds that Location from the decoded path and
+    RedirectResponse leaves ? and # unquoted, so a bare one there would end
+    the path at x and start a query or a fragment.
+    """
+
+    @pytest.mark.parametrize("encoded", ["%3F", "%23"])
+    def test_location_keeps_the_character_encoded(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch, encoded: str
+    ):
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        response = client.get(
+            f"/api/v1/companies/x{encoded}/",
+            headers={"Host": "api.dashti.se"},
+            follow_redirects=False,
+        )
+        assert response.status_code == 307
+        location = response.headers["location"]
+        assert location == f"https://api.dashti.se/api/v1/companies/x{encoded}"
+        assert "?" not in location
+        assert "#" not in location
+
+
 class TestStaticFilesMount:
     """Tests for static files mounting."""
 
