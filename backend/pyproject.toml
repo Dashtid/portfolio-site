@@ -163,9 +163,10 @@ addopts = [
     "--cov=app",
     "--cov-report=term-missing",
     "--cov-report=html:htmlcov",
-    # Threshold baked 2026-05-02 from 85.86% baseline, minus ~2pp headroom.
+    # Floor set 2026-11-30 from the measured 96.35% TOTAL: the total rounded
+    # down, one point lower when that leaves under 0.5 points of headroom.
     # Bump the floor as coverage rises; never let a PR silently lower it.
-    "--cov-fail-under=83",
+    "--cov-fail-under=95",
 ]
 filterwarnings = [
     "ignore::pydantic.PydanticDeprecatedSince20",

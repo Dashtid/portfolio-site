@@ -3,11 +3,20 @@
 #
 # Frontend (vitest) and backend (pytest) upload coverage separately
 # using the `frontend` and `backend` flags configured in ci-cd.yml.
+#
+# Codecov posts no commit status or check on this repository's commits, so
+# the status targets below gate nothing. The floors CI enforces are
+# --cov-fail-under in backend/pyproject.toml and the thresholds in
+# frontend/vitest.config.ts.
 
 coverage:
-  # Bar colour on the codecov UI: red below 70%, green at/above 85%.
-  # 85% is the calibrated mark for this repo (current combined ~84%, backend
-  # 86%, frontend 78%). Above 85% earns green; raise once coverage moves up.
+  # Bar colour on the codecov UI: red below 70%, yellow from 70% up to 85%,
+  # green at/above 85%. Codecov colours and checks its own figure, hits /
+  # (hits + partials + misses), where a line with branch data is a hit only
+  # when every branch on it was taken. pytest's coverage.xml holds no branch
+  # data and vitest's lcov.info does, so for the reports of 2026-11-30
+  # Codecov's rules give 96.33% backend (green; pytest's total 96.35%) and
+  # 70.29% frontend (yellow; vitest's lines total 76.47%).
   range: "70...85"
   round: down
   precision: 2
@@ -15,24 +24,25 @@ coverage:
   status:
     project:
       default:
-        # Allow up to 1% drift before flagging the project status red.
+        # target: auto compares with the base commit; threshold allows a
+        # drop of up to 1% before this status would fail.
         target: auto
         threshold: 1%
         if_ci_failed: error
       frontend:
         flags:
           - frontend
-        # Matches the vitest threshold floor in frontend/vitest.config.ts (70%
-        # statements / functions / lines, 60% branches). Slightly below the
-        # current ~80% baseline to avoid noise on normal fluctuation.
-        target: 70%
+        # Codecov's frontend figure (70.29%) rounded down, one point lower
+        # when that leaves under 0.5 points of headroom. The lines floor in
+        # frontend/vitest.config.ts (75%) is higher because vitest counts a
+        # line that ran as covered whatever its branches did.
+        target: 69%
         threshold: 1%
       backend:
         flags:
           - backend
-        # Matches --cov-fail-under=83 baked into pyproject.toml's pytest opts.
-        # Current actual is ~86%, so 83% gives ~3pp headroom for routine churn.
-        target: 83%
+        # The --cov-fail-under floor in backend/pyproject.toml (95%).
+        target: 95%
         threshold: 1%
 
     # Coverage of the changed lines in a PR's diff. Patch coverage tends to be
@@ -42,6 +52,10 @@ coverage:
         target: 70%
         threshold: 5%
 
+# ci-cd.yml uploads each flag from its own half's quality job, so a push
+# that runs one half uploads one flag. carryforward, set for every flag by
+# default_rules, lets a commit with no upload for a flag keep that flag's
+# coverage from an earlier commit.
 flag_management:
   default_rules:
     carryforward: true
