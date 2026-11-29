@@ -33,5 +33,11 @@ export const OSS_BLURBS: Record<string, string> = {
   'anchore/syft#4791':
     'Spec-correct CycloneDX output: distro qualifiers were leaking into package names, breaking downstream component matching.',
   'cartography-cncf/cartography#3088':
-    "Trust conditions in the graph: a role trusted from one branch and a role open to a whole GitHub org no longer look the same in Cartography's AWS graph."
+    "Trust conditions in the graph: a role trusted from one branch and a role open to a whole GitHub org no longer look the same in Cartography's AWS graph.",
+  'data-privacy-stack/presidio#2089':
+    'Docs fix: the Document Intelligence image-redaction example used an undefined variable.',
+  'scanoss/purl2cpe#32':
+    'A PURL-to-CPE mapping for Crypto++, whose 29 NVD CPE entries previously resolved to nothing.',
+  'flameshot-org/flameshot#4967':
+    'Enabled Control Flow Guard for the Windows MSVC builds, shipped in v15.0.0.'
 }
