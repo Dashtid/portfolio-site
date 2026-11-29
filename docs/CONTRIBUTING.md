@@ -29,10 +29,10 @@ npm run dev
 ## Testing
 
 ```bash
-# Backend (988 tests collected on 2026-09-20, 95% coverage floor)
+# Backend (1848 tests collected on 2026-11-30, 95% coverage floor)
 cd backend && uv run pytest
 
-# Frontend unit (643 tests on 2026-09-20)
+# Frontend unit (868 tests on 2026-11-30)
 cd frontend && npm test
 
 # Frontend e2e — run via Docker for parity with CI, which runs the
