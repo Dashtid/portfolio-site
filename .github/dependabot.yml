@@ -72,16 +72,21 @@ updates:
       # rather than assuming, then lift this. (See PR #133.)
       - dependency-name: "@unhead/vue"
         update-types: ["version-update:semver-major"]
-      # TypeScript 7 (the native/Go port) is blocked by hard evidence, not
-      # assumption (experiment run 2026-08-03): installing typescript@7.0.2
-      # makes vue-tsc crash before checking a single file with
-      # ERR_PACKAGE_PATH_NOT_EXPORTED — TS7 no longer exports ./lib/tsc,
-      # which vue-tsc patches at require-time — and
-      # @typescript-eslint/parser peers ">=4.8.4 <6.1.0". Lift when BOTH
-      # vue-tsc supports TS7 (rerun: npm i --no-save typescript@7 &&
-      # npx vue-tsc --noEmit) and typescript-eslint widens its peer range.
+      # Dependabot offers typescript up to 6.0.x (6.0.3, 2026-04-16, is the
+      # newest 6.x): typescript-eslint 8.73.0 (installed) and 8.74.0
+      # (newest) both peer ">=4.8.4 <6.1.0", and vue-tsc 3.3.14 peers
+      # ">=5.0.0". TypeScript 7.0 (the Go port; 7.0.2 on 2026-07-08) ships
+      # no programmatic API and no ./lib/tsc export, which vue-tsc patches
+      # when it starts, so vue-tsc and typescript-eslint cannot run on it;
+      # that API is planned for 7.1 (microsoft/TypeScript#63800,
+      # microsoft/typescript-go#4712). Raise the bound once
+      # typescript-eslint's peer range admits the version and
+      # `npm i --no-save typescript@<version> && npx vue-tsc --noEmit`
+      # passes. A vue-tsc release that names TypeScript 7 is not that
+      # signal: vuejs/language-tools#6123 moved its own build to 7.0, and
+      # its published packages still run on the 6 API.
       - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+        versions: [">=6.1.0"]
       # @sentry/vue stays on 10.x. A verified 11.4.0 commit sits on branch
       # hold/sentry-11 (8728a32), held because SDK 11 changes what Sentry
       # records: it stores visitor IP addresses unless dataCollection says
