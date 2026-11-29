@@ -283,10 +283,13 @@
             <h2 class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
               About {{ company.name }}
             </h2>
+            <!-- formatDescription escapes the text before it adds markup. -->
+            <!-- eslint-disable vue/no-v-html -->
             <div
               class="prose-content mt-4 max-w-prose space-y-4 leading-relaxed text-slate-700 dark:text-slate-300"
               v-html="formatDescription(company.description)"
             ></div>
+            <!-- eslint-enable vue/no-v-html -->
           </section>
 
           <!-- Detailed Description -->
@@ -294,10 +297,13 @@
             <h2 class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
               The role
             </h2>
+            <!-- formatDescription escapes the text before it adds markup. -->
+            <!-- eslint-disable vue/no-v-html -->
             <div
               class="prose-content mt-4 max-w-prose space-y-4 leading-relaxed text-slate-700 dark:text-slate-300"
               v-html="formatDescription(company.detailed_description)"
             ></div>
+            <!-- eslint-enable vue/no-v-html -->
           </section>
 
           <!-- Responsibilities List — two-column card list on sm+ -->
