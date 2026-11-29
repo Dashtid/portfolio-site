@@ -45,29 +45,37 @@ async def _prepare() -> str:
 
     Returns "stamp" when the schema was just created at current model
     spec (Alembic should only record head), otherwise "upgrade".
+
+    The engine is disposed before this returns or raises, in the event
+    loop that opened its pooled connections: asyncio.run closes that loop,
+    and an asyncpg connection closed from a later loop fails in the pool,
+    which logs a traceback. The seed step's asyncio.run then starts with
+    an empty pool.
     """
-    async with engine.begin() as conn:
-        tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
+    try:
+        async with engine.begin() as conn:
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
 
-        if "alembic_version" in tables:
-            logger.info("Existing Alembic-managed database: upgrading to head")
+            if "alembic_version" in tables:
+                logger.info("Existing Alembic-managed database: upgrading to head")
+                return "upgrade"
+
+            if not tables:
+                logger.info("Fresh database: creating schema at current model spec")
+                await conn.run_sync(Base.metadata.create_all)
+                return "stamp"
+
+            logger.info(
+                "Legacy database without alembic_version (%d tables): upgrading to head",
+                len(tables),
+            )
             return "upgrade"
-
-        if not tables:
-            logger.info("Fresh database: creating schema at current model spec")
-            await conn.run_sync(Base.metadata.create_all)
-            return "stamp"
-
-        logger.info(
-            "Legacy database without alembic_version (%d tables): upgrading to head",
-            len(tables),
-        )
-        return "upgrade"
+    finally:
+        await engine.dispose()
 
 
 def main() -> None:
     mode = asyncio.run(_prepare())
-    asyncio.run(engine.dispose())
 
     config = Config(str(_BACKEND_DIR / "alembic.ini"))
     # alembic.ini uses a path relative to the backend dir; pin it so the
