@@ -423,6 +423,19 @@ def test_every_artifact_upload_sets_its_retention_and_lighthouse_uploads_none() 
     assert lighthouse["with"]["temporaryPublicStorage"] is True
 
 
+def test_lighthouse_gives_chrome_its_flags_as_one_string() -> None:
+    # LHCI appends " --headless=new" to chromeFlags with +=, so an array is
+    # joined with commas. Lighthouse reads switches joined by a comma as one
+    # switch, so Chrome gets one --headless switch that holds the rest.
+    path = WORKFLOWS.parent / "lighthouse" / "lighthouserc.json"
+    settings = json.loads(path.read_text(encoding="utf-8"))["ci"]["collect"]["settings"]
+    flags = settings["chromeFlags"]
+    assert isinstance(flags, str)
+    assert ",--" not in flags
+    assert flags.split()
+    assert all(flag.startswith("--") for flag in flags.split())
+
+
 def test_the_image_scan_reads_the_runtime_base_weekly_and_gates_no_deploy() -> None:
     workflow = _load("image-scan.yml")
     triggers = _triggers(workflow)

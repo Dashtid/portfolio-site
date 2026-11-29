@@ -6,13 +6,7 @@
       "numberOfRuns": 3,
       "settings": {
         "preset": "desktop",
-        "chromeFlags": [
-          "--headless=new",
-          "--no-sandbox",
-          "--disable-gpu",
-          "--disable-dev-shm-usage",
-          "--disable-software-rasterizer"
-        ],
+        "chromeFlags": "--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-software-rasterizer",
         "maxWaitForLoad": 45000,
         "onlyCategories": ["performance", "accessibility", "best-practices", "seo"]
       }
