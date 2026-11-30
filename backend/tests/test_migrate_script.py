@@ -1,10 +1,11 @@
 """scripts/migrate.py, the release command, run on a SQLite file with alembic stubbed.
 
 migrate.Config and migrate.command are replaced, so alembic.ini is never read
-and env.py never runs: its logging.config.fileConfig would disable the app
-loggers for every test after it in this process. The seed step is replaced
-too. A file database gets SQLAlchemy's queue pool, so a connection stays in
-the pool after use, as an asyncpg connection does in production.
+and env.py never runs: its logging.config.fileConfig would replace the root
+logger's handlers and level for every test after it in this process. The seed
+step is replaced too. A file database gets SQLAlchemy's queue pool, so a
+connection stays in the pool after use, as an asyncpg connection does in
+production.
 """
 
 import asyncio

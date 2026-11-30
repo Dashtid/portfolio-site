@@ -33,10 +33,12 @@ if _url_override:
 elif settings.async_database_url:
     config.set_main_option("sqlalchemy.url", settings.async_database_url.replace("%", "%%"))
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
+# Configure logging from the ini file. disable_existing_loggers=False keeps
+# the loggers created before this file runs enabled: scripts/migrate.py's
+# own logger and the app's module loggers, which the release command
+# imports before it calls alembic.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Target metadata for autogenerate support
 target_metadata = Base.metadata

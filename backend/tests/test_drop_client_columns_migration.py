@@ -373,7 +373,7 @@ class TestChain:
     @staticmethod
     def _config() -> Config:
         # No ini file: env.py then skips logging.config.fileConfig, which would
-        # disable the app's loggers for every test that runs after this one.
+        # replace the root logger's handlers and level for every test after it.
         config = Config()
         config.set_main_option("script_location", str(_BACKEND / "alembic"))
         return config

@@ -131,7 +131,7 @@ class TestBoundParametersHidden:
         monkeypatch.setattr(sa_asyncio, "async_engine_from_config", spy)
         monkeypatch.setenv("ALEMBIC_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'env.db'}")
         # No ini file: env.py then skips logging.config.fileConfig, which would
-        # disable the app's loggers for every test that runs after this one.
+        # replace the root logger's handlers and level for every test after it.
         config = Config()
         config.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
 
@@ -160,7 +160,7 @@ class TestMigrationUrl:
         else:
             monkeypatch.setattr(settings, "DATABASE_URL", url)
         # No ini file: env.py then skips logging.config.fileConfig, which would
-        # disable the app's loggers for every test that runs after this one.
+        # replace the root logger's handlers and level for every test after it.
         config = Config()
         config.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
 

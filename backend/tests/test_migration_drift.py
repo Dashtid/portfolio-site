@@ -71,7 +71,8 @@ def empty_db_at_head(request, tmp_path):
 
     The upgrade runs the alembic CLI with alembic.ini in a child process, so
     env.py's logging.config.fileConfig configures that process; run here, it
-    would disable the app's loggers for every test that runs after this one.
+    would replace the root logger's handlers and level for every test that
+    runs after this one.
     """
     if request.param == "sqlite":
         url = f"sqlite+aiosqlite:///{tmp_path / 'drift-check.db'}"
