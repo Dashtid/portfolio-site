@@ -25,11 +25,13 @@ config = context.config
 # ALEMBIC_DATABASE_URL wins when set: it lets the drift-check test (and any
 # operator running alembic against a proxied database) target a specific URL
 # without monkeypatching the already-imported settings singleton.
+# set_main_option reads %(name)s as interpolation, so each % in the URL (as in
+# a percent-encoded password) goes in doubled and comes back out single.
 _url_override = os.environ.get("ALEMBIC_DATABASE_URL")
 if _url_override:
-    config.set_main_option("sqlalchemy.url", _url_override)
+    config.set_main_option("sqlalchemy.url", _url_override.replace("%", "%%"))
 elif settings.async_database_url:
-    config.set_main_option("sqlalchemy.url", settings.async_database_url)
+    config.set_main_option("sqlalchemy.url", settings.async_database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

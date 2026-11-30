@@ -141,6 +141,35 @@ class TestBoundParametersHidden:
         assert all(e.sync_engine.hide_parameters is True for e in built)
 
 
+class TestMigrationUrl:
+    """alembic/env.py writes the database URL into alembic's config."""
+
+    @pytest.mark.parametrize("source", ["ALEMBIC_DATABASE_URL", "DATABASE_URL"])
+    def test_a_percent_sign_in_the_url_reaches_the_engine(
+        self, source: str, tmp_path: Path, monkeypatch
+    ):
+        """Config.set_main_option reads %(name)s as interpolation, so env.py doubles each %.
+
+        A percent-encoded character, as SQLAlchemy renders some passwords,
+        then reaches the engine as written instead of raising ValueError.
+        """
+        url = f"sqlite+aiosqlite:///{tmp_path / 'p%40ss.db'}"
+        monkeypatch.delenv("ALEMBIC_DATABASE_URL", raising=False)
+        if source == "ALEMBIC_DATABASE_URL":
+            monkeypatch.setenv("ALEMBIC_DATABASE_URL", url)
+        else:
+            monkeypatch.setattr(settings, "DATABASE_URL", url)
+        # No ini file: env.py then skips logging.config.fileConfig, which would
+        # disable the app's loggers for every test that runs after this one.
+        config = Config()
+        config.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
+
+        command.current(config)
+
+        # The engine opened the file the URL names: SQLAlchemy reads %40 as @.
+        assert [path.name for path in tmp_path.iterdir()] == ["p@ss.db"]
+
+
 class TestSlowQueryLine:
     """A statement slower than SLOW_QUERY_THRESHOLD_MS gets a "Slow query
     detected" line, except the two writes of a page view."""
