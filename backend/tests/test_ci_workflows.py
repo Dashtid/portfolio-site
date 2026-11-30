@@ -361,8 +361,9 @@ CI_SCRIPTS = [
 def test_a_ci_script_change_runs_backend_quality_and_deploys_no_api() -> None:
     jobs = _load("ci-cd.yml")["jobs"]
     filters = _path_filters()
-    assert filters["scripts"] == CI_SCRIPTS
-    assert not set(CI_SCRIPTS) & set(filters["backend"])
+    # The Vercel CLI's lock folder too: backend-quality runs its checks.
+    assert filters["scripts"] == [*CI_SCRIPTS, "scripts/vercel-cli/**"]
+    assert not [path for path in filters["backend"] if path.startswith("scripts/")]
     for script in CI_SCRIPTS:
         assert (WORKFLOWS.parents[1] / script).is_file(), script
     # Only the push's own range: a script change has nothing to catch up.
@@ -602,10 +603,10 @@ def test_apt_trusts_only_the_pgdg_key_with_the_published_fingerprint() -> None:
     assert export < only_primary < keyring < run.index("apt-get update")
 
 
-TOOLS = WORKFLOWS.parent / "tools" / "vercel"
+TOOLS = WORKFLOWS.parents[1] / "scripts" / "vercel-cli"
 NATIVE = "@vercel/vc-native-linux-x64"
 LOCKED_CLI = f'"${{RUNNER_TEMP}}/vercel-cli/node_modules/{NATIVE}/bin/vercel"'
-INSTALL = "bash .github/tools/vercel/install.sh"
+INSTALL = "bash scripts/vercel-cli/install.sh"
 
 
 def _vercel_install(steps: list[dict[str, Any]]) -> dict[str, Any]:
@@ -694,10 +695,21 @@ def test_the_vercel_cli_lock_holds_only_the_native_binary_from_the_registry() ->
 
 def test_vercel_cli_bumps_wait_out_the_cooldown_and_run_the_frontend_half() -> None:
     config = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
-    [entry] = [u for u in config["updates"] if u["directory"] == "/.github/tools/vercel"]
+    [entry] = [u for u in config["updates"] if u["directory"] == "/scripts/vercel-cli"]
     assert entry["package-ecosystem"] == "npm"
     assert entry["cooldown"] == {"default-days": 7}
-    assert ".github/tools/vercel/**" in _path_filters()["frontend"]
+    assert "scripts/vercel-cli/**" in _path_filters()["frontend"]
+
+
+def test_dependabot_keeps_package_manifests_outside_the_github_dir() -> None:
+    # Under .github/, every Dependabot pull request for the Vercel CLI's npm
+    # lock was refused as "invalid or unauthorized changes".
+    config = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
+    directories = [
+        u["directory"] for u in config["updates"] if u["package-ecosystem"] != "github-actions"
+    ]
+    assert "/scripts/vercel-cli" in directories
+    assert [d for d in directories if d == "/.github" or d.startswith("/.github/")] == []
 
 
 FRONTEND = WORKFLOWS.parents[1] / "frontend"

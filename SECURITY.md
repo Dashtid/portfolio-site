@@ -203,7 +203,7 @@ Checked **2026-11-26**.
 Checked **2026-11-26**.
 
 - Both production deploy paths, `ci-cd.yml`'s `deploy-frontend` and
-  `rebake-frontend.yml`, run the CLI from `.github/tools/vercel`. Its lock
+  `rebake-frontend.yml`, run the CLI from `scripts/vercel-cli`. Its lock
   holds one package, `@vercel/vc-native-linux-x64` 65.16.0, the CLI's Linux
   x64 binary, with a sha512 integrity hash, and the entry lists no
   dependencies and no install script. `install.sh` installs it with

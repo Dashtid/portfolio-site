@@ -210,7 +210,7 @@ jobs:
 
       # The same install and check as ci-cd.yml's deploy-frontend.
       - name: Install Vercel CLI
-        run: bash .github/tools/vercel/install.sh
+        run: bash scripts/vercel-cli/install.sh
 
       # The gate read main's tip before this job started, which can wait for
       # its concurrency group, and a re-run of this job alone reuses the gate's

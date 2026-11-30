@@ -100,11 +100,13 @@ updates:
     cooldown:
       default-days: 7
 
-  # The Vercel CLI the deploy jobs install from .github/tools/vercel's lock.
+  # The Vercel CLI the deploy jobs install from scripts/vercel-cli's lock.
   # Vercel rejects deploys from CLIs below a server-side minimum, so the pin
-  # has to keep moving.
+  # has to keep moving. The lock sits outside .github/: there, Dependabot's
+  # npm pull request was refused with "The request contains invalid or
+  # unauthorized changes" on every run.
   - package-ecosystem: "npm"
-    directory: "/.github/tools/vercel"
+    directory: "/scripts/vercel-cli"
     schedule:
       interval: "weekly"
       day: "monday"

@@ -62,19 +62,21 @@ jobs:
           # deploy-frontend runs this check after every deploy.
           - 'scripts/check-live-headers.py'
           # The Vercel CLI deploy-frontend installs.
-          - '.github/tools/vercel/**'
+          - 'scripts/vercel-cli/**'
         backend:
           - 'backend/**'
           - 'requirements*.txt'
           - '.github/workflows/ci-cd.yml'
         # CI's own scripts. backend-quality runs the lock-parity guard, and
-        # backend/tests the other three's tests, but none of them is part of
-        # the API, so a change to them alone deploys nothing.
+        # backend/tests the other three's tests and the checks on the Vercel
+        # CLI's lock, but none of them is part of the API, so a change to
+        # them alone deploys nothing.
         scripts:
           - 'scripts/check-lock-parity.py'
           - 'scripts/check-live-headers.py'
           - 'scripts/deployed-commits.py'
           - 'scripts/verify_action_pins.py'
+          - 'scripts/vercel-cli/**'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -622,7 +624,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install Vercel CLI
-        run: bash .github/tools/vercel/install.sh
+        run: bash scripts/vercel-cli/install.sh
 
   # Deploy frontend to Vercel — gated on frontend-quality, e2e-tests,
   # lighthouse and security-scan all succeeding, and on dependency-review
@@ -677,10 +679,10 @@ jobs:
       - name: Install Vercel CLI
         # Pinned (not @latest) but kept current — Vercel rejects deploys from
         # CLI versions below a server-side minimum (44.x started 400ing with
-        # "requires version 47.2.2 or later"). .github/tools/vercel locks the
+        # "requires version 47.2.2 or later"). scripts/vercel-cli locks the
         # Linux x64 binary alone, which has no dependencies; the script
         # installs it outside the uploaded checkout and checks its version.
-        run: bash .github/tools/vercel/install.sh
+        run: bash scripts/vercel-cli/install.sh
 
       - name: Deploy to Vercel
         # The Vercel CLI does not authenticate from the VERCEL_TOKEN env var on
