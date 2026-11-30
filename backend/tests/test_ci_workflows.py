@@ -434,10 +434,20 @@ def test_a_ci_script_change_runs_backend_quality_and_deploys_no_api() -> None:
     assert jobs["changes"]["outputs"]["scripts"] == "${{ steps.filter.outputs.scripts }}"
     assert _condition(jobs["backend-quality"]) == (
         "needs.changes.outputs.backend == 'true' || needs.changes.outputs.scripts == 'true' || "
-        "github.event_name == 'merge_group'"
+        "needs.changes.outputs.text == 'true' || github.event_name == 'merge_group'"
     )
     for name in ("deploy-backend", "deploy-frontend"):
         assert "outputs.scripts" not in _condition(jobs[name]), name
+
+
+def test_a_change_the_tracked_text_rule_reads_runs_backend_quality_alone() -> None:
+    jobs = _load("ci-cd.yml")["jobs"]
+    # test_tracked_text_ids.py checks that this filter and the backend filter
+    # cover every file it reads.
+    assert _path_filters()["text"] == ["*", ".github/**", "cv/**", "docs/**", "scripts/**"]
+    assert jobs["changes"]["outputs"]["text"] == "${{ steps.filter.outputs.text }}"
+    readers = [name for name, job in jobs.items() if "outputs.text" in str(job.get("if", ""))]
+    assert readers == ["backend-quality"]
 
 
 def test_scorecard_runs_only_after_its_image_digest_check() -> None:

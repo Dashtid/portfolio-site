@@ -29,7 +29,7 @@ npm run dev
 ## Testing
 
 ```bash
-# Backend (1909 tests collected on 2026-11-30, 95% coverage floor)
+# Backend (1925 tests collected on 2026-11-30, 95% coverage floor)
 cd backend && uv run pytest
 
 # Backend on PostgreSQL 17, like CI's backend-postgres job, which pins the

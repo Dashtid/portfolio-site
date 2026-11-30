@@ -45,6 +45,7 @@ jobs:
         ${{ steps.filter.outputs.backend == 'true' ||
         (github.event_name == 'push' && steps.backend-drift.outputs.backend != 'false') }}
       scripts: ${{ steps.filter.outputs.scripts }}
+      text: ${{ steps.filter.outputs.text }}
     env:
       # One copy of the path rules, read by the three filter steps below.
       PATH_FILTERS: |
@@ -77,6 +78,15 @@ jobs:
           - 'scripts/deployed-commits.py'
           - 'scripts/verify_action_pins.py'
           - 'scripts/vercel-cli/**'
+        # A change outside backend/ and frontend/ runs backend-quality, where
+        # backend/tests/test_tracked_text_ids.py checks those files for
+        # tracking ids. Only that job reads this output, so it starts no deploy.
+        text:
+          - '*'
+          - '.github/**'
+          - 'cv/**'
+          - 'docs/**'
+          - 'scripts/**'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -191,7 +201,7 @@ jobs:
     needs: changes
     if: |
       needs.changes.outputs.backend == 'true' || needs.changes.outputs.scripts == 'true' ||
-      github.event_name == 'merge_group'
+      needs.changes.outputs.text == 'true' || github.event_name == 'merge_group'
     timeout-minutes: 10
     # Runs the backend's dependencies, so no pull-requests: write here: the
     # PR coverage comment has a job of its own.
