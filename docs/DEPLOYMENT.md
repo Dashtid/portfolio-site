@@ -95,7 +95,8 @@ live, and deploys no backend:
 | Job                 | What it does                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frontend-quality`  | ESLint, vue-tsc, the vitest unit suite (868 tests on 2026-11-30) with coverage floors, vite-ssg build + dist invariants, Codecov              |
-| `backend-quality`   | `scripts/check-lock-parity.py` (uv.lock against pyproject.toml's exact pins and both requirements files), hash-pinned install, ruff lint + format, the pytest suite (1848 collected on 2026-11-30) with a 95% coverage floor, Codecov; mypy runs in `pre-commit.yml` |
+| `backend-quality`   | `scripts/check-lock-parity.py` (uv.lock against pyproject.toml's exact pins and both requirements files), hash-pinned install, ruff lint + format, the pytest suite (1864 collected on 2026-11-30) with a 95% coverage floor, Codecov; mypy runs in `pre-commit.yml` |
+| `backend-postgres`  | The same pytest suite on a digest-pinned PostgreSQL 17 service container, through `TEST_DATABASE_URL`, after the same hash-pinned install; the drift test also upgrades an empty database there to Alembic's head. No coverage, no secrets |
 | `*-coverage-comment` | Pull requests only: the vitest and pytest coverage comments, in jobs that hold `pull-requests: write` and run no project code         |
 | `e2e-tests`         | Playwright (chromium) against the built dist — functional, visual-regression and the enforced-CSP check                                     |
 | `lighthouse`        | LHCI budgets: all four category scores and the script and total byte budgets are hard errors (`.github/lighthouse/lighthouserc.json`)       |
@@ -103,7 +104,7 @@ live, and deploys no backend:
 | `security-scan`     | Trivy filesystem scan (checksum-verified binary), action-pin audit, TruffleHog scan of the pushed or PR commits for live-verified secrets   |
 | `dependency-review` | Blocks PRs, and the deploys of a push to `main`, that introduce vulnerable or denied-licence dependencies (that push only; see below)      |
 | `deploy-frontend`   | Vercel CLI deploy, gated on quality + e2e + lighthouse + security-scan (+ dependency-review when it runs), then `scripts/check-live-headers.py` holds the live headers of three pages to `vercel.json` |
-| `deploy-backend`    | `flyctl deploy --remote-only`, gated on backend-quality + security-scan (+ dependency-review when it runs); frontend deploys serialize behind it so the SSG bake never reads a mid-rollout API |
+| `deploy-backend`    | `flyctl deploy --remote-only`, gated on backend-quality + backend-postgres + security-scan (+ dependency-review when it runs); frontend deploys serialize behind it so the SSG bake never reads a mid-rollout API |
 
 Only `main` deploys: each deploy job, and the rebake, checks the ref. A
 branch cut before the rebake got that check keeps its own copy of
@@ -130,11 +131,12 @@ catch-up deploys the tree with the flagged dependency. Fix the
 dependency in that next push. An advisory accepted instead belongs in
 the action's `allow-ghsas` list, where the acceptance is on record.
 
-`backend-quality`'s installs use `--require-hashes` against the committed
-lockfiles — including a hash-pinned bootstrap of pip itself
-(`requirements-pip.txt`) — and `pre-commit.yml` installs pre-commit
-itself the same way (`.github/pre-commit-requirements.txt`); the hook
-environments pre-commit then builds are pinned by version, not hash.
+The installs in `backend-quality` and `backend-postgres` use
+`--require-hashes` against the committed lockfiles — including a
+hash-pinned bootstrap of pip itself (`requirements-pip.txt`) — and
+`pre-commit.yml` installs pre-commit itself the same way
+(`.github/pre-commit-requirements.txt`); the hook environments
+pre-commit then builds are pinned by version, not hash.
 `requirements.txt` is compiled from `pyproject.toml` for the Linux deploy
 image (`--python-platform x86_64-unknown-linux-gnu`); regenerating it on
 another platform silently drops platform-markered packages like uvloop,

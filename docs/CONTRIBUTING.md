@@ -29,8 +29,19 @@ npm run dev
 ## Testing
 
 ```bash
-# Backend (1848 tests collected on 2026-11-30, 95% coverage floor)
+# Backend (1864 tests collected on 2026-11-30, 95% coverage floor)
 cd backend && uv run pytest
+
+# Backend on PostgreSQL 17, like CI's backend-postgres job, which pins the
+# image by digest. The suite drops all tables in the TEST_DATABASE_URL
+# database, whose name must start or end with "test". The image first
+# initialises its database behind a server with no TCP listener, so wait
+# for the listener before the tests start.
+docker run -d --name portfolio-test-db -p 5432:5432 \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=portfolio_test postgres:17
+until docker exec portfolio-test-db pg_isready -q -h localhost -U postgres; do sleep 1; done
+cd backend && TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/portfolio_test \
+  uv run pytest --no-cov
 
 # Frontend unit (868 tests on 2026-11-30)
 cd frontend && npm test

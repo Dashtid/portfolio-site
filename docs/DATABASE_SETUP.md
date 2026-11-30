@@ -1,7 +1,7 @@
 # Database
 
 The backend uses **SQLAlchemy async** (`asyncpg` in production, `aiosqlite`
-in development and tests) with Alembic-managed migrations.
+in development and, by default, in tests) with Alembic-managed migrations.
 
 ## Configuration
 
@@ -16,7 +16,13 @@ and falls back to a local SQLite file (`./portfolio.db`) when unset.
   `uvicorn` run, which creates the file and applies migrations.
 - **Tests**: a separate SQLite database (`./test.db`) defined in
   `backend/tests/conftest.py`. The test conftest also enables SQLite
-  foreign-key enforcement so cascade-delete behaviour is covered.
+  foreign-key enforcement so cascade-delete behaviour is covered. Set
+  `TEST_DATABASE_URL` to a PostgreSQL URL to run the same suite there
+  instead; the database name must start or end with `test`, because
+  the suite drops all tables in it, and the drift test creates and
+  drops a database of its own on that server. CI's `backend-postgres`
+  job runs the suite that way on PostgreSQL 17. Either way, only one
+  pytest process may use the test database at a time.
 
 The backend normalises `postgres://` URLs (Fly's default scheme) to
 `postgresql+asyncpg://` automatically in `app/config.py`.
