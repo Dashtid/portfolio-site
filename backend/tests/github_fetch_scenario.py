@@ -9,9 +9,9 @@ are known. It returns that flavour, every request the transport received,
 and the payload _fetch_payload returned or the OssSyncError it raised.
 
 tests/test_oss_sync.py calls fetch() in its own process, where githubkit
-imports httpx2 (the dev extra installs it), and runs this module in a child
-process with GITHUBKIT_HTTPX2_DISABLE_FLAG set, where githubkit imports
-httpx, as in the production image, which installs no httpx2.
+imports httpx2 as it does in the production image, and runs this module in
+a child process with GITHUBKIT_HTTPX2_DISABLE_FLAG set, where githubkit
+takes its httpx fallback.
 
 Usage: python -m tests.github_fetch_scenario <output.json>
 """

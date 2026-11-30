@@ -1362,6 +1362,7 @@ dependencies = [
     { name = "githubkit-schemas" },
     { name = "greenlet" },
     { name = "httpx" },
+    { name = "httpx2" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -1378,7 +1379,6 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "aiosqlite" },
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -1397,7 +1397,7 @@ requires-dist = [
     { name = "githubkit-schemas", specifier = "==26.11.19" },
     { name = "greenlet", specifier = "==3.5.6" },
     { name = "httpx", specifier = "==0.28.1" },
-    { name = "httpx2", marker = "extra == 'dev'", specifier = "==2.16.2" },
+    { name = "httpx2", specifier = "==2.16.2" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.3" },

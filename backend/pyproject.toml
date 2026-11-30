@@ -33,6 +33,10 @@ dependencies = [
     # githubkit-schemas-2026-03-10 to its own version exactly.
     "githubkit==0.17.1",
     "githubkit-schemas==26.11.19",
+    # githubkit runs on httpx2, with hishel's httpx2 cache transport, when
+    # httpx2 can be imported; otherwise it imports httpx and warns that
+    # this fallback is deprecated.
+    "httpx2==2.16.2",
     # Validation & Serialization
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
@@ -55,10 +59,6 @@ dev = [
     "aiosqlite==0.22.1",
     "ruff==0.17.6",
     "mypy==2.4.1",
-    # starlette 1.3 deprecates httpx(1) in its TestClient and will hard-
-    # require httpx2 in a future minor — install it ahead of that cliff.
-    # Prod code keeps plain httpx (the OAuth client).
-    "httpx2==2.16.2",
 ]
 
 [build-system]
