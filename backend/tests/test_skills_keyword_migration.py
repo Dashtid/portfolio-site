@@ -133,7 +133,7 @@ class TestSkillsKeywordMigration:
             count = conn.execute(sa.select(sa.func.count()).select_from(_SKILLS)).scalar_one()
         assert count == 0
 
-    def test_populated_table_converges_to_the_decided_set(self):
+    def test_populated_table_converges_to_the_seed_keywords(self):
         engine = _make_db(_OLD_PROD_ROWS)
         with engine.begin() as conn:
             _run_upgrade(conn)

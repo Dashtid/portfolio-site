@@ -158,7 +158,7 @@ class TestSeedSkills:
             "FDA Premarket Cybersecurity (524B)",
             "HL7",
         }
-        assert required <= names, f"IN keywords missing from seed: {required - names}"
+        assert required <= names, f"required names missing from seed: {required - names}"
 
         # Substring match on lower-cased names: none of these may appear in
         # any seeded skill name.
