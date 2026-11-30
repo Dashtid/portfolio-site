@@ -276,6 +276,71 @@ jobs:
           flags: backend
           fail_ci_if_error: false
 
+  # The backend suite again, on PostgreSQL 17, the database production runs.
+  # SQLite accepts what PostgreSQL refuses, such as an integer default on a
+  # boolean column or a string longer than its VARCHAR. TEST_DATABASE_URL
+  # points the suite's fixtures at the service container, and the drift test
+  # also upgrades an empty database there; DATABASE_URL stays unset, as in
+  # backend-quality. No lock check, lint or coverage: backend-quality runs
+  # those.
+  backend-postgres:
+    runs-on: ubuntu-latest
+    needs: changes
+    # The backend lane only: the tests of CI's own scripts open no database.
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'merge_group'
+    timeout-minutes: 10
+    # Runs the backend's dependencies, like backend-quality, and reads no secret.
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ./backend
+    services:
+      postgres:
+        # The major of the pg_dump that db-backup.yml runs against production.
+        # The digest is the tag's multi-arch index. Dependabot does not update
+        # service images: move it by hand to the newest index of the tag that
+        # is at least 7 days old, and check it with
+        #   docker buildx imagetools inspect postgres@<digest>
+        image: postgres:17@sha256:223efeb196329b55b3b9a13db144956411dbc18e727e59f681c3e0aede6475cf
+        env:
+          # A throwaway: the server holds only fixtures and lives for this job.
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: portfolio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d portfolio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        # The same three hash-locked installs as backend-quality.
+        run: |
+          python -m pip install --upgrade --require-hashes --only-binary=:all: -r requirements-pip.txt
+          pip install --require-hashes --only-binary=:all: -r requirements.txt
+          pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
+
+      - name: Run tests on PostgreSQL
+        run: pytest tests/ --no-cov
+        env:
+          SECRET_KEY: test-secret-key-for-ci
+          TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/portfolio_test
+
   # The PR coverage comments, each in a job that holds pull-requests: write
   # and runs no project code, after the quality job that measured coverage.
   frontend-coverage-comment:
@@ -729,21 +794,23 @@ jobs:
           python3 scripts/check-live-headers.py frontend/vercel.json \
             https://dashti.se/ https://dashti.se/colophon https://dashti.se/admin
 
-  # Deploy backend to Fly.io — gated on backend-quality and security-scan, and
-  # on dependency-review passing when it runs. Fly's remote builder produces
-  # the image from the Dockerfile on each deploy; we just invoke the CLI with a
-  # Fly API token.
+  # Deploy backend to Fly.io — gated on backend-quality, backend-postgres and
+  # security-scan, and on dependency-review passing when it runs. Fly's remote
+  # builder produces the image from the Dockerfile on each deploy; we just
+  # invoke the CLI with a Fly API token.
   deploy-backend:
     runs-on: ubuntu-latest
-    needs: [changes, backend-quality, security-scan, dependency-review]
+    needs: [changes, backend-quality, backend-postgres, security-scan, dependency-review]
     # !cancelled() + explicit results: dependency-review is skipped on a
     # force-push, and a skipped needed job would skip-cascade this one.
+    # backend-postgres runs whenever this job can, so only its success counts.
     if: |
       !cancelled() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.backend == 'true' &&
       needs.backend-quality.result == 'success' &&
+      needs.backend-postgres.result == 'success' &&
       needs.security-scan.result == 'success' &&
       (needs.dependency-review.result == 'success' || needs.dependency-review.result == 'skipped')
     timeout-minutes: 10

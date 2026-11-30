@@ -14,6 +14,8 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.conftest import _test_database_url
+
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 
 
@@ -215,6 +217,68 @@ def test_deploys_wait_for_the_security_scan_and_the_dependency_review(name: str)
         "(needs.dependency-review.result == 'success'"
         " || needs.dependency-review.result == 'skipped')"
     ) in condition
+
+
+def test_the_postgres_job_runs_the_backend_suite_on_a_pinned_postgres_service() -> None:
+    jobs = _load("ci-cd.yml")["jobs"]
+    job = jobs["backend-postgres"]
+    assert job["needs"] == "changes"
+    # The backend lane only: the tests of CI's own scripts open no database.
+    assert _condition(job) == (
+        "needs.changes.outputs.backend == 'true' || github.event_name == 'merge_group'"
+    )
+    assert job["permissions"] == {"contents": "read"}
+    assert "secrets." not in yaml.safe_dump(job)
+    # A job that names an environment adds a deployment record there, where
+    # scripts/deployed-commits.py looks for the last deploys.
+    assert "environment" not in job
+    assert isinstance(job["timeout-minutes"], int)
+    [(name, service)] = job["services"].items()
+    assert name == "postgres"
+    image = re.fullmatch(r"postgres:(?P<major>\d+)@sha256:[0-9a-f]{64}", service["image"])
+    assert image, service["image"]
+    # One major for this server and the pg_dump that db-backup.yml runs.
+    backup = " ".join(
+        str(step.get("run", "")) for step in _load("db-backup.yml")["jobs"]["backup"]["steps"]
+    )
+    assert f"postgresql-client-{image['major']} " in backup
+    assert f"/usr/lib/postgresql/{image['major']}/bin/pg_dump" in backup
+    database = service["env"]["POSTGRES_DB"]
+    assert service["ports"] == ["5432:5432"]
+    # The steps start once the server accepts connections to that database.
+    assert f'--health-cmd "pg_isready -U postgres -d {database}"' in service["options"]
+    [step] = [s for s in job["steps"] if s.get("name") == "Run tests on PostgreSQL"]
+    assert step["run"] == "pytest tests/ --no-cov"
+    # DATABASE_URL stays unset, as in backend-quality: only the fixtures move.
+    assert set(step["env"]) == {"SECRET_KEY", "TEST_DATABASE_URL"}
+    assert step["env"]["TEST_DATABASE_URL"].startswith("postgresql+asyncpg://")
+    url = _test_database_url(step["env"]["TEST_DATABASE_URL"])
+    assert (url.host, url.port, url.database) == ("localhost", 5432, database)
+    assert url.username == "postgres"
+    assert url.password == service["env"]["POSTGRES_PASSWORD"]
+    [quality] = [s for s in jobs["backend-quality"]["steps"] if s.get("name") == "Run tests"]
+    assert step["env"]["SECRET_KEY"] == quality["env"]["SECRET_KEY"]
+
+
+def test_the_postgres_job_installs_what_backend_quality_installs() -> None:
+    jobs = _load("ci-cd.yml")["jobs"]
+    quality, postgres = jobs["backend-quality"], jobs["backend-postgres"]
+    assert postgres["defaults"] == quality["defaults"]
+    names = ["Checkout code", "Setup Python", "Install dependencies"]
+    # No lock check, lint, coverage or upload: backend-quality runs those.
+    assert [step["name"] for step in postgres["steps"]] == [*names, "Run tests on PostgreSQL"]
+    assert postgres["steps"][: len(names)] == [
+        step for step in quality["steps"] if step.get("name") in names
+    ]
+
+
+def test_the_backend_deploy_waits_for_the_postgres_suite() -> None:
+    deploy = _load("ci-cd.yml")["jobs"]["deploy-backend"]
+    assert "backend-postgres" in deploy["needs"]
+    condition = _condition(deploy)
+    assert "needs.backend-postgres.result == 'success'" in condition
+    # Both test jobs run whenever the deploy can, so a skipped one is no pass.
+    assert "needs.backend-postgres.result == 'skipped'" not in condition
 
 
 COVERAGE_COMMENTS = [
