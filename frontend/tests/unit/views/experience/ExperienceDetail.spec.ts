@@ -139,7 +139,7 @@ describe('ExperienceDetail', () => {
       expect(wrapper.find('.alert-danger').exists()).toBe(false)
     })
 
-    it('renders the 404 state (not an error banner) when API returns 404 (D3-UX-01)', async () => {
+    it('renders the 404 state (not an error banner) when API returns 404', async () => {
       mockedApiClient.get.mockRejectedValue({ response: { status: 404 } })
       const { wrapper } = await createWrapper()
 
@@ -150,7 +150,7 @@ describe('ExperienceDetail', () => {
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     })
 
-    it('renders retry copy with a Try again button on non-404 failure (D3-UX-01)', async () => {
+    it('renders retry copy with a Try again button on non-404 failure', async () => {
       mockedApiClient.get.mockRejectedValue({ response: { status: 500 } })
       const { wrapper } = await createWrapper()
 
@@ -366,7 +366,7 @@ describe('ExperienceDetail', () => {
       expect(canonical?.href.value).toBe('https://dashti.se/experience/co-99')
     })
 
-    it('emits an Organization for the employer (and NO Article) once the company loads (D5-SEO)', async () => {
+    it('emits an Organization for the employer (and NO Article) once the company loads', async () => {
       mockedApiClient.get.mockResolvedValue({
         data: {
           ...baseCompany,
@@ -397,7 +397,7 @@ describe('ExperienceDetail', () => {
       expect(org['@id']).toBe('https://dashti.se/experience/co-7#organization')
     })
 
-    it('emits only the BreadcrumbList (no Article) in the 404 state (D5-SEO)', async () => {
+    it('emits only the BreadcrumbList (no Article) in the 404 state', async () => {
       mockedApiClient.get.mockRejectedValue({ response: { status: 404 } })
       await createWrapper('missing')
 
@@ -512,7 +512,7 @@ describe('ExperienceDetail', () => {
     })
   })
 
-  describe('Outcomes (D3-UX-03)', () => {
+  describe('Outcomes', () => {
     it('renders the Outcomes block above the description when outcomes exist', async () => {
       mockedApiClient.get.mockResolvedValue({
         data: { ...baseCompany, outcomes: ['Shipped the thing', 'Stood up the process'] }

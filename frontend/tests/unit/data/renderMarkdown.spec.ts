@@ -4,7 +4,7 @@ import { renderMarkdown } from '@/data/renderMarkdown'
 // The markdown renderer split out of data/writing.ts so `marked`
 // ships in the lazy article route's chunk, not on the homepage. These tests
 // pin the render contract the article view relies on.
-describe('renderMarkdown (D4-PERF)', () => {
+describe('renderMarkdown', () => {
   it('renders headings and inline emphasis to HTML', () => {
     const html = renderMarkdown('## Threat model\n\nSecurity is **not** optional.')
     expect(html).toContain('<h2')

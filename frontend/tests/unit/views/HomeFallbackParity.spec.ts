@@ -79,7 +79,7 @@ describe('HomeView static fallback parity with seed_data', () => {
     expect(seedValues('name')).toEqual(expect.arrayContaining(names))
   })
 
-  it('no fallback card claims a credential seed_data does not list', () => {
+  it('every certificate-like fallback degree exists verbatim in seed_data', () => {
     // Every fallback degree other than the two Science degrees must also
     // exist verbatim in seed_data.
     const degrees = staticTextsFor('education-degree')

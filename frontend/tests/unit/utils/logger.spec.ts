@@ -33,7 +33,7 @@ describe('logger utility', () => {
   })
 
   describe('Logger class', () => {
-    it('exports the named logger instance and no default (dead-export prune, 2026-09-06)', async () => {
+    it('exports the named logger instance and no default', async () => {
       const mod = await import('@/utils/logger')
       expect(mod.logger).toBeDefined()
       expect('default' in mod).toBe(false)

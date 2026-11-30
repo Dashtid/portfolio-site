@@ -218,7 +218,7 @@ describe('HomeView', () => {
     })
   })
 
-  describe('Open Source strip (D3-FEAT-01)', () => {
+  describe('Open Source strip', () => {
     const fixturePrs = [
       {
         repoNameWithOwner: 'anchore/syft',
@@ -277,7 +277,7 @@ describe('HomeView', () => {
     })
   })
 
-  describe('Earlier roles collapse (D3-DSN-04)', () => {
+  describe('Earlier roles collapse', () => {
     const splitCompanies = [
       { id: 'c-new', name: 'Hermes', title: 'Specialist', start_date: '2024-05-01' },
       { id: 'c-edge', name: 'EdgeCo', title: 'Engineer', start_date: '2020-01-01' },

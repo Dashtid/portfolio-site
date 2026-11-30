@@ -59,7 +59,7 @@ const directive = (name: string): string => {
   return match[1]
 }
 
-describe('CSP script hashes (D3-SEC-03)', () => {
+describe('CSP script and style hashes', () => {
   it('script-src carries the hash of the index.html theme-init script', () => {
     expect(directive('script-src')).toContain(cspHash(firstBareScriptBody(read('index.html'))))
   })

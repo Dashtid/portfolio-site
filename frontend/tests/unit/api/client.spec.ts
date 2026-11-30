@@ -89,7 +89,7 @@ describe('API client', () => {
       )
     })
 
-    it('does NOT redirect public visitors to login when refresh fails (D3-FE-04)', async () => {
+    it('does NOT redirect public visitors to login when refresh fails', async () => {
       window.location.pathname = '/'
       vi.mocked(axios.post).mockRejectedValue(new Error('Refresh failed'))
 

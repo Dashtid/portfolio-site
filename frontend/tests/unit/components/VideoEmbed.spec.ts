@@ -130,7 +130,7 @@ describe('VideoEmbed', () => {
     expect(iframe.attributes('allow')).toBe('autoplay; encrypted-media; picture-in-picture')
   })
 
-  it('does not force application mode or an extra tab stop on the iframe (D3-FE-05)', async () => {
+  it('does not force application mode or an extra tab stop on the iframe', async () => {
     const wrapper = await loadVideo({ url: VIDEO })
     const iframe = wrapper.get('iframe')
     expect(iframe.attributes('role')).toBeUndefined()

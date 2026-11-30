@@ -28,9 +28,9 @@ const mountAt = async (component: unknown, path: string) => {
   return mount(component as never, { global: { plugins: [router] } })
 }
 
-describe('Writing surface (D3-FEAT-03)', () => {
+describe('Writing surface', () => {
   describe('WritingIndexView', () => {
-    it('renders the honest empty state while no article is approved', async () => {
+    it('renders the honest empty state while no article is published', async () => {
       const wrapper = await mountAt(WritingIndexView, '/writing')
       expect(wrapper.text()).toContain('Writing')
       expect(wrapper.text()).toContain('Nothing published yet')

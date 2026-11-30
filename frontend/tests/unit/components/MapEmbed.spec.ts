@@ -59,7 +59,7 @@ describe('MapEmbed', () => {
     )
   })
 
-  it('appends hl=en to the embed URL without duplicating an existing hl param (D3-FE-05)', async () => {
+  it('appends hl=en to the embed URL without duplicating an existing hl param', async () => {
     const withQuery = await loadMap({ url: 'https://www.google.com/maps/embed?pb=abc' })
     expect(withQuery.get('iframe').attributes('src')).toBe(
       'https://www.google.com/maps/embed?pb=abc&hl=en'
@@ -93,7 +93,7 @@ describe('MapEmbed', () => {
     expect(iframe.attributes('allow')).toBeUndefined()
   })
 
-  it('does not force application mode or an extra tab stop on the iframe (D3-FE-05)', async () => {
+  it('does not force application mode or an extra tab stop on the iframe', async () => {
     const wrapper = await loadMap({ url: MAP })
     const iframe = wrapper.get('iframe')
     expect(iframe.attributes('role')).toBeUndefined()

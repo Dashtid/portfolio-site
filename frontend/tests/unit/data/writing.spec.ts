@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { parseFrontmatter, writingPosts, findPost, findPostBody } from '@/data/writing'
 
-describe('writing content pipeline (D3-FEAT-03)', () => {
+describe('writing content pipeline', () => {
   describe('parseFrontmatter', () => {
     it('parses a basic frontmatter block', () => {
       const { meta, body } = parseFrontmatter(
@@ -36,7 +36,7 @@ describe('writing content pipeline (D3-FEAT-03)', () => {
   })
 
   describe('writingPosts', () => {
-    it('excludes the content README and unapproved drafts from the surface', () => {
+    it('excludes the content README and untitled or undated posts from the surface', () => {
       // The content dir currently holds only README.md (articles land
       // through reviewed commits); the pipeline must not surface it as a post.
       expect(Array.isArray(writingPosts)).toBe(true)
@@ -48,7 +48,7 @@ describe('writing content pipeline (D3-FEAT-03)', () => {
       expect(findPost('does-not-exist')).toBeUndefined()
     })
 
-    it('keeps article bodies as raw markdown, not pre-rendered HTML (D4-PERF split)', () => {
+    it('keeps article bodies as raw markdown, not pre-rendered HTML', () => {
       // The homepage and /writing index import writingPosts (metadata only);
       // bodies stay RAW markdown and are rendered lazily in the article view
       // via renderMarkdown — that separation is what keeps `marked` off the

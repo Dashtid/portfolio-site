@@ -185,7 +185,7 @@ describe('tracked-tree banned-term guard', () => {
     expect(hits, `Listed repository names found in tracked files:\n${hits.join('\n')}`).toEqual([])
   }, 60_000)
 
-  it('keeps the bare protocol name, which is a load-bearing medtech keyword', () => {
+  it('keeps the bare protocol name among the skill keywords in resume.json', () => {
     // Asserts the gate is adjacency and not zero-match. If this ever fails,
     // someone "fixed" the guard above by deleting a keyword worth keeping.
     const resume = JSON.parse(fs.readFileSync(path.join(CV_DIR, 'resume.json'), 'utf-8'))
@@ -199,12 +199,10 @@ describe('tracked-tree banned-term guard', () => {
 /**
  * Tracking ids in frontend/.
  *
- * Comments, docs and build scripts under frontend/ say what the code does,
- * and an id that a reader cannot look up tells them nothing. The shapes in
- * TRACKING_IDS are zero-match in every tracked text file under frontend/
- * but LOCK_FILE, except on the lines pinned below: test titles that still
- * carry one. A pin is a line count per file, so a new id fails at once,
- * and a title renamed without its id fails until its pin is lowered.
+ * Comments, docs, test titles and build scripts under frontend/ say what
+ * the code does, and an id that a reader cannot look up tells them
+ * nothing. The shapes in TRACKING_IDS are zero-match in every tracked text
+ * file under frontend/ but LOCK_FILE.
  *
  * The last three shapes are the planning labels of the backend's rule in
  * backend/tests/test_docstring_provenance.py. Each pattern is written so
@@ -224,37 +222,16 @@ const TRACKING_IDS = [
 // S and one digit between two separators by chance.
 const LOCK_FILE = 'frontend/package-lock.json'
 
-// Spec files whose test titles still carry a tracking id, and how many do.
-const TITLE_PINS: Record<string, number> = {
-  'frontend/tests/unit/api/client.spec.ts': 1,
-  'frontend/tests/unit/components/MapEmbed.spec.ts': 2,
-  'frontend/tests/unit/components/VideoEmbed.spec.ts': 1,
-  'frontend/tests/unit/cspHashes.spec.ts': 1,
-  'frontend/tests/unit/data/renderMarkdown.spec.ts': 1,
-  'frontend/tests/unit/data/writing.spec.ts': 2,
-  'frontend/tests/unit/views/HomeView.spec.ts': 2,
-  'frontend/tests/unit/views/WritingViews.spec.ts': 1,
-  'frontend/tests/unit/views/experience/ExperienceDetail.spec.ts': 5
-}
-
-const TITLE_LINE = /^\s*(?:describe|it|test)(?:\.\w+)*\(\s*['"`]/
-
 describe('frontend tracking-id guard', () => {
-  it('finds tracking ids under frontend/ only on the pinned lines', () => {
-    const pinned: Record<string, number> = {}
+  it('finds no tracking id in any tracked text file under frontend/ but the lock file', () => {
     const stray: string[] = []
     for (const { file, raw } of trackedTexts()) {
       if (!file.startsWith('frontend/') || file === LOCK_FILE) continue
       raw.split('\n').forEach((text, i) => {
         if (!TRACKING_IDS.some(re => re.test(text))) return
-        if (file in TITLE_PINS && TITLE_LINE.test(text)) {
-          pinned[file] = (pinned[file] ?? 0) + 1
-        } else {
-          stray.push(`${file}:${i + 1}: ${text.trim().slice(0, 160)}`)
-        }
+        stray.push(`${file}:${i + 1}: ${text.trim().slice(0, 160)}`)
       })
     }
     expect(stray, `Tracking ids found in frontend files:\n${stray.join('\n')}`).toEqual([])
-    expect(pinned, 'A pinned line gained or lost its id: update the pin').toEqual(TITLE_PINS)
   })
 })
