@@ -2,10 +2,9 @@
 #
 # Complements Fly's automatic volume snapshots (60-day retention, restore-
 # only-to-new-volume) with portable pg_dump artifacts kept for 30 days.
-# Before this workflow existed there was NO durable backup of the DB at
-# all — a finding from the 2026-07 full-stack review.
+# Before this workflow existed there was NO durable backup of the DB at all.
 #
-# Dumps are age-encrypted before upload (D3-SEC-01, 2026-07-16): this repo
+# Dumps are age-encrypted before upload (since 2026-07-16): this repo
 # is PUBLIC, and public-repo artifacts are downloadable by any logged-in
 # GitHub account, so plaintext dumps were an open data exposure. The age
 # recipient below is a public key — safe to commit; the runner never holds

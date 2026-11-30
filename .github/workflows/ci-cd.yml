@@ -157,7 +157,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-coverage
-          # vitest writes to .coverage/ (vitest.config.ts:33), a hidden folder.
+          # vitest writes to .coverage/ (coverage.reportsDirectory in
+          # frontend/vitest.config.ts), a hidden folder.
           path: |
             frontend/.coverage/coverage-summary.json
             frontend/.coverage/coverage-final.json
@@ -165,8 +166,9 @@ jobs:
           retention-days: 1
 
       - name: Upload coverage to Codecov
-        # vitest writes to .coverage/ (per frontend/vitest.config.ts:33),
-        # not coverage/ — keep these in sync if the directory ever moves.
+        # vitest writes to .coverage/ (coverage.reportsDirectory in
+        # frontend/vitest.config.ts), not coverage/ — keep these in sync
+        # if the directory ever moves.
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./frontend/.coverage/lcov.info
@@ -372,7 +374,8 @@ jobs:
         uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2.13.2
         with:
           working-directory: ./frontend
-          # vitest writes to .coverage/ (vitest.config.ts:33), not coverage/.
+          # vitest writes to .coverage/ (coverage.reportsDirectory in
+          # frontend/vitest.config.ts), not coverage/.
           # vite-config-path would also work but reading vite.config.ts gives
           # a stale value -- pass the JSON paths explicitly.
           json-summary-path: .coverage/coverage-summary.json
@@ -447,14 +450,14 @@ jobs:
         # webServer in playwright.config.ts skips `build:ssg` when CI=true and
         # just runs `vite preview` against the downloaded dist/.
         #
-        # Visual Regression re-enabled 2026-07-05 (design campaign D4):
+        # Visual Regression re-enabled 2026-07-05:
         # baselines regenerated in the Playwright Docker image against the
-        # post-D1-D4 design. To rebaseline after intentional visual changes
+        # redesigned site. To rebaseline after intentional visual changes
         # see the update-docker script (on Windows run it from Git Bash with
         # a node_modules shadow volume — npm's cmd.exe shell can't expand
         # $(pwd)).
         #
-        # D3-CI-03: the --grep-invert "Bundle Size|defer non-critical"
+        # The --grep-invert "Bundle Size|defer non-critical"
         # exclusion is gone — those tests were deleted outright (Lighthouse
         # owns the budgets as hard errors), so the full suite runs.
         run: npx playwright test --project=chromium
@@ -755,7 +758,7 @@ jobs:
         # has to be passed explicitly. VERCEL_ORG_ID/PROJECT_ID are still read
         # from the environment to select the project without a linked .vercel dir.
         #
-        # --build-env (D3-INF-03): the build runs on Vercel's infra, so CI env
+        # --build-env: the build runs on Vercel's infra, so CI env
         # vars don't reach it unless forwarded. VITE_APP_VERSION gives Sentry a
         # real release tag (was 0.0.0 on every event). The SENTRY_* trio powers
         # sourcemap upload; while those secrets are unset the empty values
@@ -782,7 +785,7 @@ jobs:
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
 
-      # D3-CI-03: the ONLY automated check of the security headers this
+      # The ONLY automated check of the security headers this
       # portfolio advertises — the E2E header suite skips off-production
       # and CI runs against a local preview. `vercel deploy --prod` is
       # synchronous (returns after build + alias), so the requests reach the

@@ -26,7 +26,7 @@
 # [!] THE TWO DEPLOYMENT_STATUS.md LINES AT THE END ARE A DIFFERENT KIND: A
 # REAL CREDENTIAL, NOW DEAD. Commits of 2025-11-06 and 2025-11-26 on main
 # carried the production password of the portfolio_app Postgres role under a
-# heading that said so - one value, three times. The code-two policy for a
+# heading that said so - one value, three times. The policy for a
 # real credential is ROTATE FIRST, so the gate stayed red on these two, for
 # the right reason, until that was done:
 #

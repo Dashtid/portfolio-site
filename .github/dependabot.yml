@@ -33,7 +33,7 @@ updates:
       # ONLY when pydantic itself is bumped (hand-paired in the hash file),
       # so keep it out of dependabot's hands entirely.
       - dependency-name: "pydantic-core"
-    # D3-CI-02: 7-day cooldown before adopting fresh releases — the window
+    # 7-day cooldown before adopting fresh releases — the window
     # in which hijacked-package incidents are typically caught and yanked.
     # Dependabot security updates bypass cooldown automatically, so known
     # CVE fixes still arrive immediately.
@@ -135,7 +135,7 @@ updates:
     cooldown:
       default-days: 7
 
-  # Docker base image (D3-CI-02): backend/Dockerfile digest-pins
+  # Docker base image: backend/Dockerfile digest-pins
   # python:3.14-slim, but nothing bumped the digest — trivy fs never scans
   # the image OS layer, so base-image CVEs accumulated silently.
   # workflows/image-scan.yml scans the pinned base every week and fails

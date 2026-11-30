@@ -1,4 +1,4 @@
-# D3-INF-02: rebuild and redeploy main's frontend, so CMS edits and the
+# Rebuild and redeploy main's frontend, so CMS edits and the
 # API's OSS list reach the baked pages.
 #
 # The SSG bake reads api.dashti.se at build time, and ci-cd.yml deploys only
