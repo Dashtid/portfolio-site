@@ -43,7 +43,7 @@ until docker exec portfolio-test-db pg_isready -q -h localhost -U postgres; do s
 cd backend && TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/portfolio_test \
   uv run pytest --no-cov
 
-# Frontend unit (868 tests on 2026-11-30)
+# Frontend unit (869 tests on 2026-11-30)
 cd frontend && npm test
 
 # Frontend e2e — run via Docker for parity with CI, which runs the

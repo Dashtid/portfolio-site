@@ -195,3 +195,74 @@ describe('tracked-tree banned-term guard', () => {
     expect(keywords).toContain(PROTOCOL)
   })
 })
+
+/**
+ * Tracking ids in frontend/.
+ *
+ * Comments, docs and build scripts under frontend/ say what the code does,
+ * and an id that a reader cannot look up tells them nothing. The shapes in
+ * TRACKING_IDS are zero-match in every tracked text file under frontend/
+ * but LOCK_FILE, except on the lines pinned below: test titles that still
+ * carry one, and the comment inside offline.html's inline script, whose
+ * SHA-256 vercel.json pins (editing it changes the CSP header too). A pin
+ * is a line count per file, so a new id fails at once, and a title renamed
+ * without its id fails until its pin is lowered.
+ *
+ * The last three shapes are the planning labels of the backend's rule in
+ * backend/tests/test_docstring_provenance.py. Each pattern is written so
+ * that this file never matches it.
+ */
+const TRACKING_IDS = [
+  /\bD\d+-[A-Z][A-Z0-9]*(?:-\d+)?\b/,
+  /\b(?:PERF|DB|BUGS|SEC|BE|FE|A11Y|UX|CI|OPS|INF|DSN|CNT|FEAT|SEO|L|M)-\d{1,3}[A-Z]?\b/,
+  /\b(?:TESTS?|ADMIN|OBS|INFRA|DASH|HERO|CONTENT)-\d{1,3}\b/,
+  /\b[Ss]print[ -]?\d+\b/,
+  /\b[Ss]prints?\b|\bPhase\s+\d+\b|\b(?:campaign|round)\s+D\d\b/,
+  /(?<!AWS\s)(?<!Amazon\s)\bS\d\b(?![\s-]+(?:buckets?|compatible|API|object|storage)\b)/,
+  /\b\d{4}-\d{2}(?:-\d{2})?\s+(?:[\w-]+\s+)?[Rr]eview\b/
+]
+
+// npm writes this file, and its base64 integrity hashes can hold a capital
+// S and one digit between two separators by chance.
+const LOCK_FILE = 'frontend/package-lock.json'
+
+// Spec files whose test titles still carry a tracking id, and how many do.
+const TITLE_PINS: Record<string, number> = {
+  'frontend/tests/unit/api/client.spec.ts': 1,
+  'frontend/tests/unit/components/MapEmbed.spec.ts': 2,
+  'frontend/tests/unit/components/VideoEmbed.spec.ts': 1,
+  'frontend/tests/unit/cspHashes.spec.ts': 1,
+  'frontend/tests/unit/data/renderMarkdown.spec.ts': 1,
+  'frontend/tests/unit/data/writing.spec.ts': 2,
+  'frontend/tests/unit/views/HomeView.spec.ts': 2,
+  'frontend/tests/unit/views/WritingViews.spec.ts': 1,
+  'frontend/tests/unit/views/experience/ExperienceDetail.spec.ts': 5
+}
+
+// Other files with a pinned line: offline.html's CSP-hashed inline script.
+const OTHER_PINS: Record<string, number> = { 'frontend/public/offline.html': 1 }
+
+const TITLE_LINE = /^\s*(?:describe|it|test)(?:\.\w+)*\(\s*['"`]/
+
+describe('frontend tracking-id guard', () => {
+  it('finds tracking ids under frontend/ only on the pinned lines', () => {
+    const pinned: Record<string, number> = {}
+    const stray: string[] = []
+    for (const { file, raw } of trackedTexts()) {
+      if (!file.startsWith('frontend/') || file === LOCK_FILE) continue
+      raw.split('\n').forEach((text, i) => {
+        if (!TRACKING_IDS.some(re => re.test(text))) return
+        if ((file in TITLE_PINS && TITLE_LINE.test(text)) || file in OTHER_PINS) {
+          pinned[file] = (pinned[file] ?? 0) + 1
+        } else {
+          stray.push(`${file}:${i + 1}: ${text.trim().slice(0, 160)}`)
+        }
+      })
+    }
+    expect(stray, `Tracking ids found in frontend files:\n${stray.join('\n')}`).toEqual([])
+    expect(pinned, 'A pinned line gained or lost its id: update the pin').toEqual({
+      ...TITLE_PINS,
+      ...OTHER_PINS
+    })
+  })
+})
