@@ -323,7 +323,7 @@ import AdminFormModal from '@/components/admin/AdminFormModal.vue'
 
 const toast = useToast()
 
-// Education form interface (BUGS-03: backend column is order_index, not order)
+// Education form interface (the backend column is order_index, not order)
 interface EducationFormData {
   id?: string
   institution: string
@@ -344,7 +344,7 @@ const router = useRouter()
 const showForm = ref<boolean>(false)
 const editingEducation = ref<EducationFormData | null>(null)
 const educationList = ref<EducationFormData[]>([])
-// BUGS-01: re-entrancy guard on Save.
+// Re-entrancy guard on Save.
 const isSaving = ref<boolean>(false)
 
 const formData = ref<EducationFormData>({
@@ -360,7 +360,7 @@ const formData = ref<EducationFormData>({
   order_index: 0
 })
 
-// BUGS-02: client-side validation parity with AdminCompanies / AdminProjects.
+// Client-side validation parity with AdminCompanies / AdminProjects.
 // We mirror the backend's String(200)/Text limits so the user sees the
 // failure inline instead of as a 422 toast after a round-trip.
 const formErrors = ref<Record<string, string>>({})
@@ -691,7 +691,7 @@ onUnmounted(() => {
   border-color: rgba(248, 113, 113, 0.35);
 }
 
-/* BUGS-02 inline validation styling, mirrors AdminCompanies/AdminProjects. */
+/* Inline validation styling, mirrors AdminCompanies/AdminProjects. */
 .input-error {
   border-color: #dc2626 !important;
 }

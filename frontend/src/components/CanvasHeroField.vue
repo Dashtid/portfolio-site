@@ -6,7 +6,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 
 /**
- * D3-DSN-03: Canvas2D "signal field" — the dark-mode hero backdrop that
+ * Canvas2D "signal field" — the dark-mode hero backdrop that
  * replaced the three.js starfield (122KB gzip rendering pixels a scan
  * showed were below perceptual threshold). ~2KB, no dependencies.
  *
@@ -44,7 +44,7 @@ let rafId = 0
 let running = false
 let inViewport = true
 let reducedMotion = false
-// D4-PERF: the animation loop stays gated until the browser goes idle after
+// The animation loop stays gated until the browser goes idle after
 // mount, so requestAnimationFrame never competes with hydration on first
 // load (the static t=0 frame is already painted synchronously in resize()).
 let ready = false
@@ -177,7 +177,7 @@ const handleVisibilityChange = (): void => updateRunState()
 // callbacks actively RE-ARM it on tab return because startLoop gates on the
 // stale flag. Honour the transition and repaint the static t=0 frame.
 // The reverse (reduce -> no-preference) is deliberately NOT handled: the
-// observers and the D4-PERF idle gate below are only wired on the
+// observers and the idle gate below are only wired on the
 // no-preference path, and re-arming them for a decorative backdrop is not
 // worth the surface.
 const handleMotionPreferenceChange = (event: MediaQueryListEvent): void => {
@@ -211,7 +211,7 @@ onMounted(() => {
       })
       intersectionObserver.observe(canvasRef.value)
     }
-    // D4-PERF: hold the loop until the browser is idle after mount so it
+    // Hold the loop until the browser is idle after mount so it
     // yields to hydration; the observer callbacks above may fire first but
     // startLoop() no-ops while `ready` is false, then updateRunState() kicks
     // it off here if the field is on-screen. Falls back to a short timeout

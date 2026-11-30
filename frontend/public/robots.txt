@@ -1,4 +1,4 @@
-# dashti.se — one group, no conflicting directives (D3-SEO-02).
+# dashti.se — one group, no conflicting directives.
 # Allow is implicit; admin and API surfaces are the only exclusions.
 User-agent: *
 Disallow: /admin

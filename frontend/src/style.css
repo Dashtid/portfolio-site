@@ -4,7 +4,7 @@
    guard against the import order ever being flipped (whichever statement
    the browser sees first fixes the order).
 
-   TWO CASCADE RULES THIS FILE DEPENDS ON (both bit us in S3):
+   TWO CASCADE RULES THIS FILE DEPENDS ON (both have caused real bugs):
    1. Unlayered author CSS beats every layered rule regardless of
       specificity, and all Tailwind utilities live in the utilities
       layer. Any rule added here OUTSIDE a layer block silently overrides
@@ -19,15 +19,14 @@
    (class hooks). */
 @layer properties, theme, base, components, utilities;
 
-/* Design-system tokens. NOTE: variables.css is unlayered and a couple of
-   dozen of its :root token names collide with Tailwind v4 theme variables
-   (--radius-sm..2xl, --color-gray-*) — the legacy values win, so e.g.
-   rounded-2xl resolves to 1.25rem instead of Tailwind's 1rem. The site is
-   internally consistent on the legacy values; renaming the colliding
-   tokens is queued for the S4 pruning sprint. */
+/* Design-system tokens. NOTE: variables.css is unlayered, so a :root
+   token there that reuses a Tailwind v4 theme variable name overrides
+   the value Tailwind's utilities resolve. Its NAMING RULE keeps theme
+   names in tailwind.css @theme, where the radius scale lives
+   (rounded-2xl is 1.25rem there, not Tailwind's default 1rem). */
 @import './styles/variables.css';
 
-/* D3-PERF-03: metrics-adjusted local fallback so the Geist swap is
+/* Metrics-adjusted local fallback so the Geist swap is
    layout-neutral (the hero h1 is the LCP element; an unadjusted Arial
    swap reflowed the headline mid-viewport). Overrides computed from the
    shipped geist-latin woff2 vs Arial with a frequency-weighted average
@@ -43,7 +42,7 @@
   line-gap-override: 0%;
 }
 
-/* D4-PERF: metric-matched local fallback for Geist Mono, so the swap on the
+/* Metric-matched local fallback for Geist Mono, so the swap on the
    above-the-fold mono labels (hero eyebrow + proof row, both wrap on narrow
    viewports) and the large mono "404" glyph is layout-neutral. Metrics read
    from the shipped geist-mono-latin woff2: 0.6em advance (monospace), ascent

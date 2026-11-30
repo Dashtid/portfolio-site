@@ -99,7 +99,7 @@ describe('cv/ public-repo scrub guard', () => {
 const PROTOCOL = 'DI' + 'COM'
 const TECHNIQUE = 'fu' + 'zz'
 
-// A line naming the protocol AND any of these is the banned pair.
+// A line naming the protocol AND any of these fails the guard.
 const WEAKNESS_TERMS = [TECHNIQUE, 'vulnerab', 'exploit', 'attack surface', 'pentest']
 
 const SKIP_EXT = new Set([
@@ -171,7 +171,7 @@ describe('tracked-tree banned-term guard', () => {
         return WEAKNESS_TERMS.some(term => lower.includes(term))
       })
       .map(({ file, line, text }) => `${file}:${line}: ${text.trim().slice(0, 160)}`)
-    expect(hits, `Banned pair found in tracked files:\n${hits.join('\n')}`).toEqual([])
+    expect(hits, `Protocol on the same line as a weakness term:\n${hits.join('\n')}`).toEqual([])
   })
 
   it('names no listed repository anywhere in the tracked tree', () => {

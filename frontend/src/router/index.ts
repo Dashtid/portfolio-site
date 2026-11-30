@@ -64,7 +64,7 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Privacy | David Dashti' }
   },
   {
-    // D3-FEAT-03: writing surface — index + per-article routes. Unlinked
+    // Writing surface — index + per-article routes. Unlinked
     // from the nav; the index carries noindex while empty.
     path: '/writing',
     name: 'writing',
@@ -79,7 +79,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     // Static path so vite-ssg prerenders a real dist/404.html; the
-    // catch-all below renders the same view client-side (D3-UX-01).
+    // catch-all below renders the same view client-side.
     path: '/404',
     name: 'not-found',
     component: NotFoundView,
@@ -158,7 +158,7 @@ export const routes: RouteRecordRaw[] = [
   {
     // Catch-all LAST: unmatched URLs used to hydrate to a completely blank
     // page (no route matched, App.vue renders no chrome outside views) while
-    // Vercel's SPA rewrite served them as 200s (D3-UX-01).
+    // Vercel's SPA rewrite served them as 200s.
     path: '/:pathMatch(.*)*',
     name: 'not-found-catchall',
     component: NotFoundView,

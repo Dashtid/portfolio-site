@@ -363,8 +363,7 @@ describe('Portfolio Store', () => {
         const store = usePortfolioStore()
         await store.fetchAllData()
 
-        // 6 collections: documents joined in D3-UX-02, OSS contributions
-        // in D3-FEAT-01
+        // 6 collections, documents and OSS contributions included
         expect(apiClient.get).toHaveBeenCalledTimes(6)
         expect(store.companies).toEqual(mockCompanies)
         expect(store.skills).toEqual(mockSkills)

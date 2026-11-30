@@ -52,7 +52,7 @@ const FIXTURE_COMPANIES = [
     map_title: 'Fixture HQ Location',
     technologies: ['ISO 27001', 'NIS2', 'DICOM'],
     responsibilities: ['Regulatory compliance', 'Security assessments'],
-    // Primary fixture carries outcomes so the baselines cover the D3-UX-03
+    // Primary fixture carries outcomes so the baselines cover the Outcomes
     // panel; the other fixtures omit the field to pin the absent state.
     outcomes: [
       'Delivered premarket security documentation for regulatory submissions',
@@ -104,7 +104,7 @@ const FIXTURE_COMPANIES = [
     order_index: 3
   },
   {
-    // Pre-2020: exercises the D3-DSN-04 'Earlier' collapse in every home
+    // Pre-2020: exercises the 'Earlier' collapse in every home
     // baseline — without one, a regression dropping the Earlier list would
     // produce zero-pixel visual diffs forever.
     id: 'fixture-scania',
@@ -325,8 +325,8 @@ function useHermeticHome() {
     await page.route('**/api/v1/documents', route => route.fulfill({ json: FIXTURE_DOCUMENTS }))
     await page.route('**/api/v1/skills', route => route.fulfill({ json: [] }))
     await page.route('**/api/v1/projects', route => route.fulfill({ json: FIXTURE_PROJECTS }))
-    // D3-FEAT-01: two fixture PRs so the Open Source strip renders in
-    // every home baseline (S7 lesson: never leave a new section with
+    // Two fixture PRs so the Open Source strip renders in
+    // every home baseline (never leave a new section with
     // zero visual coverage).
     await page.route('**/api/v1/oss/contributions', route =>
       route.fulfill({
@@ -370,7 +370,7 @@ test.describe('Visual Regression Tests', () => {
   test.describe('Home Page Sections', () => {
     useHermeticHome()
 
-    // D3-TEST-04: hero tests emulate reduced motion so the baselines are
+    // Hero tests emulate reduced motion so the baselines are
     // deterministic end states — the light trace renders fully drawn and
     // the dark Canvas2D field renders its seeded static t=0 frame,
     // instead of the diff budget absorbing animation timing.
@@ -392,7 +392,7 @@ test.describe('Visual Regression Tests', () => {
       await expect(themeToggle).toBeVisible()
       await themeToggle.click()
       await page.waitForTimeout(300)
-      // Non-snapshot smoke (D3-TEST-04): the dark motif canvas must be
+      // Non-snapshot smoke: the dark motif canvas must be
       // mounted — a regression that silently dropped the field would
       // otherwise just look like a "cleaner" baseline.
       await expect(page.locator('[data-testid="hero-field"]')).toBeAttached()

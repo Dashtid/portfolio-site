@@ -59,13 +59,13 @@ test.describe('Security Headers', () => {
     }
   })
 
-  // The former 'proper CSP meta tag' test was deleted (D3-CI-03): the
+  // The former 'proper CSP meta tag' test was deleted: the
   // site sets CSP via Vercel headers, no meta tag exists, and the test
   // wrapped all assertions in `if (count > 0)` — it asserted nothing.
   // The post-deploy smoke step in ci-cd.yml owns CSP verification.
 })
 
-// D3-CI-03: these tests previously passed vacuously — the script payload
+// These tests previously passed vacuously — the script payload
 // called alert(1) but the assertion checked a window.__xss_triggered
 // sentinel nothing ever set, and the raw-HTML check grepped page.content()
 // for an unquoted literal that DOM re-serialization would never emit even
@@ -154,7 +154,7 @@ test.describe('CORS and External Resources', () => {
   })
 })
 
-// The former 'Form Security' CSRF describe was deleted (D3-CI-03): it
+// The former 'Form Security' CSRF describe was deleted: it
 // contained zero expect() calls — its only output was a console.log — so
 // it could never fail. CSRF protection is a backend contract (OAuth state
 // + SameSite cookies) covered by backend tests, not something a public

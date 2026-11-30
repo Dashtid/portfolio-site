@@ -5,8 +5,8 @@
  * the lighthouse rebuild, rebake-frontend, and every Vercel deploy.
  *
  * Invariants:
- * 1. D4-PERF: marked (the markdown renderer) must never enter the eager
- *    homepage graph. Since the vite-8 sprint removed custom chunk grouping
+ * 1. marked (the markdown renderer) must never enter the eager homepage
+ *    graph. Since the Vite 8 upgrade removed custom chunk grouping
  *    (Rolldown 1.2.1 emits broken module-init code for ANY custom vendor
  *    group — see vite.config.ts), the invariant rests only on module
  *    separation (data/writing.ts is meta-only; data/renderMarkdown.ts is
@@ -59,7 +59,7 @@ if (eagerRefs.length === 0) fail('no script refs found in index.html — parser 
 for (const ref of eagerRefs) {
   const src = fs.readFileSync(path.join(dist, ref), 'utf-8')
   if (src.includes(MARKED_MARKER)) {
-    fail(`marked found in the eager homepage graph (${ref}) — D4-PERF regression`)
+    fail(`marked found in the eager homepage graph (${ref}) — it must stay lazy`)
   }
 }
 
@@ -210,7 +210,7 @@ if (homeCards === 0) {
 // backdrop-filter and -webkit-backdrop-filter as ONE property: a second
 // declaration replaces the first, and only an unprefixed one is expanded to
 // the prefixes the targets need. NavBar.vue declared the standard form, then
-// the -webkit- form, so from the vite-8 sprint on the build shipped
+// the -webkit- form, so from the Vite 8 upgrade on the build shipped
 // -webkit-backdrop-filter alone. Chromium and Firefox ignore that form, and
 // the glass navbar lost its blur everywhere but Safari. The visual suite
 // could not see it: its per-pixel colour threshold absorbs a blur that soft.

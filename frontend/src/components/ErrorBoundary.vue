@@ -105,7 +105,7 @@ onErrorCaptured((err: Error, instance: ComponentPublicInstance | null, info: str
   // before app.config.errorHandler, so neither main.ts's handler nor the
   // wrapper the Sentry SDK puts around it once loaded ever sees this error,
   // and nothing reaches window.onerror either. Without this call every
-  // boundary-caught production error was invisible (D3-FE-02); with it, this
+  // boundary-caught production error was invisible; with it, this
   // is the error's one report. Unconditional, like main.ts's: captureException
   // buffers while Sentry is still loading and sends the error once it is up.
   // Gating it on isSentryInitialized() dropped every error caught in that

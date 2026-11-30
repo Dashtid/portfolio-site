@@ -65,7 +65,7 @@ export const usePortfolioStore = defineStore('portfolio', {
   },
 
   actions: {
-    // BUGS-06: clear `error` exactly once when a new batch of fetches
+    // Clear `error` exactly once when a new batch of fetches
     // begins (i.e. when the request counter transitions from 0 to 1).
     // Previously every individual fetcher cleared `error` at its top, so
     // when fetchAllData() ran fetches in parallel a successful late
@@ -140,7 +140,7 @@ export const usePortfolioStore = defineStore('portfolio', {
       }
     },
 
-    // D3-UX-02: documents live here (not a component-local ref) so the SSG
+    // Documents live here (not a component-local ref) so the SSG
     // render bakes them into __INITIAL_STATE__ like every other collection —
     // publications are static in practice, and the baked copy means an API
     // hiccup can no longer blank the Academic Work section with a raw
@@ -158,7 +158,7 @@ export const usePortfolioStore = defineStore('portfolio', {
       }
     },
 
-    // D3-FEAT-01: merged upstream PRs for the public Open Source strip.
+    // Merged upstream PRs for the public Open Source strip.
     // Deliberately outside the shared error/loading accounting: the strip
     // is optional evidence, and a failed fetch here must never trip the
     // "showing static fallback" banner or the bakePartial refetch that

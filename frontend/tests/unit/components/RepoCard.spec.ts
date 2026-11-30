@@ -12,8 +12,8 @@ const sampleRepo = {
 }
 
 // Queries are semantic (elements, text, aria) rather than styling-class
-// hooks — the card was migrated from scoped CSS to Tailwind utilities in
-// S3 and class names no longer describe structure.
+// hooks — the card was migrated from scoped CSS to Tailwind utilities
+// and class names no longer describe structure.
 describe('RepoCard', () => {
   it('renders the repo name and description', () => {
     const wrapper = mount(RepoCard, { props: { repo: sampleRepo } })

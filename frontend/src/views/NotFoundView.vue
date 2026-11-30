@@ -51,8 +51,8 @@ import { useHead } from '@unhead/vue'
 import NavBar from '../components/NavBar.vue'
 import FooterSection from '../components/FooterSection.vue'
 
-// D3-UX-01: designed 404. Served for the router catch-all and the
-// prerendered /404 path. Since S3 the vercel.json rewrite serves this
+// Designed 404. Served for the router catch-all and the
+// prerendered /404 path. The vercel.json rewrite serves this
 // document with a REAL 404 status (verified live), so the noindex below is
 // belt-and-braces rather than the only signal it used to be.
 // The og/canonical tags in index.html are the HOMEPAGE's, and every

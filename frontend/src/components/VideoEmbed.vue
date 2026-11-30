@@ -86,7 +86,7 @@ import { useEmbedValidator } from '@/composables/useEmbedValidator'
  * and how to switch the frame off again: nothing keeps the click, so a reload
  * starts from the placeholder. The server and the first client render both
  * produce the placeholder; only the button's click creates the iframe, which
- * then takes focus. The iframe carries no role/tabindex overrides (D3-FE-05):
+ * then takes focus. The iframe carries no role/tabindex overrides:
  * role="application" forced screen readers into application mode and
  * tabindex="0" double-stopped keyboard focus — the iframe is already
  * focusable and YouTube's player manages its own keyboard interaction. The
@@ -129,7 +129,7 @@ const embedUrl = computed(() => {
   }
 })
 
-// D3-SEC-04: www hosts only — the bare-domain entries used to pass this
+// www hosts only — the bare-domain entries used to pass this
 // validator while the CSP frame-src (www hosts only) blocked the iframe,
 // rendering a blank box instead of failing validation. Allowlist and CSP
 // now describe the same set. (The iframe's allow attribute grants autoplay,
@@ -176,10 +176,10 @@ async function play() {
 <style scoped>
 /* No margin here: the parent media grid owns spacing (gap-6). A scoped
    margin-bottom cannot collapse out of a grid cell and double-spaced the
-   section while spacing utilities were rediscovered in S3. */
+   section on top of the grid gap. */
 
 .ratio {
-  /* Identical treatment to MapEmbed (D3-FE-05): a 1px ring, no shadow —
+  /* Identical treatment to MapEmbed: a 1px ring, no shadow —
      the case-study layout keeps media quiet. The 16:9 ratio sits on the
      iframe and on the placeholder, not on this box, so the placeholder can
      grow taller when its text needs the room (a narrow screen, enlarged

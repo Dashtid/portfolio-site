@@ -42,7 +42,7 @@
 <script setup lang="ts">
 interface Props {
   itemName: string
-  // BUGS-11: parent passes deletingIds.has(row.id) so a click on the trash
+  // The parent passes deletingIds.has(row.id) so a click on the trash
   // icon during a pending DELETE no-ops instead of firing a duplicate.
   deleting?: boolean
 }

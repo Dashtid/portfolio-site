@@ -190,9 +190,7 @@ describe('AdminDashboard', () => {
       const wrapper = await createWrapper()
 
       const navLinks = wrapper.findAll('.nav-link')
-      // Sprint 5: Skills + Education + Metrics joined the nav (ADMIN-01/02/03).
-      // Sprint 6: Documents joined (ADMIN-04).
-      // OSS dashboard Phase 3: OSS joined.
+      // Skills + Education + Metrics joined the nav, then Documents, then OSS.
       // CV (admin-only CV export) joined last.
       expect(navLinks.length).toBe(10)
 

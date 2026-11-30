@@ -117,7 +117,7 @@ apiClient.interceptors.response.use(
         onTokenRefreshFailed(
           refreshError instanceof Error ? refreshError : new Error('Token refresh failed')
         )
-        // Redirect ONLY on admin surfaces (D3-FE-04): this interceptor wraps
+        // Redirect ONLY on admin surfaces: this interceptor wraps
         // every request — public GETs and analytics included — so an auth
         // regression on any public endpoint used to teleport ordinary
         // visitors into the login page. Public callers just get the

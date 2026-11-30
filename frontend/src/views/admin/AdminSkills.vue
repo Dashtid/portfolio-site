@@ -288,7 +288,7 @@ const editSkill = (skill: AdminSkill): void => {
 const saveSkill = async (): Promise<void> => {
   if (!validateForm()) return
 
-  // BUGS-01: re-entrancy guard so a double-click / mashed Enter can't fire
+  // Re-entrancy guard so a double-click / mashed Enter can't fire
   // two POSTs back to back. The submit button is also disabled while
   // isSaving so this is belt-and-braces.
   if (isSaving.value) return

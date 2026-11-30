@@ -15,7 +15,7 @@ describe('API client', () => {
     vi.resetModules()
 
     delete (window as any).location
-    // pathname matters since D3-FE-04: the 401 redirect is gated on being
+    // pathname matters: the 401 redirect is gated on being
     // on an admin surface. Default to a public page.
     window.location = { href: '', pathname: '/' } as any
 

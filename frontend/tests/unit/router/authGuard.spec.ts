@@ -1,5 +1,5 @@
 /**
- * Unit tests for the admin router auth guard (FRONTEND-TESTS-02).
+ * Unit tests for the admin router auth guard.
  *
  * The guard is wired onto vue-router's `beforeEach` in `main.ts`. It is
  * a RETURN-style guard (vue-router 5 deprecates the next() callback):

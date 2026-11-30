@@ -78,7 +78,7 @@
          continues to apply. The DOM stays mounted (max-height collapse)
          so the scroll logic can hide the menu after a link click; `inert`
          while closed removes the five visually-hidden links from the tab
-         order and accessibility tree (D3-A11Y-02, WCAG 2.4.3/2.4.7) —
+         order and accessibility tree (WCAG 2.4.3/2.4.7) —
          max-h-0 + overflow-hidden alone left them keyboard-activatable. -->
     <div
       id="navbarNav"
@@ -133,9 +133,9 @@ const activeSection = ref<string>('hero')
 const mobileMenuOpen = ref<boolean>(false)
 const mobileMenuToggle = ref<HTMLButtonElement | null>(null)
 
-// Escape closes the open mobile menu and returns focus to the toggle
-// (D3-A11Y-02). Bound on the <nav> root, so it only fires while focus is
-// inside the navbar — no global key listener needed.
+// Escape closes the open mobile menu and returns focus to the toggle.
+// Bound on the <nav> root, so it only fires while focus is inside the
+// navbar — no global key listener needed.
 const closeMobileMenu = (): void => {
   if (!mobileMenuOpen.value) return
   mobileMenuOpen.value = false

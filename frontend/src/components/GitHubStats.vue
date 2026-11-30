@@ -10,7 +10,7 @@
       <p>Loading GitHub stats...</p>
     </div>
 
-    <!-- Quiet degradation (D3-UX-02): a hiring manager should never meet a
+    <!-- Quiet degradation: a hiring manager should never meet a
          red alert wall over a stats widget — one muted line, a direct link
          to the real profile, and a retry. (.error-message class kept for
          the spec's state assertions; styles below are now neutral.) -->
@@ -222,7 +222,7 @@ onUnmounted(() => {
   }
 }
 
-/* Neutral, not alarm-red (D3-UX-02): degraded decoration, not an incident */
+/* Neutral, not alarm-red: degraded decoration, not an incident */
 .error-message {
   text-align: center;
   color: var(--text-secondary, #64748b);
@@ -300,9 +300,9 @@ onUnmounted(() => {
    region, so nothing is lost. fadeIn has no fill-mode, so dropping it leaves
    .stats-container at its natural opacity: 1 with no end state to pin (unlike
    HomeView's trace-* animations, which DO need explicit end values — see the
-   note there). Scoped, not global: style.css:219-223 records that global
-   .loading-spinner rules once corrupted this component's identically-named
-   container, so the component owns its spinner CSS. */
+   note there). Scoped, not global: the @layer components note in style.css
+   records that global .loading-spinner rules once corrupted this component's
+   identically-named container, so the component owns its spinner CSS. */
 @media (prefers-reduced-motion: reduce) {
   .spinner,
   .stats-container {

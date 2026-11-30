@@ -60,9 +60,8 @@ describe('public security.txt', () => {
   })
 
   it('lists the working channels only, GitHub private vulnerability reporting first', () => {
-    // A dashti.se mailbox bounced for as long as one was listed: the domain has
-    // no MX record. The channels are SECURITY.md's preferred one and its
-    // LinkedIn alternative.
+    // A dashti.se mailbox would bounce: the domain has no MX record. The
+    // channels are SECURITY.md's preferred one and its LinkedIn alternative.
     expect(fields('Contact')).toEqual([PVR, LINKEDIN])
   })
 

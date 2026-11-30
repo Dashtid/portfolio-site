@@ -37,8 +37,8 @@ describe('writing content pipeline (D3-FEAT-03)', () => {
 
   describe('writingPosts', () => {
     it('excludes the content README and unapproved drafts from the surface', () => {
-      // The content dir currently holds only README.md (articles are
-      // owner-gated); the pipeline must not surface it as a post.
+      // The content dir currently holds only README.md (articles land
+      // through reviewed commits); the pipeline must not surface it as a post.
       expect(Array.isArray(writingPosts)).toBe(true)
       expect(writingPosts.every(p => p.slug !== 'README')).toBe(true)
       expect(writingPosts.every(p => p.title && p.date)).toBe(true)

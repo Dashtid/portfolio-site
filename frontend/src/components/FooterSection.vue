@@ -57,7 +57,7 @@
         </a>
       </div>
 
-      <!-- D3-CNT-03: text links close the page usefully; the full-width
+      <!-- Text links close the page usefully; the full-width
            border-t below replaces the orphaned 64px hairline gradient.
            text-primary-600 (NOT the inherited global `a` primary-500):
            #2f88e8 on white is 3.61:1 at 14px — a WCAG AA fail Lighthouse

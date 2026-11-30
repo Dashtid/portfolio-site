@@ -35,12 +35,12 @@ export default defineConfig({
       reportsDirectory: '.coverage',
       // 'json-summary' is REQUIRED: ci-cd.yml's coverage-comment step reads
       // .coverage/coverage-summary.json and ENOENTs the whole job without it
-      // (D3-CI-01 — every frontend-touching PR failed on this).
+      // (every frontend-touching PR failed on this).
       reporter: ['text', 'json', 'json-summary', 'html', 'lcov'],
       // Report even when thresholds fail, so the PR comment shows WHAT
       // dropped instead of the job dying silent.
       reportOnFailure: true,
-      // Honest denominator (D3-TEST-02): without include, files never
+      // Honest denominator: without include, files never
       // imported by any spec are invisible to the gate — AdminDocuments'
       // entire upload UI was both untested and unmeasured.
       include: ['src/**/*.{ts,vue}'],
@@ -56,7 +56,7 @@ export default defineConfig({
         'sentry.production.*',
         'src/composables/useAnimations.ts'
       ],
-      // Single source of truth for coverage floors (D3-TEST-01): the curated
+      // Single source of truth for coverage floors: the curated
       // thresholds below previously lived in vite.config.ts's test block,
       // which Vitest never reads when vitest.config.ts exists.
       // Recalibrated 2026-11-30 from the measured totals (statements,
@@ -72,8 +72,8 @@ export default defineConfig({
         functions: 67,
         lines: 75,
         // Recalibrated 2026-07-16 from actuals 82.5/70(funcs)/84.2 — the
-        // May-2026 gates (90/85/92) described a fileset Sprint 6 deleted
-        // half of, and being dead config nobody noticed the drift.
+        // May-2026 gates (90/85/92) described a fileset that later lost
+        // half of it, and being dead config nobody noticed the drift.
         'src/api/**': {
           statements: 80,
           branches: 60,

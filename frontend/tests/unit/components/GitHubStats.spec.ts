@@ -66,7 +66,7 @@ describe('GitHubStats', () => {
     const wrapper = mount(GitHubStats)
     await flushPromises()
 
-    // RepoCard renders name as h3 and description as p (Tailwind card, S3)
+    // RepoCard renders name as h3 and description as p (Tailwind card)
     expect(wrapper.find('.project-card h3').text()).toBe('cool-repo')
     expect(wrapper.find('.project-card p').text()).toBe('A cool repo')
   })

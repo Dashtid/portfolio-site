@@ -171,7 +171,7 @@ describe('VideoEmbed', () => {
       }
     })
     expect(wrapper.find('figcaption.embed-caption').text()).toBe('Demo Video')
-    // D3-FE-05: captions are no longer h2s — the page owns its heading levels
+    // Captions are no longer h2s — the page owns its heading levels
     expect(wrapper.find('h2').exists()).toBe(false)
   })
 

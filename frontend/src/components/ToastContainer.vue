@@ -85,7 +85,7 @@ onMounted(() => {
   background: linear-gradient(to right, rgba(16, 185, 129, 0.1), var(--bg-secondary, #fff));
 }
 
-/* D3-DSN-02: explicit error tokens, uniform tint + full border — the old
+/* Explicit error tokens, uniform tint + full border — the old
    red-over-surface gradient composited to a muddy violet in dark mode. */
 .toast--error {
   border: 1px solid var(--error-border, #fecaca);

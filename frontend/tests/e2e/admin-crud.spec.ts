@@ -3,7 +3,7 @@ import { test, expect, type Page, type Route } from '@playwright/test'
 /**
  * E2E coverage for the admin CRUD round-trip: navigate to a managed
  * resource list, exercise the create / edit / delete handlers, and
- * verify the request payloads reach the backend (FRONTEND-TESTS-04).
+ * verify the request payloads reach the backend.
  *
  * The backend is mocked at the Playwright request layer. The point is
  * NOT to test the backend (covered by pytest) — it's to confirm the

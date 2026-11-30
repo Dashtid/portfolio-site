@@ -78,7 +78,7 @@ useHead({
   meta: [
     { name: 'description', content: WRITING_DESCRIPTION },
     // Full og/twitter override set — unset keys inherit the homepage
-    // values hardcoded in index.html (D3-CNT-02 regression class)
+    // values hardcoded in index.html
     { property: 'og:title', content: 'Writing | David Dashti' },
     { property: 'og:description', content: WRITING_DESCRIPTION },
     { property: 'og:url', content: 'https://dashti.se/writing' },

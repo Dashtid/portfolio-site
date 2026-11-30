@@ -37,8 +37,8 @@ export type AuthStoreResolver = () => AuthStoreLike | Promise<AuthStoreLike>
  *     (so an already-logged-in admin can't land on the login page).
  *   - All other combinations -> continue (``true``).
  *
- * Extracted from ``main.ts`` for FRONTEND-TESTS-02 so the guard can be
- * exercised in isolation.
+ * Extracted from ``main.ts`` so the guard can be exercised
+ * in isolation.
  */
 export const createAdminAuthGuard = (resolveAuthStore: AuthStoreResolver) => {
   return async (to: RouteLocationNormalized): Promise<boolean | RouteLocationRaw> => {

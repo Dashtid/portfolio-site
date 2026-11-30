@@ -1,19 +1,19 @@
 /* Design System Variables - Based on Original Portfolio
 
-   NAMING RULE (S4): this file is loaded UNLAYERED, so any token here whose
+   NAMING RULE: this file is loaded UNLAYERED, so any token here whose
    name matches a Tailwind v4 theme variable (--radius-*, --shadow-*,
    --color-{palette}-{shade}, --font-sans/mono, ...) silently overrides the
    value Tailwind's utilities resolve — that is how rounded-2xl rendered a
    stealth 1.25rem for months. Theme-namespace customization belongs in
    styles/tailwind.css inside @theme; only project-specific names live here.
 
-   Pruned in S4: 72 tokens with zero var() references (verified by sweep),
+   Pruned: 72 tokens with zero var() references (verified by sweep),
    the --slate-N / --space-N alias families, and the --color-gray-* family
    (it held slate values; consumers now read Tailwind's @theme
    --color-slate-* directly). Shadows renamed --shadow-* -> --elevation-*
    to leave Tailwind's shadow namespace untouched. */
 :root {
-  /* Primary Colors — S7 "clinical azure" (single source of truth is the
+  /* Primary Colors — "clinical azure" (single source of truth is the
      @theme scale in tailwind.css; these aliases MUST stay in sync) */
   --color-primary: #2f88e8;
   --color-primary-dark: #1a6ad1;
@@ -104,7 +104,7 @@
   --color-warning: #fbbf24;
   --color-error: #dc2626;
 
-  /* Error surfaces (D3-DSN-02): explicit banner tokens so error states
+  /* Error surfaces: explicit banner tokens so error states
      stop alpha-compositing red over arbitrary surfaces (the source of
      the muddy-violet dark toasts). */
   --error-bg: #fef2f2;
@@ -146,7 +146,7 @@
 
 /* Dark Mode Variables */
 [data-theme='dark'] {
-  /* Primary Colors - Dark Mode (lighter for contrast; S7 azure scale,
+  /* Primary Colors - Dark Mode (lighter for contrast; azure scale,
      desaturated relative to stock so accents read as instrument
      markings, not neon) */
   --primary-50: #1e293b;
@@ -173,7 +173,7 @@
   --color-warning: #fbbf24;
   --color-error: #fca5a5;
 
-  /* Error surfaces - Dark Mode (D3-DSN-02). OPAQUE red-tinted surface,
+  /* Error surfaces - Dark Mode. OPAQUE red-tinted surface,
      not an alpha tint: toasts float over arbitrary content, and red
      alpha over blue-slate is precisely what composited to muddy violet.
      Hand-mixed toward red so the panel reads red; the red-500/30 border

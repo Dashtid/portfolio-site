@@ -304,7 +304,7 @@ const emptyForm = (): ProjectFormData => ({
 const projects = ref<Project[]>([])
 const companies = ref<Company[]>([])
 const loading = ref<boolean>(false)
-// BUGS-01 / 11: in-flight guards for Save and per-row Delete.
+// In-flight guards for Save and per-row Delete.
 const isSaving = ref<boolean>(false)
 const deletingIds = ref<Set<string>>(new Set())
 const showAddForm = ref<boolean>(false)

@@ -1,22 +1,22 @@
 /**
- * D3-FEAT-03: markdown-driven writing pipeline. Articles live in
+ * Markdown-driven writing pipeline. Articles live in
  * frontend/content/writing/*.md with a YAML-ish frontmatter block; the
  * eager raw glob pulls them in at build time, so the whole surface is
  * prerendered by vite-ssg with zero backend involvement.
  *
- * Content is repo-committed and review-gated (articles land only after
- * owner approval), so rendering with v-html downstream is trusted-input
- * rendering, not a user-content XSS surface.
+ * Content is repo-committed: articles land only through reviewed commits,
+ * so rendering with v-html downstream is trusted-input rendering, not a
+ * user-content XSS surface.
  *
- * Bundle note (D4-PERF): this module is METADATA-ONLY on purpose. The
+ * Bundle note: this module is METADATA-ONLY on purpose. The
  * homepage Words block and the /writing index import `writingPosts` (title
  * / date / slug), and includedRoutes reads slugs — none need the rendered
  * HTML. So `marked` (~13KB gzip) lives in data/renderMarkdown.ts, imported
  * ONLY by the lazy article view, which keeps the renderer off the eager
  * homepage chunk (it used to ride the eager `vendor` chunk via App.vue's
  * synchronous @unhead/vue import). This module separation IS the
- * enforcement mechanism (custom chunk grouping was removed in the vite-8
- * sprint — Rolldown default splitting respects the import graph), and
+ * enforcement mechanism (custom chunk grouping was removed in the Vite 8
+ * upgrade — Rolldown default splitting respects the import graph), and
  * scripts/verify-dist-invariants.mjs fails the build if marked ever
  * reaches the eager graph again.
  * Raw bodies are exposed through findPostBody() for that view. Bodies still
@@ -70,7 +70,7 @@ export function parseFrontmatter(text: string): Frontmatter {
 }
 
 interface BuiltPost extends WritingPost {
-  /** Raw markdown body, rendered lazily by the article view (D4-PERF). */
+  /** Raw markdown body, rendered lazily by the article view. */
   body: string
 }
 
@@ -78,7 +78,7 @@ const buildPosts = (): BuiltPost[] => {
   const posts: BuiltPost[] = []
   for (const [path, raw] of Object.entries(rawModules)) {
     const { meta, body } = parseFrontmatter(raw)
-    // Non-article files (README) and unapproved drafts never publish
+    // Non-article files (README) and drafts never publish
     if (path.endsWith('README.md') || meta.draft === 'true') continue
     if (!meta.title || !meta.date) continue
 

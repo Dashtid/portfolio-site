@@ -5,7 +5,7 @@
 
     <!-- Main content area for accessibility -->
     <main id="main-content" role="main" tabindex="-1">
-      <!-- Hero Section (D3-DSN-03): typography-led, left-aligned on a
+      <!-- Hero Section: typography-led, left-aligned on a
            12-col grid. Light mode = engineering-paper dot grid + a
            self-drawing signal trace through labeled lifecycle gates;
            dark mode = seeded Canvas2D signal field + a CSS radial glow
@@ -86,7 +86,7 @@
               </a>
             </div>
 
-            <!-- D3-CNT-03 proof row, retyped into the HERO-01 layout.
+            <!-- Proof row, retyped into the hero layout.
                  The slate-500/dark:slate-400 pairing is deliberate and must
                  not be flipped back: at 11px this is normal-size text needing
                  4.5:1, and the inverted pair (slate-400 on white) measured
@@ -192,7 +192,7 @@
 
           <div class="experience-list grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <!-- Dynamic content from backend or static fallback.
-                 D3-DSN-04: hierarchy swapped — the hiring-relevant role
+                 Hierarchy swapped — the hiring-relevant role
                  title leads at full weight, the company name supports.
                  Logo chips are normalized 56px squares (wordmarks used to
                  balloon to 128px tiles); description clamps at 3 lines so
@@ -350,7 +350,7 @@
             </template>
           </div>
 
-          <!-- D3-DSN-04: pre-2020 roles as a compact list — eight equal
+          <!-- Pre-2020 roles as a compact list — eight equal
                cards gave summer jobs the same billing as the flagship
                role. Every entry keeps a real link to its detail page, so
                nothing falls out of the crawl. -->
@@ -702,7 +702,7 @@
           >
             <DocumentCard v-for="document in documents" :key="document.id" :document="document" />
           </div>
-          <!-- Quiet degradation (D3-UX-02): documents are baked at SSG time,
+          <!-- Quiet degradation: documents are baked at SSG time,
                so this renders only when the bake AND the client refetch both
                failed — a one-line note, not a raw axios string in a red wall. -->
           <p v-else class="text-sm text-slate-500 dark:text-slate-400">
@@ -748,7 +748,7 @@
         </div>
       </section>
 
-      <!-- Open Source Section (D3-FEAT-01): merged upstream PRs from the
+      <!-- Open Source Section: merged upstream PRs from the
            public OSS endpoint — third-party-verifiable evidence. Every
            link goes to the upstream PR itself. Renders nothing when the
            fetch fails (optional evidence, not core content). -->
@@ -1018,7 +1018,7 @@ import BackToTop from '../components/BackToTop.vue'
 import DocumentCard from '../components/DocumentCard.vue'
 import GitHubStats from '../components/GitHubStats.vue'
 import ProjectCard from '../components/ProjectCard.vue'
-// D3-DSN-03: the Canvas2D field is ~2KB and dependency-free, so it ships
+// The Canvas2D field is ~2KB and dependency-free, so it ships
 // in the home chunk directly — no async-component/error-boundary
 // scaffolding needed (that machinery existed for the 122KB three.js
 // chunk this replaced). It renders a static frame under reduced motion,
@@ -1040,7 +1040,7 @@ const { isDark } = useTheme()
 const heroCanvasReady = ref(false)
 const { trackOutbound } = useOutboundTracking()
 
-// D3-FEAT-01: curated one-liner per merged PR; missing blurb -> title only
+// Hand-written one-liner per merged PR; missing blurb -> title only
 const ossBlurb = (pr: OssContribution): string | undefined =>
   OSS_BLURBS[`${pr.repoNameWithOwner}#${pr.number}`]
 import { useHead } from '@unhead/vue'
@@ -1051,7 +1051,7 @@ useHead({
   script: [
     {
       type: 'application/ld+json',
-      // D3-SEO-02: ProfilePage lives on the home route only — in the shared
+      // ProfilePage lives on the home route only — in the shared
       // index.html template it claimed every experience page WAS the profile
       // page, with dateModified frozen at 2026-04-09. Stamped at SSG time.
       innerHTML: JSON.stringify({
@@ -1078,7 +1078,7 @@ useHead({
 
 const portfolioStore = usePortfolioStore()
 
-// INFRA-002: fetch portfolio data during the SSG render so vite-ssg
+// Fetch portfolio data during the SSG render so vite-ssg
 // captures the populated Pinia state into __INITIAL_STATE__ and clients
 // see hydrated content immediately. onServerPrefetch is awaited by the
 // server renderer before the HTML is captured, and — unlike the previous
@@ -1128,8 +1128,8 @@ const education = computed(() => {
   })
 })
 
-// Documents come from the store (baked into __INITIAL_STATE__ at SSG time,
-// D3-UX-02); the skeleton shows only while a live fetch is actually pending
+// Documents come from the store (baked into __INITIAL_STATE__ at SSG time);
+// the skeleton shows only while a live fetch is actually pending
 // with nothing baked to show.
 const documents = computed(() => portfolioStore.documents || [])
 
@@ -1153,7 +1153,7 @@ const companiesByDate = computed(() => {
   })
 })
 
-// D3-DSN-04: the grid shows the healthcare-era roles; pre-2020 stints
+// The grid shows the healthcare-era roles; pre-2020 stints
 // (Scania summers, military service) collapse into the compact Earlier
 // list so Hermes/Philips lead the section.
 const EARLIER_CUTOFF = new Date('2020-01-01').getTime()
@@ -1194,7 +1194,7 @@ const formatDate = (dateString: string | null | undefined): string => {
   })
 }
 
-// PERF-03: IntersectionObserver-driven entrance animations replace the
+// IntersectionObserver-driven entrance animations replace the
 // previous GSAP + ScrollTrigger pass. Stagger is now a per-element CSS
 // transition-delay rather than a tween timeline; the animation itself
 // is a CSS transition driven by the `[data-anim]` attribute (defined
@@ -1222,7 +1222,7 @@ useIntersectionAnimation('.about-block', { stagger: 0.12 })
 // edge. This re-aligns once things go quiet (and yields to any user input).
 useHashAlignment()
 
-// Load data on mount. Portfolio data (documents included, D3-UX-02)
+// Load data on mount. Portfolio data (documents included)
 // normally arrives via __INITIAL_STATE__ (baked by the onServerPrefetch
 // above); the fetch here is the client-side fallback for an empty
 // hydration payload — it fills the store after mount without blocking
@@ -1273,7 +1273,7 @@ watch(
 }
 
 /*
- * PERF-03: entrance animations driven by useIntersectionAnimation.
+ * Entrance animations driven by useIntersectionAnimation.
  * `[data-anim="hidden"]` is set on mount; the observer flips elements
  * to `[data-anim="visible"]` as they scroll into view. Transitions are
  * GPU-friendly (transform + opacity only), so the same look the GSAP
@@ -1335,7 +1335,7 @@ watch(
   z-index: 1000;
 }
 
-/* D3-DSN-03: light-mode signal trace. pathLength="1" on the SVG path
+/* Light-mode signal trace. pathLength="1" on the SVG path
    normalizes the dash math so a 1-unit dash covers the whole trace; the
    draw runs once on load, and each gate node fades in as the trace
    reaches it (staggered by --node-i). Reduced motion: fully drawn. */

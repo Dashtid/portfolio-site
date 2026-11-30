@@ -231,10 +231,10 @@ interface CompanyFormData {
 // Data
 const companies = ref<Company[]>([])
 const loading = ref<boolean>(false)
-// BUGS-01: re-entrancy guard so a double-click on Save can't fire two
+// Re-entrancy guard so a double-click on Save can't fire two
 // POSTs back-to-back. The button is also disabled visually while pending.
 const isSaving = ref<boolean>(false)
-// BUGS-11: per-row guard so a double-click on the delete icon can't fire
+// Per-row guard so a double-click on the delete icon can't fire
 // two DELETEs. AdminCardActions emits a synchronous click; without this the
 // second click reaches the API before fetchCompanies() removes the row.
 const deletingIds = ref<Set<string>>(new Set())

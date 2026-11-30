@@ -119,7 +119,7 @@ test.describe('Performance', () => {
       expect(loadTime).toBeLessThan(3000)
     })
 
-    // The 'defer non-critical JavaScript' test was deleted (D3-CI-03): CI
+    // The 'defer non-critical JavaScript' test was deleted: CI
     // permanently excluded it via --grep-invert, so it enforced nothing,
     // and Lighthouse's best-practices/perf categories already flag
     // render-blocking scripts on the real built output.
@@ -166,7 +166,7 @@ test.describe('Performance', () => {
     })
   })
 
-  // The 'Bundle Size' describe was deleted (D3-CI-03): CI permanently
+  // The 'Bundle Size' describe was deleted: CI permanently
   // excluded it via --grep-invert, so its 500KB/150KB assertions never
   // ran — while lighthouserc.json enforces the real budgets as hard
   // errors (resource-summary script:size 325KB, total:size 1MB) against

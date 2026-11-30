@@ -101,7 +101,7 @@ type FilterResult = ReturnType<ForeignCodeFilter>
 /**
  * The beforeSend handed to init() before the filter's chunk has arrived.
  *
- * [!] init() must not wait for that chunk. It did for one review round, and a
+ * [!] init() must not wait for that chunk. When it waited, a
  * filter request only 150 ms slower than the SDK's then lost an early
  * ErrorBoundary error 4 times out of 4 (2026-10-11); a request that never
  * settled kept Sentry off for the whole page view. So each EVENT waits

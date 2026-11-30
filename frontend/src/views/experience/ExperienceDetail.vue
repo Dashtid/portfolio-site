@@ -17,7 +17,7 @@
         <p class="mt-4 text-sm text-slate-500 dark:text-slate-400">Loading experience details...</p>
       </div>
 
-      <!-- Not-found State (D3-UX-01): a real 404, distinct from a transient
+      <!-- Not-found State: a real 404, distinct from a transient
            API failure — mirrors NotFoundView's treatment, noindex via the
            reactive useHead below. -->
       <div v-else-if="notFound" class="mx-auto max-w-3xl px-6 py-20 text-center">
@@ -90,7 +90,7 @@
         </div>
       </div>
 
-      <!-- Company Details — case-study layout (D3-FE-05): a main content
+      <!-- Company Details — case-study layout: a main content
            column plus a sticky meta rail on lg. The rail (dates, location,
            website, tags, back-link) fills what used to be a dead right
            third; on mobile it renders as a details card directly under the
@@ -377,8 +377,8 @@ import { safeUrl } from '@/utils/safeUrl'
 // AbortController for cancelling pending requests on route change
 let fetchAbortController: AbortController | null = null
 
-// D3-PERF-01: entrance animations are the same IntersectionObserver +
-// CSS-transition pattern as HomeView (PERF-03 there) — this page was the
+// Entrance animations are the same IntersectionObserver +
+// CSS-transition pattern as HomeView — this page was the
 // last gsap consumer, and 27KB gzip for five fade-ups on the site's SEO
 // entry pages wasn't paying rent. Must be called in synchronous setup:
 // the composable registers its own lifecycle hooks (see its NOTE).
@@ -414,7 +414,7 @@ const notFound = ref<boolean>(false)
 const logoError = ref<boolean>(false)
 
 // Per-route head tags — reactive so SSG renders the correct title/canonical
-// for each page. D3-CNT-02: titles carry the position + start year (the year
+// for each page. Titles carry the position + start year (the year
 // also de-dupes the two Scania stints), and every detail page gets its own
 // og/twitter tags — before this, shares of any detail URL scraped the
 // homepage's card and og:url pointed the share back at dashti.se.
@@ -499,7 +499,7 @@ const SOFT_SKILL_CHIPS = new Set([
   'communication',
   'mentoring'
 ])
-// D3-CNT-01: non-technical roles (FDF) list soft skills under a heading
+// Non-technical roles (FDF) list soft skills under a heading
 // that used to claim they were technologies. Data-aware: the heading
 // flips when every chip is a known soft skill.
 const techHeading = computed(() => {
@@ -521,14 +521,14 @@ const websiteHost = computed(() => {
 
 const canonicalUrl = computed(() => `https://dashti.se/experience/${companyId.value}`)
 
-// D5-SEO: per-experience structured data. The BreadcrumbList (SERP trail,
-// D3-SEO-02) is ALWAYS present; once the company resolves we add an
+// Per-experience structured data. The BreadcrumbList (SERP trail)
+// is ALWAYS present; once the company resolves we add an
 // Organization node for the employer — the page's real subject entity — with
 // a stable @id. Deliberately NO Article node: schema.org and Google scope
 // Article to news/blog/sports content, so tagging an employment page Article
 // misrepresents the content (Google's "markup must represent the page" policy)
-// and yields no rich result anyway — pure risk against this change's zero-risk
-// intent. Guarded on company existence so the 404/loading states emit only the
+// and yields no rich result anyway, so it would add risk for no gain.
+// Guarded on company existence so the 404/loading states emit only the
 // breadcrumb.
 const structuredData = computed<Record<string, unknown>>(() => {
   const graph: Record<string, unknown>[] = [
@@ -586,7 +586,7 @@ useHead({
     { name: 'twitter:title', content: pageTitle },
     { name: 'twitter:description', content: metaDescription },
     // Unknown IDs are served 200 by the SPA rewrite — noindex is the honest
-    // crawler signal for the not-found state (D3-UX-01).
+    // crawler signal for the not-found state.
     {
       name: 'robots',
       content: computed(() => (notFound.value ? 'noindex' : 'index, follow'))
@@ -601,8 +601,7 @@ useHead({
   script: [
     {
       type: 'application/ld+json',
-      // D3-SEO-02 breadcrumb + D5-SEO Article/Organization graph — see
-      // structuredData above.
+      // Breadcrumb + Organization graph — see structuredData above.
       innerHTML: computed(() => JSON.stringify(structuredData.value))
     }
   ]
@@ -751,8 +750,8 @@ onUnmounted(() => {
 }
 
 /*
- * D3-PERF-01: entrance animations driven by useIntersectionAnimation —
- * same recipe as HomeView's PERF-03 block. `[data-anim="hidden"]` is set
+ * Entrance animations driven by useIntersectionAnimation —
+ * same recipe as in HomeView. `[data-anim="hidden"]` is set
  * on mount; the observer flips elements to `[data-anim="visible"]` as
  * they enter the viewport. Transition lives on [data-anim] (both states)
  * so the reveal doesn't snap, and border/bg/color are included so cards

@@ -5,10 +5,10 @@ import { createRouter, createWebHistory, type Router } from 'vue-router'
 import AdminDocuments from '@/views/admin/AdminDocuments.vue'
 import api from '@/api/client'
 
-// D3-TEST-02: the Sprint-6 file-upload UI had zero specs and, being
-// never-imported, was invisible to coverage. Highest-value paths first:
-// the upload contract (FormData POST), the client-side type/size guards,
-// and upload-failure surfacing.
+// The file-upload UI had zero specs and, being never-imported, was
+// invisible to coverage. Highest-value paths first: the upload contract
+// (FormData POST), the client-side type/size guards, and upload-failure
+// surfacing.
 
 // Mock the API client
 vi.mock('@/api/client', () => ({

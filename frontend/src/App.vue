@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import ToastContainer from './components/ToastContainer.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
-// D3-PERF-03: the hero h1 is the LCP element, but Geist's latin woff2 was
+// The hero h1 is the LCP element, but Geist's latin woff2 was
 // only discovered after the vendor CSS parsed. The ?url import resolves
 // the hashed build filename; preloading it starts the fetch alongside the
 // CSS. Rendered on every prerendered page via SSG head capture.
@@ -28,7 +28,7 @@ const route = useRoute()
 // new page. Runs on the Transition's after-enter — the earliest moment the
 // INCOMING view is actually in the DOM (router.afterEach + nextTick fired
 // while the out-in transition still showed the outgoing view, so focus
-// landed on a dying node and dropped to <body> — D3-A11Y-01). No `appear`
+// landed on a dying node and dropped to <body>). No `appear`
 // on the Transition means this never fires on initial page load, only on
 // SPA navigations.
 //
@@ -132,7 +132,7 @@ onMounted((): void => {
    Transition's after-enter above) and from the skip link. tabindex="-1"
    keeps it out of the tab order, so a visible ring is pure noise — and
    Chromium's UA ring on a full-page <main> painted a 2px white hairline
-   above the footer in every dark visual baseline (D3-A11Y-01). */
+   above the footer in every dark visual baseline. */
 #main-content:focus {
   outline: none;
 }

@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import CanvasHeroField from '@/components/CanvasHeroField.vue'
 
 /**
- * D3-DSN-03 / D3-TEST-04: unit coverage for the Canvas2D signal field that
+ * Unit coverage for the Canvas2D signal field that
  * replaced ThreeHeroBackground (whose spec died with it). happy-dom has no
  * real 2D context, so getContext is stubbed with a call-recording fake —
  * enough to assert the drawing, lifecycle, and reduced-motion contracts.
@@ -127,7 +127,7 @@ describe('CanvasHeroField', () => {
 
   it('defers the loop to browser idle, then starts it and cancels on unmount', () => {
     setReducedMotion(false)
-    // D4-PERF: the loop is gated behind requestIdleCallback so it never
+    // The loop is gated behind requestIdleCallback so it never
     // competes with hydration on first load. Drive idle synchronously to
     // keep the assertion deterministic.
     const idleCallbacks: Array<() => void> = []

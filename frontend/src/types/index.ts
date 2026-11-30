@@ -27,7 +27,7 @@ export interface Company {
   order_index?: number
 }
 
-/** One merged upstream PR from the public OSS endpoint (D3-FEAT-01). */
+/** One merged upstream PR from the public OSS endpoint. */
 export interface OssContribution {
   repoNameWithOwner: string
   number: number

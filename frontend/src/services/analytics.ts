@@ -95,7 +95,7 @@ export interface AnalyticsSummary {
   daily_views: DailyView[]
   period_days: number
   // Optional: older backends omit it. Aggregated outbound-link clicks, kept
-  // separate from the page-view metrics above (D3-M-01).
+  // separate from the page-view metrics above.
   outbound_clicks?: OutboundClick[]
 }
 

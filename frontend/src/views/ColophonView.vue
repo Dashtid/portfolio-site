@@ -277,7 +277,7 @@ useHead({
   meta: [
     { name: 'description', content: COLOPHON_DESCRIPTION },
     // Full og/twitter override set — unset keys inherit the homepage values
-    // hardcoded in index.html (D3-CNT-02 regression class).
+    // hardcoded in index.html.
     { property: 'og:title', content: 'Colophon | David Dashti' },
     { property: 'og:description', content: COLOPHON_DESCRIPTION },
     { property: 'og:url', content: 'https://dashti.se/colophon' },

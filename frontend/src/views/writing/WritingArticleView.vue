@@ -39,9 +39,9 @@
           </h1>
         </header>
 
-        <!-- Trusted input: repo-committed, owner-reviewed markdown (see
+        <!-- Trusted input: repo-committed, reviewed markdown (see
              data/writing.ts). Rendered here (not in the data module) so the
-             `marked` renderer stays in this lazy route's chunk — D4-PERF. -->
+             `marked` renderer stays in this lazy route's chunk. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div class="article-prose mt-8" v-html="html"></div>
 
@@ -73,7 +73,7 @@ const route = useRoute()
 const post = computed(() => findPost(route.params.slug as string))
 
 // Render the raw body lazily (kept out of the data module so `marked` ships
-// in this route's chunk, not on the homepage — D4-PERF). Synchronous, so
+// in this route's chunk, not on the homepage). Synchronous, so
 // setup() stays sync as SSG hydration requires.
 const html = computed(() => {
   const body = findPostBody(route.params.slug as string)
@@ -106,7 +106,7 @@ useHead({
     }
   ],
   link: [
-    // D3-FEAT-03: canonical support — cross-posted pieces can point their
+    // Canonical support — cross-posted pieces can point their
     // canonical elsewhere, but the default is that dashti.se IS the
     // canonical channel.
     { rel: 'canonical', href: computed(() => post.value?.canonical ?? selfUrl.value) }

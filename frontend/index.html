@@ -14,16 +14,16 @@
          own via useHead and unhead replaces rather than appends, so a static one
          never reached a page that had its own — it only reached a page that
          FORGOT one, and then aimed it at the homepage, asking Google to fold
-         that page away. That is how /404 came to canonicalize to the homepage
-         (D3-CNT-02 regression class). No canonical self-canonicalizes, which is
-         the safe default; a wrong inherited one is not. -->
+         that page away. That is how /404 came to canonicalize to the homepage.
+         No canonical self-canonicalizes, which is the safe default; a wrong
+         inherited one is not. -->
 
     <!-- Security headers (CSP, X-Frame-Options, HSTS, ...) come from the
          Vercel edge — frontend/vercel.json "headers" — NOT the backend.
          script-src AND style-src are hash-locked: 'self' plus pinned
          SHA-256 hashes, no 'unsafe-inline' anywhere. The build-varying
          __INITIAL_STATE__ that once forced 'unsafe-inline' is now a
-         non-executing JSON data block (vite.config onFinished, D3-SEC-03),
+         non-executing JSON data block (vite.config onFinished),
          so no per-build hash is ever needed. Each hash has a named owner in
          tests/unit/cspHashes.spec.ts — change an inline block and that
          suite tells you the new hash. -->

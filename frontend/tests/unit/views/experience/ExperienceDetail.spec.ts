@@ -356,7 +356,7 @@ describe('ExperienceDetail', () => {
       }
 
       expect(headArg.title.value).toContain('Initech')
-      // D3-CNT-02: position + start year in the title (de-dupes the Scania pair)
+      // Position + start year in the title (de-dupes the Scania pair)
       expect(headArg.title.value).toBe('Senior Engineer at Initech (2020) | David Dashti')
 
       const desc = headArg.meta.find(m => m.name === 'description')
@@ -387,7 +387,7 @@ describe('ExperienceDetail', () => {
       const types = graph.map(n => n['@type'])
       expect(types).toEqual(expect.arrayContaining(['BreadcrumbList', 'Organization']))
       // Deliberately NOT an Article — schema.org/Google scope Article to
-      // news/blog content, not employment pages (D5-SEO review).
+      // news/blog content, not employment pages.
       expect(types).not.toContain('Article')
 
       const org = graph.find(n => n['@type'] === 'Organization') as Record<string, unknown>

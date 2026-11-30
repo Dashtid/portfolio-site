@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderMarkdown } from '@/data/renderMarkdown'
 
-// The markdown renderer split out of data/writing.ts (D4-PERF) so `marked`
+// The markdown renderer split out of data/writing.ts so `marked`
 // ships in the lazy article route's chunk, not on the homepage. These tests
 // pin the render contract the article view relies on.
 describe('renderMarkdown (D4-PERF)', () => {

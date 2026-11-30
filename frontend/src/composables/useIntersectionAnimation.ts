@@ -3,7 +3,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 /**
  * IntersectionObserver-driven entrance animation for batches of elements.
  *
- * Replaces ``useGsapBatchAnimation`` (FRONTEND-PERF-03). The previous
+ * Replaces ``useGsapBatchAnimation``. The previous
  * composable pulled `gsap` and the `ScrollTrigger` plugin into the home
  * page's initial chunk (~45 KB gzipped after tree-shaking) just to fade
  * cards in as the user scrolls — IntersectionObserver hits the same

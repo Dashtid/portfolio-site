@@ -86,7 +86,7 @@ describe('ColophonView', () => {
     }
     expect(headArg.meta.find(m => m.name === 'robots')?.content).toBe('index, follow')
     expect(headArg.link.find(l => l.rel === 'canonical')?.href).toBe('https://dashti.se/colophon')
-    // og:url must match the canonical — a mismatch is the D3-CNT-02 class.
+    // og:url must match the canonical, not inherit the homepage's from index.html.
     expect(headArg.meta.find(m => m.property === 'og:url')?.content).toBe(
       'https://dashti.se/colophon'
     )
@@ -206,14 +206,11 @@ describe('ColophonView claims still match the shipped CSP', () => {
   })
 
   it('styles really are hash-locked, as the page now claims', () => {
-    // This test used to assert the OPPOSITE — that style-src still carried
-    // 'unsafe-inline', so the page's admission of the gap stayed true. The
-    // gap was closed on 2026-09-04 (that failing test is what forced the
-    // "Where it falls short" rewrite), and the assertion now guards the new
-    // claim: stylesheet files from this origin plus exactly two pinned
-    // hashes (offline.html's block and VueUse's theme-flip transition
-    // guard — each owned by a named test in cspHashes.spec.ts), and no
-    // blanket inline allowance.
+    // The page claims style-src is hash-locked, and this pins the claim:
+    // stylesheet files from this origin plus exactly two pinned hashes
+    // (offline.html's block and VueUse's theme-flip transition guard —
+    // each owned by a named test in cspHashes.spec.ts), and no blanket
+    // inline allowance.
     const styleSrc = directive('style-src')
     expect(styleSrc).not.toContain('unsafe-inline')
     expect(styleSrc).toContain("'self'")

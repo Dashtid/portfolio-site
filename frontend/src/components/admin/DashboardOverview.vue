@@ -37,7 +37,7 @@
       </div>
     </div>
 
-    <!-- BACKEND-ADMIN-10: Sentry deep-link panel.
+    <!-- Sentry deep-link panel.
          Mounts only after the admin-only sentry-panel endpoint reports
          enabled=true; clicking the CTA opens the operator's configured
          issues view in a new tab. -->
@@ -163,7 +163,7 @@ const emit = defineEmits<{
   retry: []
 }>()
 
-// BACKEND-ADMIN-10: fetch the deep-link config. Silently no-ops on
+// Fetch the Sentry deep-link config. Silently no-ops on
 // failure (the panel just stays hidden) — a Sentry-config fetch failure
 // shouldn't break the dashboard's primary stats.
 const sentryPanel = ref<SentryPanelConfig | null>(null)

@@ -65,7 +65,7 @@ Object.defineProperty(navigator, 'serviceWorker', {
 const routes = [
   { path: '/', component: HomeView, name: 'home' },
   { path: '/company/:id', component: { template: '<div />' }, name: 'company-detail' },
-  // INFRA-002: the sentinel company in the test fixture renders the
+  // The sentinel company in the test fixture renders the
   // v-for block which links to experience-detail. Without this route
   // declared, the router-link setup throws and the suspended page
   // never resolves.
@@ -77,11 +77,13 @@ const routes = [
 ]
 
 describe('HomeView', () => {
-  // INFRA-002 moved portfolio data fetch from onMounted to top-level await
-  // in setup() so vite-ssg's __INITIAL_STATE__ captures populated state.
-  // Async setup needs a <Suspense> boundary in tests; we pre-populate the
-  // store with a sentinel company so the setup-level guard short-circuits
-  // and the suspended boundary resolves on the first flush.
+  // HomeView fetches the portfolio in onServerPrefetch, which the SSG
+  // render awaits so vite-ssg's __INITIAL_STATE__ captures populated
+  // state. A client-side mount like this one never runs that hook, and
+  // setup() is synchronous, so the <Suspense> harness below has no async
+  // dependency to wait on. The store is pre-populated with a sentinel
+  // company so the template renders the API-driven company list rather
+  // than the static fallback.
   const createWrapper = async (
     options: {
       global?: Record<string, unknown>
@@ -136,10 +138,9 @@ describe('HomeView', () => {
       },
       ...rest
     })
-    // Drain Suspense + setup + onMounted across multiple ticks. The async
-    // setup resolves on a microtask, Suspense promotes the resolved tree
-    // on the next tick, onMounted fires after patch, and the documents
-    // fetch chains further microtasks.
+    // Drain several rounds of promises and ticks after mount, so the
+    // re-render onMounted triggers and any promise chain it starts have
+    // settled before a test asserts.
     for (let i = 0; i < 5; i++) {
       await flushPromises()
       await nextTick()
@@ -333,7 +334,7 @@ describe('HomeView', () => {
 
       const title = wrapper.find('.custom-hero-title')
       expect(title.exists()).toBe(true)
-      // D3-DSN-03: the statement matches the positioning everywhere else
+      // The statement matches the positioning everywhere else
       // (title tag, og tags, footer tagline)
       expect(title.text()).toContain('Product security')
       expect(title.text()).toContain('medical software')
@@ -358,7 +359,7 @@ describe('HomeView', () => {
   describe('Static Fallback Content', () => {
     it('should show static fallback when no companies from API', async () => {
       // Force the empty-store path so the v-if template falls through to
-      // the CONTENT-001 static fallback block (Hermes/Philips/Karolinska).
+      // the static fallback block (Hermes/Philips/Karolinska).
       const wrapper = await createWrapper({ initialPortfolio: { companies: [] } })
 
       // When companies array is empty, should show static fallback

@@ -65,7 +65,7 @@ import { useEmbedValidator } from '@/composables/useEmbedValidator'
  * the click, so a reload starts from the placeholder). The server and the first
  * client render both produce the placeholder; only the button's click
  * creates the iframe, which then takes focus. The iframe carries no
- * role/tabindex overrides (D3-FE-05): role="application" forced screen
+ * role/tabindex overrides: role="application" forced screen
  * readers into application mode and tabindex="0" double-stopped keyboard
  * focus. The heading renders as a figcaption below the media, so it no
  * longer outranks the page's section headings in the document outline.
@@ -93,14 +93,14 @@ const frame = ref<HTMLIFrameElement | null>(null)
 // useId gives the server render and the hydrated client the same id.
 const noticeId = useId()
 
-// D3-SEC-04: www.google.com only — bare google.com passed validation but
+// www.google.com only — bare google.com passed validation but
 // CSP frame-src blocked the iframe (blank box), and maps.google.com was
 // allowed by CSP yet used by no live content. Allowlist and CSP now match.
 const ALLOWED_MAP_HOSTS = ['www.google.com']
 
 const safeUrl = useEmbedValidator(toRef(props, 'url'), ALLOWED_MAP_HOSTS, '/maps/embed', 'MapEmbed')
 
-// D3-FE-05: the stored embed URLs were generated from a Swedish browser
+// The stored embed URLs were generated from a Swedish browser
 // session (!2sse locale markers), so labels and attribution rendered in
 // Swedish. hl=en overrides the UI language without touching the stored URL.
 const localizedUrl = computed(() => {
@@ -120,10 +120,10 @@ async function show() {
 <style scoped>
 /* No margin here: the parent media grid owns spacing (gap-6). A scoped
    margin-bottom cannot collapse out of a grid cell and double-spaced the
-   section while spacing utilities were rediscovered in S3. */
+   section on top of the grid gap. */
 
 .ratio {
-  /* Identical treatment to VideoEmbed (D3-FE-05): a 1px ring, no shadow —
+  /* Identical treatment to VideoEmbed: a 1px ring, no shadow —
      the case-study layout keeps media quiet. The 16:9 ratio sits on the
      iframe and on the placeholder, not on this box, so the placeholder can
      grow taller when its text needs the room (a narrow screen, enlarged
@@ -154,7 +154,7 @@ async function show() {
 
 /* Google's embed has no dark theme — a partial invert approximates one so
    the map stops glaring white on slate-950 pages. Softened from the
-   original invert(0.86)/saturate(0.7)/contrast(0.95) recipe (D3-FE-05):
+   original invert(0.86)/saturate(0.7)/contrast(0.95) recipe:
    less invert and no contrast crush keep the location pin and the
    attribution line legible. */
 [data-theme='dark'] .map-iframe {

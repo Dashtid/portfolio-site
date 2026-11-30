@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 /**
- * D3-SEC-03 drift tripwire: vercel.json's script-src carries STATIC
+ * Drift tripwire: vercel.json's script-src carries STATIC
  * sha256 hashes for the only two executable inline scripts the site
  * ships — the theme-init IIFE in index.html and offline.html's
  * connection checker. The hashes are whitespace-sensitive: a Prettier

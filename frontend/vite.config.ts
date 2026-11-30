@@ -9,17 +9,17 @@ import { execFileSync } from 'child_process'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 
-// D3-INF-03: sourcemap upload is gated on a build-time SENTRY_AUTH_TOKEN
+// Sourcemap upload is gated on a build-time SENTRY_AUTH_TOKEN
 // (passed via `vercel deploy --build-env` from the SENTRY_AUTH_TOKEN GitHub
-// secret). Without it the plugin is absent and sourcemap stays off — exactly
-// the pre-change behavior — so maps can never ship to the CDN unprotected:
-// with the token, 'hidden' maps are generated, uploaded to Sentry, then
-// deleted before deploy by filesToDeleteAfterUpload.
+// secret). Without it the plugin is absent and sourcemap stays off, so maps
+// can never ship to the CDN unprotected: with the token, 'hidden' maps are
+// generated, uploaded to Sentry, then deleted before deploy by
+// filesToDeleteAfterUpload.
 const SENTRY_UPLOAD_ENABLED = Boolean(process.env.SENTRY_AUTH_TOKEN)
 
 // Footer build stamp: which commit is deployed and when the bundle was
 // baked. VITE_APP_VERSION is the GITHUB_SHA the deploy job forwards into
-// Vercel's build env (D3-INF-03); GITHUB_SHA covers Actions-built dists
+// Vercel's build env; GITHUB_SHA covers Actions-built dists
 // (e2e, lighthouse); local builds fall back to git. Empty means "no
 // provenance available" and FooterSection hides the line entirely.
 const BUILD_COMMIT = (() => {
@@ -53,7 +53,7 @@ export default defineConfig({
     onFinished() {
       const distDir = path.resolve(import.meta.dirname, 'dist')
 
-      // D3-SEC-03: convert vite-ssg's executable state script into a
+      // Convert vite-ssg's executable state script into a
       // non-executing JSON data block so script-src needs no per-build
       // hashes. The captured group is the double-encoded JSON string
       // literal serializeState emits (with <, >, / escaped, so a literal
@@ -120,7 +120,7 @@ export default defineConfig({
       // eslint-disable-next-line no-console
       console.log('[admin-shell] bare admin.html emitted')
 
-      // D3-FEAT-03: RSS for /writing from the same markdown content the
+      // RSS for /writing from the same markdown content the
       // app builds from. The frontmatter parse here is a deliberate tiny
       // duplicate of src/data/writing.ts (this hook runs in node, the
       // data module builds for the app) — keep the two in sync.
@@ -186,7 +186,7 @@ export default defineConfig({
       // static base contains that substring in a comment.
       if (xml.includes('auto-generated from prerendered routes')) return
 
-      // D3-SEO-02: derive lastmod from the company's updated_at baked into
+      // Derive lastmod from the company's updated_at baked into
       // the page's __INITIAL_STATE__ — a fresh build no longer claims every
       // page changed today, so Google keeps trusting the sitemap.
       const buildDate = new Date().toISOString().slice(0, 10)
@@ -210,7 +210,7 @@ export default defineConfig({
       // an active push of homepage keyword and copy changes. HEAD's commit
       // date is the honest signal: the prerendered homepage is a pure
       // function of the commit, so a redeploy of the same commit reports the
-      // same date (no crying-wolf, which is what D3-SEO-02 guarded against)
+      // same date (no crying-wolf, as with the experience lastmod above)
       // while a real content change moves it. Falls back to the build date
       // if git is unavailable in the build container.
       let homeLastmod = buildDate
@@ -345,10 +345,10 @@ export default defineConfig({
           // Admin bundle stays out of the install-time precache (one user
           // needs it); the asset-cache runtime rule below picks it up on
           // first use so offline revisits still work. (The three-* ignore
-          // died with the starfield in S7 — the Canvas2D field ships in
+          // died with the starfield — the Canvas2D field ships in
           // the app chunk.)
           '**/Admin*',
-          // D3-PERF-02: the 8 prerendered experience pages were ~248KB of
+          // The 8 prerendered experience pages were ~248KB of
           // precache whose revision hashes churn every deploy — returning
           // visitors re-downloaded all of them each time. Deliberate
           // offline trade: navigations now fall back to the precached
@@ -444,7 +444,7 @@ export default defineConfig({
             // Cache fonts (cache-first). Fonts are self-hosted (fontsource
             // woff2 in the bundle) — the old google-fonts route matched
             // nothing and CSP connect/font-src would have blocked it anyway
-            // (D3-PERF-02: deleted as dead config).
+            // (deleted as dead config).
             urlPattern: /\.(?:woff|woff2|ttf|eot)$/i,
             handler: 'CacheFirst',
             options: {
@@ -475,7 +475,7 @@ export default defineConfig({
         brotliSize: true
       }),
     // Sentry sourcemap upload — only when a token is present at build time
-    // (D3-INF-03; see SENTRY_UPLOAD_ENABLED above). Must come after all
+    // (see SENTRY_UPLOAD_ENABLED above). Must come after all
     // code-emitting plugins so it sees the final chunks.
     SENTRY_UPLOAD_ENABLED &&
       sentryVitePlugin({
@@ -529,7 +529,7 @@ export default defineConfig({
     minify: 'terser',
     terserOptions: {
       compress: {
-        // No drop_console here (D3-FE-02): it deleted console.error/warn too,
+        // No drop_console here: it deleted console.error/warn too,
         // breaking logger.ts's "errors always logged in production" contract.
         // pure_funcs below strips only the noisy tiers.
         drop_debugger: true,

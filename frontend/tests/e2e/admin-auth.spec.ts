@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 /**
  * E2E coverage for the admin login -> dashboard -> refresh -> logout
- * happy path (FRONTEND-TESTS-03).
+ * happy path.
  *
  * The backend API is mocked at the Playwright request layer — these
  * specs validate the frontend's auth flow, NOT the real OAuth

@@ -1,5 +1,5 @@
 /**
- * D3-FEAT-01: owner-curated one-line what/why per merged upstream PR,
+ * Hand-written one-line what/why per merged upstream PR,
  * keyed `owner/repo#number`. Lives in the frontend (not the DB) so a
  * blurb edit is a normal reviewed code change; the strip renders the
  * PR title alone when a blurb is missing, so an unsynced new PR

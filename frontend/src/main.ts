@@ -21,7 +21,7 @@ import { findPost } from './data/writing'
 import { componentNameOf } from './utils/componentName'
 import { initSentry, captureException } from './utils/sentry'
 
-// D3-SEC-03: vite-ssg hardcodes its state transport as an EXECUTABLE
+// vite-ssg hardcodes its state transport as an EXECUTABLE
 // inline script (`<script>window.__INITIAL_STATE__="..."</script>`) whose
 // content changes every build — incompatible with a hash-based CSP. The
 // onFinished hook in vite.config.ts rewrites that tag into a non-executing
@@ -59,7 +59,7 @@ export const createApp = ViteSSG(
     }
 
     if (isClient) {
-      // D3-FE-03: a tab left open across a deploy holds references to old
+      // A tab left open across a deploy holds references to old
       // content-hashed chunks that 404 on the new deployment (the SW's
       // skipWaiting/cleanupOutdatedCaches drops them too) — every lazy
       // navigation just died until a manual refresh. Reload once to pick up
@@ -106,10 +106,10 @@ export const createApp = ViteSSG(
 
       // Navigation guards — client-only (localStorage / window not available
       // during SSG). The guard body is extracted to `router/authGuard.ts`
-      // so it can be unit-tested without spinning up the full app
-      // (FRONTEND-TESTS-02). Lazy-import the auth store inside the
-      // resolver to keep SSG tree-shaking able to drop it on builds
-      // that don't include /admin routes.
+      // so it can be unit-tested without spinning up the full app.
+      // Lazy-import the auth store inside the resolver to keep SSG
+      // tree-shaking able to drop it on builds that don't include
+      // /admin routes.
       router.beforeEach(
         createAdminAuthGuard(async () => {
           const { useAuthStore } = await import('./stores/auth')
@@ -119,7 +119,7 @@ export const createApp = ViteSSG(
 
       // Update document title and track page views after navigation.
       // NOTE: route-change focus management lives in App.vue's Transition
-      // @after-enter hook, NOT here (D3-A11Y-01) — at afterEach+nextTick the
+      // @after-enter hook, NOT here — at afterEach+nextTick the
       // out-in transition still shows the OUTGOING view, so focusing
       // #main-content grabbed a node about to be unmounted and focus fell
       // back to <body>, silently breaking screen-reader announcements.
@@ -217,7 +217,7 @@ export async function includedRoutes(paths: string[]) {
   // "prerendered" as a literal directory name.
   const publicPaths = paths.filter(p => !p.startsWith('/admin') && !p.includes(':'))
 
-  // D3-FEAT-03: article routes come from the build-time content glob —
+  // Article routes come from the build-time content glob —
   // no network involved, so they prerender even when the API is down.
   const { writingPosts } = await import('./data/writing')
   const articlePaths = writingPosts.map(p => `/writing/${p.slug}`)

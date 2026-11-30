@@ -120,7 +120,7 @@ describe('ErrorBoundary', () => {
   it('resets the fallback on route change instead of latching', async () => {
     // The boundary's fallback replaces the routed tree, so a hasError that
     // survived navigation turned one crashed admin view into "every admin
-    // page is broken until refresh" (2026-08-22 admin-bug diagnosis).
+    // page is broken until refresh".
     const wrapper = mount(ErrorBoundary, {
       global: { plugins: [router] },
       slots: { default: '<div class="child">Child content</div>' }
