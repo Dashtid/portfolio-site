@@ -545,7 +545,7 @@ jobs:
           trivy fs --severity CRITICAL,HIGH --format sarif --output trivy-results.sarif .
 
       - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         with:
           sarif_file: 'trivy-results.sarif'
@@ -560,7 +560,7 @@ jobs:
         run: python3 scripts/verify_action_pins.py
 
       - name: Check for secrets
-        uses: trufflesecurity/trufflehog@3bd2b5887eb0efb8fa18bfd1d296032924e4ffdc # v3.99.9
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         with:
           path: ./
           # The scan covers base..head. On pull_request events
@@ -583,7 +583,7 @@ jobs:
           # fails this job when the two disagree or the digest is not the
           # tag's. Resolve a new one with
           #   docker buildx imagetools inspect ghcr.io/trufflesecurity/trufflehog:<X.Y.Z>
-          version: 3.99.9@sha256:2ec535840f860aa27f11fee20222fb790326ecd66325c96bd49d02ec6af46eca
+          version: 3.100.1@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452
           # --fail-on-scan-errors: a base commit missing from the clone is a
           # scan error, and without this flag TruffleHog still exits 0 - which
           # is how the depth-1 checkout passed while scanning nothing.
@@ -618,7 +618,7 @@ jobs:
           persist-credentials: false
 
       - name: Dependency Review
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           # A push compares the range it moved main by. On a pull request both
           # stay empty, and the action reads the PR's base and head itself.
