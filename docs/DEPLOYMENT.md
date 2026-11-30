@@ -95,7 +95,7 @@ live, and deploys no backend:
 | Job                 | What it does                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frontend-quality`  | ESLint, vue-tsc, the vitest unit suite (868 tests on 2026-11-30) with coverage floors, vite-ssg build + dist invariants, Codecov              |
-| `backend-quality`   | `scripts/check-lock-parity.py` (uv.lock against pyproject.toml's exact pins and both requirements files), hash-pinned install, ruff lint + format, the pytest suite (1864 collected on 2026-11-30) with a 95% coverage floor, Codecov; mypy runs in `pre-commit.yml` |
+| `backend-quality`   | `scripts/check-lock-parity.py` (uv.lock against pyproject.toml's exact pins and both requirements files), hash-pinned install, ruff lint + format, the pytest suite (1909 collected on 2026-11-30) with a 95% coverage floor, Codecov; mypy runs in `pre-commit.yml` |
 | `backend-postgres`  | The same pytest suite on a digest-pinned PostgreSQL 17 service container, through `TEST_DATABASE_URL`, after the same hash-pinned install; the drift test also upgrades an empty database there to Alembic's head. No coverage, no secrets |
 | `*-coverage-comment` | Pull requests only: the vitest and pytest coverage comments, in jobs that hold `pull-requests: write` and run no project code         |
 | `e2e-tests`         | Playwright (chromium) against the built dist — functional, visual-regression and the enforced-CSP check                                     |

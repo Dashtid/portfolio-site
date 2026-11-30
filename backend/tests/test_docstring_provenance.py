@@ -5,18 +5,24 @@ migration under alembic/versions, every module under app/ and the test suite.
 A docstring or comment there says what the code does to which tables, columns
 and rows, and which guard conditions make it safe to re-run. It does not
 credit a change to a person, put a date on a person, a session or a
-requirements document, number a defect, count a document's pages, cite notes
-kept outside this repository, or use a phrase or name a repository whose
-digest is listed below.
+requirements document, number a defect, count a document's pages, carry a
+tracking id or a planning label (sprint, phase, review round), or use a
+phrase or name a repository whose digest is listed below. Those are the
+cases the rules check; other provenance, such as a pointer to notes kept
+outside this repository, is not checked.
 
-Only comments (tokenize) and docstrings (ast) are scanned. Code, string data
-and identifiers are out of scope, so test data never trips the rule. Each
-docstring and each block of consecutive comment lines meets two kinds of check:
+Only comments (tokenize) and docstrings (ast: module, class and def
+docstrings, and the attribute docstring after an assignment) are scanned.
+Code, string data and identifiers are out of scope, so test data never trips
+the rule. Each docstring and each block of consecutive comment lines meets
+two kinds of check:
 
-- ``_PATTERNS``: regular expressions, matched case-insensitively. Their only
-  quantifiers sit on single tokens or on one bounded group, so matching stays
-  linear in the size of a file, and words are joined by ``\\s+`` or
-  ``[\\s-]+``, so a phrase that wraps onto the next line still matches.
+- ``_PATTERNS``: regular expressions, matched case-insensitively except the
+  tracking-id and planning-label rules, which are case-sensitive so that a
+  lower-case hex digest or IPv6 group never matches. Their only quantifiers
+  sit on single tokens or on bounded groups, so matching stays linear in the
+  size of a file, and words are joined by ``\\s+`` or ``[\\s-]+``, so a
+  phrase that wraps onto the next line still matches.
 - ``_HASHED``: SHA-256 digests of lowercased terms, found with
   ``tests.hashed_terms`` after every apostrophe in the text has become a
   space, so a possessive ``x's`` is the two-word candidate ``x s``. Only the
@@ -43,6 +49,12 @@ _DECISION = (
     r"|call|review|reported|said)"
 )
 
+# The area codes of a tracking id, matched case-sensitively like the ids.
+_AREAS = (
+    "A11Y|ADMIN|BE|BUGS|CI|CNT|CONTENT|DASH|DB|DSN|FE|FEAT|HERO|INF|INFRA|L|M|OBS|OPS|PERF|SEC"
+    "|SEO|TEST|TESTS|UX"
+)
+
 _PATTERNS: dict[str, re.Pattern[str]] = {
     # The owner, then up to three words, then a decision word; or a decision
     # word, then "by (the) owner".
@@ -59,6 +71,20 @@ _PATTERNS: dict[str, re.Pattern[str]] = {
     ),
     "numbered defect": re.compile(r"\bdefect\s+#\d", re.IGNORECASE),
     "page count": re.compile(r"\b\d+-page\b", re.IGNORECASE),
+    # An area code, a hyphen and a number of up to three digits with an optional
+    # letter, behind an optional component prefix; or a round (a capital D and a
+    # digit), a hyphen and an area, an area and number, or a second round.
+    "tracking id": re.compile(
+        rf"\b(?:(?:BACKEND|FRONTEND|OSS)-)?(?:{_AREAS})-\d{{1,3}}[A-Z]?\b"
+        r"|\bD\d-[A-Z][A-Z0-9]*(?:-\d{1,3}[A-Z]?)?\b"
+    ),
+    # A sprint, a numbered phase, a lettered round, a short sprint number (an S
+    # and a digit, not the storage service) and a review cited by its date.
+    "planning label": re.compile(
+        r"\b[Ss]prints?\b|\bPhase\s+\d+\b|\b(?:campaign|round)\s+D\d\b"
+        r"|(?<!AWS\s)(?<!Amazon\s)\bS\d\b(?![\s-]+(?:buckets?|compatible|API|object|storage)\b)"
+        r"|\b\d{4}-\d{2}(?:-\d{2})?\s+(?:[\w-]+\s+)?[Rr]eview\b"
+    ),
 }
 
 # label -> digests of lowercased terms, matched against every docstring and
@@ -168,7 +194,7 @@ _HASHED_MIGRATION_DOCSTRING: dict[str, frozenset[str]] = {
 
 
 def _docstrings(tree: ast.Module) -> list[tuple[int, str]]:
-    """(first line, text) of the module docstring and every class/def docstring."""
+    """(first line, text) of each module, class, def and attribute docstring."""
     nodes: list[ast.AST] = [tree]
     nodes.extend(
         node
@@ -178,13 +204,16 @@ def _docstrings(tree: ast.Module) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     for node in nodes:
         body = getattr(node, "body", [])
-        first = body[0] if body else None
-        if (
-            isinstance(first, ast.Expr)
-            and isinstance(first.value, ast.Constant)
-            and isinstance(first.value.value, str)
-        ):
-            found.append((first.lineno, first.value.value))
+        for index, statement in enumerate(body):
+            # The first statement, or a string right after an assignment.
+            placed = index == 0 or isinstance(body[index - 1], (ast.Assign, ast.AnnAssign))
+            if (
+                placed
+                and isinstance(statement, ast.Expr)
+                and isinstance(statement.value, ast.Constant)
+                and isinstance(statement.value.value, str)
+            ):
+                found.append((statement.lineno, statement.value.value))
     return found
 
 
@@ -275,8 +304,9 @@ def test_docstrings_and_comments_describe_the_change(path: Path) -> None:
     hits = scan(path)
     assert not hits, (
         "A docstring or comment credits a change to a person, dates a person, a "
-        "session or a requirements document, numbers a defect, counts pages, or "
-        "carries a listed term. Describe the change and its guards instead:\n" + "\n".join(hits)
+        "session or a requirements document, numbers a defect, counts pages, cites "
+        "a tracking id or planning label, or carries a listed term. Describe the "
+        "change and its guards instead:\n" + "\n".join(hits)
     )
 
 
@@ -348,6 +378,93 @@ def test_an_apostrophe_becomes_a_space_before_the_digests_are_matched() -> None:
     assert _unit_hits("The examples note.", hashed) == []
 
 
+def _id(*parts: object) -> str:
+    """An example id joined from its parts, so this file spells none out."""
+    return "-".join(str(part) for part in parts)
+
+
+def _joined(*fragments: str) -> str:
+    """An example label joined from fragments, for the same reason."""
+    return "".join(fragments)
+
+
+# One example of each tracking-id family: a round, an area and a number; an area
+# with a digit in it; a round and an area; a range of rounds; bare areas, one
+# with three digits and one with a letter after them; the component prefixes.
+_TRACKING_IDS = (
+    _id("D9", "BE", 41),
+    _id("D9", "A11Y", 42),
+    _id("D9", "PERF"),
+    _id("D2", "D9"),
+    _id("PERF", 41),
+    _id("DB", 41),
+    _id("BUGS", 41),
+    _id("BE", "041"),
+    _id("SEC", "041B"),
+    _id("OBS", 41),
+    _id("ADMIN", 41),
+    _id("INFRA", "041"),
+    _id("HERO", 41),
+    _id("CONTENT", "041"),
+    _id("A11Y", 41),
+    _id("UX", 41),
+    _id("BACKEND", "ADMIN", 41),
+    _id("BACKEND", "TESTS", 41),
+    _id("FRONTEND", "TESTS", 41),
+    _id("FRONTEND", "PERF", 41),
+    _id("OSS", "DASH", 41),
+)
+
+
+@pytest.mark.parametrize("tag", _TRACKING_IDS)
+def test_a_tracking_id_is_flagged_whole(tag: str) -> None:
+    assert _unit_hits(f"Pages the list ({tag}).", {}) == [("tracking id", 16, tag)]
+
+
+# A sprint with and without a number, a phase, a short sprint number in two
+# spellings, a lettered round and a review cited by its month.
+_PLANNING_LABELS = (
+    _joined("Spr", "int 9"),
+    _joined("Spr", "int-9"),
+    _joined("the next spr", "int"),
+    _joined("Pha", "se 9"),
+    _joined("the S", "9 lesson"),
+    _joined("pre-S", "9"),
+    _joined("design campaign D", "9"),
+    f"the {date(2000, 1, 1).isoformat()[:7]} review",
+    f"the {date(2000, 1, 1).isoformat()[:7]} full-stack review",
+)
+
+
+@pytest.mark.parametrize("label", _PLANNING_LABELS)
+def test_a_planning_label_is_flagged(label: str) -> None:
+    assert [hit[0] for hit in _unit_hits(f"Added in {label}.", {})] == ["planning label"]
+
+
+# Standards, algorithms, encodings, CVE, advisory and revision ids, header names,
+# the storage service, an exam code, IPv6 prefixes and a date with no review.
+_LOOK_ALIKES = (
+    "RFC 9116 section 2.5.2 allows the redirect.",
+    "Digests are SHA-256 and HMAC-SHA256; the body is UTF-8.",
+    "ISO 13485 and IEC 81001-5-1 are standards; the alpha-2 code is ISO-3166.",
+    "Pinned past CVE-2021-44228 and GHSA-jfh8-c2jp-5v3q.",
+    "Upstream X-Request-ID is honoured; X-XSS-Protection is 0.",
+    "Rewritten by revision f3d8b17c6e42.",
+    "Backups go to an S3 bucket, S3 storage, an S3 object, AWS S3 or any S3-compatible store.",
+    "The release-phase migration runs before the review-requested state.",
+    "Uses sprintf-style formatting.",
+    "The exam code is SY0-701.",
+    "IPv6 documentation prefixes 2001:db8::/32 and fe80::/10.",
+    f"Measured on {date(2000, 1, 1).isoformat()} after a deploy.",
+    "The WHERE-then-GROUP-BY pattern; ADMIN-ONLY fields.",
+)
+
+
+@pytest.mark.parametrize("text", _LOOK_ALIKES)
+def test_look_alikes_of_an_id_or_a_label_are_left_alone(text: str) -> None:
+    assert not _unit_hits(text, {**_HASHED, **_HASHED_MIGRATION_DOCSTRING})
+
+
 # Engineering notes the rules must leave alone, including the operational kind
 # of owner mention this repository keeps.
 _ALLOWED = (
@@ -407,3 +524,22 @@ def test_a_listed_field_name_is_flagged_only_in_migration_docstrings(tmp_path: P
         "alembic/versions/x_example.py:1: docstring: listed field name: 'example_field'",
     ]
     assert scan(module, base=tmp_path, migration_hashed=field) == []
+
+
+def test_scan_flags_a_tracking_id_and_a_planning_label(tmp_path: Path) -> None:
+    tag, label = _id("PERF", 41), _joined("Pha", "se 9")
+    path = _module(
+        tmp_path,
+        "app/example.py",
+        f'"""Pages the list ({tag})."""\n\n# Added in {label}.\nVALUE = 1\n',
+    )
+    assert scan(path, base=tmp_path) == [
+        f"app/example.py:1: docstring: tracking id: {tag!r}",
+        f"app/example.py:3: comment: planning label: {label!r}",
+    ]
+
+
+def test_scan_reads_the_attribute_docstring_after_an_assignment(tmp_path: Path) -> None:
+    tag = _id("DB", 41)
+    path = _module(tmp_path, "app/example.py", f'LIMIT = 5\n"""Bounded ({tag})."""\n')
+    assert scan(path, base=tmp_path) == [f"app/example.py:2: docstring: tracking id: {tag!r}"]
