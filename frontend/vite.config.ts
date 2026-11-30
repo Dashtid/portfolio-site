@@ -17,6 +17,11 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 // filesToDeleteAfterUpload.
 const SENTRY_UPLOAD_ENABLED = Boolean(process.env.SENTRY_AUTH_TOKEN)
 
+// Token builds upload through the `sentry` CLI SDK, and that SDK reports its
+// own errors and timings to Sentry by default. `telemetry: false` below
+// reaches only the plugin; SENTRY_CLI_NO_TELEMETRY=1 turns the SDK's off.
+if (SENTRY_UPLOAD_ENABLED) process.env.SENTRY_CLI_NO_TELEMETRY ??= '1'
+
 // Footer build stamp: which commit is deployed and when the bundle was
 // baked. VITE_APP_VERSION is the GITHUB_SHA the deploy job forwards into
 // Vercel's build env; GITHUB_SHA covers Actions-built dists
