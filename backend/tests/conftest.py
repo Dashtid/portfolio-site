@@ -4,6 +4,7 @@ Test configuration and fixtures for pytest
 
 import asyncio
 import logging
+import os
 from collections.abc import Generator
 from typing import Any
 from unittest.mock import patch
@@ -11,9 +12,10 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 from app.config import settings
 from app.core.security import create_access_token
@@ -34,29 +36,67 @@ from app.models.refresh_token import RefreshToken  # noqa: F401
 from app.models.skill import Skill  # noqa: F401
 from app.models.user import User  # noqa: F401
 
-# Test database URL - use file-based SQLite for test isolation
-TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
+
+def _test_database_url(raw: str | None) -> URL:
+    """TEST_DATABASE_URL as a URL; unset or empty, the SQLite file ./test.db.
+
+    postgres:// and postgresql:// get the asyncpg driver, as DATABASE_URL does
+    in app.config. Every client test drops all tables at teardown, so a server
+    URL must name a database whose name starts or ends with "test".
+    """
+    url = make_url(raw or "sqlite+aiosqlite:///./test.db")
+    if url.get_backend_name() == "sqlite":
+        return url
+    if url.drivername in ("postgres", "postgresql"):
+        url = url.set(drivername="postgresql+asyncpg")
+    name = url.database or ""
+    if not (name.startswith("test") or name.endswith("test")):
+        raise ValueError(
+            f"TEST_DATABASE_URL names the database {name!r}: the suite drops all "
+            "tables there, so its name must start or end with 'test'"
+        )
+    return url
+
+
+# The database the fixtures use: a SQLite file in the working directory
+# unless TEST_DATABASE_URL names another one.
+TEST_DATABASE_URL = _test_database_url(os.environ.get("TEST_DATABASE_URL"))
 
 # The GitHub id of admin_user_in_db, configured as ADMIN_GITHUB_ID for every test.
 ADMIN_GITHUB_ID = "67890"
 
-# Create test engine with StaticPool to share connection across async operations
-test_engine = create_async_engine(
-    TEST_DATABASE_URL,
-    poolclass=StaticPool,
-    connect_args={"check_same_thread": False},
-)
+if TEST_DATABASE_URL.get_backend_name() == "sqlite":
+    # One connection, shared across async operations (StaticPool).
+    test_engine = create_async_engine(
+        TEST_DATABASE_URL,
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+else:
+    # A new connection for each checkout (NullPool). An asyncpg connection
+    # works only in the event loop that opened it, and the fixtures run in
+    # several: asyncio.run, pytest-asyncio's loop per test and TestClient's.
+    # The lock timeout makes a session left holding a lock fail the next
+    # DDL instead of hanging the run.
+    test_engine = create_async_engine(
+        TEST_DATABASE_URL,
+        poolclass=NullPool,
+        connect_args={"server_settings": {"lock_timeout": "20s"}},
+    )
 
 
 # SQLite ignores ondelete="CASCADE" unless `PRAGMA foreign_keys = ON` is set
 # per connection. Production runs Postgres which enforces FKs by default; we
 # enable the pragma in tests so cascade-delete behaviour stays in test/prod
 # parity and so an orphaned-row insert fails loudly instead of silently.
-@event.listens_for(test_engine.sync_engine, "connect")
 def _enable_sqlite_fk(dbapi_connection, _connection_record):
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys = ON")
     cursor.close()
+
+
+if test_engine.dialect.name == "sqlite":
+    event.listen(test_engine.sync_engine, "connect", _enable_sqlite_fk)
 
 
 # Create test session factory
