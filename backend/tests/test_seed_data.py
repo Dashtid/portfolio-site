@@ -348,12 +348,15 @@ class TestSeedDataIntegration:
         assert len(companies) == 8
 
 
+@pytest.mark.usefixtures("db_session")
 class TestSeedDataMain:
     """Tests for the ``main()`` orchestrator in seed_data.
 
     Covers the previously-uncovered lines 466-491 (the CLI entry point).
     The function does its own engine + session bootstrap, so we patch the
     module-level ``engine`` to point at the test engine before invoking it.
+    db_session creates the tables before each test and drops them after it,
+    so the rows main() commits do not reach the tests that run next.
     """
 
     @pytest.mark.asyncio
@@ -368,12 +371,10 @@ class TestSeedDataMain:
         monkeypatch.setattr(seed_data, "engine", test_engine)
 
         # Run the orchestrator. It is expected to:
-        #   - call Base.metadata.create_all (no-op since conftest already did)
+        #   - call Base.metadata.create_all (a no-op: db_session made the tables)
         #   - seed companies/projects/skills/education
-        #   - call engine.dispose()
-        # We must call it WITHOUT awaiting dispose actually closing our test
-        # engine pool — but since StaticPool's dispose is a no-op on the
-        # shared connection, this is safe.
+        #   - call engine.dispose(), which closes the test engine's connections;
+        #     the session below checks out a new one.
         await seed_data.main()
 
         from tests.conftest import TestSessionLocal  # noqa: PLC0415
