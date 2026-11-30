@@ -9,7 +9,7 @@ from app.database import Base
 class Education(Base):
     __tablename__ = "education"
 
-    # DB-09: PRIMARY KEY already implies an index; the explicit index=True
+    # PRIMARY KEY already implies an index; the explicit index=True
     # was a duplicate. Dropped.
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     institution: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -20,7 +20,7 @@ class Education(Base):
     location: Mapped[str | None] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     logo_url: Mapped[str | None] = mapped_column(String(500))  # Institution logo
-    # DB-02: indexed because the public listing and detail pages split on
+    # Indexed because the public listing and detail pages split on
     # is_certification (degrees vs. certifications); a small index pays off
     # even at low cardinality given how often this column is filtered on.
     is_certification: Mapped[bool | None] = mapped_column(Boolean, default=False, index=True)

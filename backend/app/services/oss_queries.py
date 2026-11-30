@@ -14,7 +14,7 @@ Wire up:
 - ``build_dashboard_variables`` returns the 6 search-query strings + paging
   limits; accept an explicit ``as_of`` for deterministic tests.
 - ``TRACKED_REPOS`` is the source-of-truth list; bump in code when adding
-  a new upstream target (v1.3 auto-discovery is roadmap).
+  a new upstream target (nothing discovers targets automatically).
 - ``COMMENT_BOT_ALLOWLIST`` is used by the bucket classifier to discount
   drive-by bot noise when deciding if a thread belongs in WATCHING.
 
@@ -51,7 +51,7 @@ TRACKED_REPOS: tuple[str, ...] = (
     "flameshot-org/flameshot",
     "bridgecrewio/checkov",
 )
-"""The 13 upstream repos covered by the dashboard. v1.3 will auto-discover.
+"""The 13 upstream repos covered by the dashboard.
 
 INVARIANT: every entry MUST be a public repository accessible to a PAT
 scoped only to ``public_repo``. Private / archived / renamed repos
@@ -62,7 +62,7 @@ requires updating the test in the same change so a private entry
 can't slip in.
 
 This list is also a SECURITY CONTROL, not just scope: it is what keeps
-private / IP-tainted repos out of the searches whose results feed a
+private or excluded repositories out of the searches whose results feed a
 public surface. Never replace it with a bare ``author:`` search.
 
 Since 2026-08-29 the list is sharded (``shard_tracked_repos``) and the
@@ -89,9 +89,8 @@ to file/upstream but hasn't yet. Each entry is a small dict with
 ``title`` and optional ``description`` / ``url`` fields; the endpoint
 merges them into the LATER bucket in the GET response.
 
-Empty for v1; add entries inline when there's queued work worth
-surfacing on the dashboard (or move them to a ``queued/`` folder in the
-separate tracker repository if the list grows past ~5).
+Empty; add entries inline when there's queued work worth surfacing on
+the dashboard.
 """
 
 DONE_WINDOW_DAYS: int = 30

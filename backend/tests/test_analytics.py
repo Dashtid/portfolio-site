@@ -402,7 +402,7 @@ class TestAnalyticsSummaryEndpoint:
     def test_summary_excludes_event_rows_and_aggregates_outbound(
         self, client: TestClient, admin_user_in_db: dict[str, Any]
     ):
-        """D3-M-01: synthetic /event/ rows stay OUT of page metrics and are
+        """Synthetic /event/ rows stay OUT of page metrics and are
         surfaced separately as aggregated outbound_clicks."""
         for path in ["/", "/experience/hermes"]:
             client.post("/api/v1/analytics/track/pageview", json={"page_path": path})

@@ -44,7 +44,7 @@ class Project(Base):
     map_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     responsibilities: Mapped[Any | None] = mapped_column(JSON, nullable=True)
 
-    # Timestamps — DB-01: server_default on updated_at so INSERTs populate
+    # Timestamps — server_default on updated_at so INSERTs populate
     # the column instead of leaving it NULL until first UPDATE.
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

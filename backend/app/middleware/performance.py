@@ -37,7 +37,7 @@ def _percentile(sorted_values: list[float], pct: float) -> float:
 class PerformanceMetrics:
     """In-memory storage for performance metrics with bounded memory.
 
-    PERF-06: dropped the `threading.Lock` from this class. Every caller
+    Dropped the `threading.Lock` from this class. Every caller
     is in the FastAPI async event loop — there is no true concurrency
     inside a single worker process. `dict.__setitem__`, `defaultdict[k]`
     and `deque.append` are individual-op atomic under CPython's GIL, and
@@ -65,7 +65,7 @@ class PerformanceMetrics:
         )
         self.status_codes: dict[int, int] = defaultdict(int)
         self.errors: dict[str, int] = defaultdict(int)
-        # OBS-06 business counters: named integer tallies for events that
+        # Business counters: named integer tallies for events that
         # don't fit the per-endpoint shape (rate-limit hits, OAuth login
         # successes/failures, geo-ip cache hits/misses, etc.). Call
         # `metrics.incr("counter.name")` from wherever needs it.
@@ -85,7 +85,7 @@ class PerformanceMetrics:
             self.errors[endpoint] += 1
 
     def incr(self, name: str, value: int = 1) -> None:
-        """Bump a named business counter (OBS-06)."""
+        """Bump a named business counter."""
         self.counters[name] += value
 
     def get_stats(self) -> dict:
@@ -108,7 +108,7 @@ class PerformanceMetrics:
                 "avg_response_time_ms": round(sum(sorted_times) / len(sorted_times), 2),
                 "min_response_time_ms": round(sorted_times[0], 2),
                 "max_response_time_ms": round(sorted_times[-1], 2),
-                # OBS-06: percentiles. Computed on-demand from the bounded
+                # Percentiles, computed on-demand from the bounded
                 # deque (max 1000 entries → sort is microseconds).
                 "p50_response_time_ms": round(_percentile(sorted_times, 50), 2),
                 "p95_response_time_ms": round(_percentile(sorted_times, 95), 2),
@@ -147,7 +147,7 @@ _PAGE_VIEW_BEACON = "/api/v1/analytics/track/pageview"
 def _resolve_route_template(request: Request) -> str:
     """Return the route template that matched, e.g. /companies/{company_id}.
 
-    PERF-05: without this, every unique URL path is its own metric key —
+    Without this, every unique URL path is its own metric key —
     100 GETs against /companies/{id} produce 100 separate stats entries
     and we lose the aggregate. The template gives us one stable key per
     handler.
@@ -193,7 +193,7 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
             # Calculate duration
             duration_ms = (time.time() - start_time) * 1000
 
-            # Record metrics (templated route key per PERF-05)
+            # Record metrics (templated route key, see _resolve_route_template)
             metrics.record_request(
                 method=request.method,
                 path=route_key,

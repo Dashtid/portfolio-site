@@ -32,7 +32,7 @@ async def get_companies(
     db: DbSession,
     pagination: PaginationDep,
 ):
-    """Get all companies (PERF-08: paginated via optional limit/offset)."""
+    """Get all companies (paginated via optional limit/offset)."""
     _ = request  # Required for rate limiting
     result = await db.execute(
         select(Company)

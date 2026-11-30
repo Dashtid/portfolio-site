@@ -32,7 +32,7 @@ async def get_projects(
     db: DbSession,
     pagination: PaginationDep,
 ):
-    """Get all projects (PERF-08: paginated via optional limit/offset)."""
+    """Get all projects (paginated via optional limit/offset)."""
     _ = request  # Required for rate limiting
     result = await db.execute(
         select(Project)

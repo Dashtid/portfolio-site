@@ -15,13 +15,12 @@ gone within five minutes of midnight UTC even when no lookup arrives. An
 answer that arrives on a later UTC date than its lookup began on is returned
 but not cached. A restart empties the cache too.
 
-Privacy (D3-BE-03 / SEC-005B): the visitor IP is truncated BEFORE it goes
-upstream — IPv4 keeps the /24, IPv6 the /48 — so ipapi.co never sees a
-full address it could correlate. Country resolution is unaffected: geo
-databases assign country at coarser granularity than these prefixes. The
-stored PageView row holds no address and no digest of one, only the daily
-visitor key of app/utils/visitor_key.py. Only the ISO-3166 alpha-2 country
-code comes back.
+Privacy: the visitor IP is truncated BEFORE it goes upstream — IPv4 keeps
+the /24, IPv6 the /48 — so ipapi.co never sees a full address it could
+correlate. Country resolution is unaffected: geo databases assign country
+at coarser granularity than these prefixes. The stored PageView row holds
+no address and no digest of one, only the daily visitor key of
+app/utils/visitor_key.py. Only the ISO-3166 alpha-2 country code comes back.
 """
 
 import ipaddress

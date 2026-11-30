@@ -157,23 +157,23 @@ class TestDocumentsEdgeCases:
         assert "application/json" in response.headers.get("content-type", "")
 
     def test_documents_post_without_auth_rejected(self, client: TestClient):
-        """ADMIN-04: POST is admin-only; anonymous -> 401/403, not 405."""
+        """POST is admin-only; anonymous -> 401/403, not 405."""
         response = client.post("/api/v1/documents/", json={"title": "Test"})
         assert response.status_code in (401, 403)
 
     def test_documents_delete_without_auth_rejected(self, client: TestClient):
-        """ADMIN-04: DELETE is admin-only; anonymous -> 401/403, not 405."""
+        """DELETE is admin-only; anonymous -> 401/403, not 405."""
         response = client.delete("/api/v1/documents/some-id")
         assert response.status_code in (401, 403)
 
     def test_documents_put_without_auth_rejected(self, client: TestClient):
-        """ADMIN-04: PUT is admin-only; anonymous -> 401/403, not 405."""
+        """PUT is admin-only; anonymous -> 401/403, not 405."""
         response = client.put("/api/v1/documents/some-id", json={"title": "Test"})
         assert response.status_code in (401, 403)
 
 
 class TestDocumentsAdminCrud:
-    """ADMIN-04: end-to-end CRUD round-trips for the admin document API."""
+    """End-to-end CRUD round-trips for the admin document API."""
 
     _CREATE_PAYLOAD = {
         "id": "test-doc-1",
@@ -258,7 +258,7 @@ class TestDocumentsAdminCrud:
 
 
 class TestDocumentsAdminUpload:
-    """ADMIN-04: PDF upload endpoint round-trip + rejection cases."""
+    """PDF upload endpoint round-trip + rejection cases."""
 
     def _make_pdf_bytes(self, size: int = 64) -> bytes:
         # Minimal PDF magic + filler. The endpoint sniffs the %PDF- header

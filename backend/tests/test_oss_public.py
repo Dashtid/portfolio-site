@@ -1,4 +1,4 @@
-"""Tests for the public OSS contributions endpoint (D3-FEAT-01).
+"""Tests for the public OSS contributions endpoint.
 
 The public surface must expose ONLY merged, non-draft PRs and only the
 fields already visible on the upstream PR page — no auth, no author

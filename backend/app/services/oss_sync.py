@@ -81,7 +81,7 @@ def _sanitize_pat(text: str) -> str:
     """Redact the configured PAT (if any) from a string.
 
     githubkit / httpx exceptions can include header dumps that contain
-    ``Authorization: Bearer <token>`` — if we don't scrub the text
+    ``Authorization: token <PAT>`` — if we don't scrub the text
     before logging it, the PAT lands in stdout and Sentry. Returning
     the same string when no PAT is configured keeps the helper safe in
     tests where ``settings.GITHUB_OSS_DASHBOARD_PAT`` is None.
@@ -192,7 +192,7 @@ class OssSyncService:
                     seen_node_ids.add(row.github_node_id)
                     rows.append(row)
 
-            # Replace-with-history transaction (D3-FEAT-01): the operational
+            # Replace-with-history transaction: the operational
             # buckets are replaced wholesale, but merged self-authored PRs
             # are PERMANENT public evidence — the homepage Open Source strip
             # reads them via /api/v1/oss/contributions. authoredMerged

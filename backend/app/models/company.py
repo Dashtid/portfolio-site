@@ -44,7 +44,7 @@ class Company(Base):
     # List of responsibilities
     responsibilities: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     technologies: Mapped[Any | None] = mapped_column(JSON, nullable=True)  # Technologies used
-    # List of quantified outcome bullets (D3-UX-03)
+    # List of quantified outcome bullets
     outcomes: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     # Curated CV bullets — 1-3 per role, deliberately SEPARATE from the two
     # lists above. Those describe the role for the public detail page, where
@@ -54,7 +54,7 @@ class Company(Base):
     # export in api/v1/cv.py), so a new role still exports something sane.
     cv_highlights: Mapped[Any | None] = mapped_column(JSON, nullable=True)
 
-    # Timestamps — DB-01: server_default on updated_at so INSERTs populate
+    # Timestamps — server_default on updated_at so INSERTs populate
     # the column instead of leaving it NULL until first UPDATE.
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -339,10 +339,10 @@ async def seed_skills(session: AsyncSession):
             "years_of_experience": 3,
             "order_index": 12,
         },
-        # Added 2026-09-06; b41f7ac2e905 inserts the same three rows into
-        # existing databases. The CV export reads THIS table - resume.json is a
-        # reference copy and does not reach the generated document. Their
-        # order_index (14-16) places them above GAMP 5 and NIS 2.
+        # b41f7ac2e905 inserts the same three rows into existing databases.
+        # The CV export reads THIS table - resume.json is a reference copy and
+        # does not reach the generated document. Their order_index (14-16)
+        # places them above GAMP 5 and NIS 2.
         {
             "name": "MDR",
             "category": "Regulatory & Standards Compliance",
@@ -407,7 +407,7 @@ async def seed_education(session: AsyncSession):
         return
 
     education_items = [
-        # Reconciled with the live DB (/api/v1/education/, 2026-08-05): these
+        # Reconciled with the live DB (/api/v1/education/): these
         # rows had drifted from production. HomeView's static education
         # fallback carried the same wrong values; both now match.
         {
@@ -455,9 +455,6 @@ async def seed_education(session: AsyncSession):
             # Verified against the issuer's own Open Badges assertion at
             # credly.com/api/v1/obi/v2/badge_assertions/450d4dcd-...:
             # issuedOn 2026-01-04, expires 2029-01-04 (exam SY0-701).
-            # These were 2024-01-01 -> 2026-01-31, which was wrong in BOTH
-            # directions and made the certification look EXPIRED as of
-            # 2026-01-31. It is valid for another three years.
             "start_date": datetime(2026, 1, 4),
             "end_date": datetime(2029, 1, 4),
             "location": "Online",

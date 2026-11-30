@@ -260,7 +260,7 @@ async def test_a_failed_lookup_logs_no_network(
         assert "8.8.8" not in repr(record.args)
 
 
-# ---- D3-BE-03: IP truncation before the third-party lookup -----------------
+# ---- IP truncation before the third-party lookup ---------------------------
 
 
 def test_truncate_ipv4_zeroes_last_octet():

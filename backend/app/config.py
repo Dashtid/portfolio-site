@@ -40,7 +40,7 @@ class Settings(BaseSettings):
         exposure, SECRET_KEY strength) keys on ENVIRONMENT == "production".
         A typo like "prod" or "Production" would silently disable all of
         it — validate against the closed set so misconfiguration is a boot
-        failure, not a quiet downgrade (D3-BE-05).
+        failure, not a quiet downgrade.
         """
         allowed = {"development", "testing", "production"}
         if v not in allowed:
@@ -72,8 +72,8 @@ class Settings(BaseSettings):
         The DATABASE_URL secret is what points production at Postgres. If
         it ever goes missing, the app would otherwise boot against an
         empty SQLite file and quietly serve a blank site — a failure mode
-        that has actually happened (INFRA-002) and that the 2026-07 review
-        flagged again via the dead fly.toml [env] pin.
+        that has actually happened, and that the SQLite pin fly.toml once
+        carried (see its DATABASE_URL note) could have caused again.
         """
         environment = info.data.get("ENVIRONMENT", "development")
         if environment == "production" and (v is None or v.startswith("sqlite")):
@@ -319,9 +319,9 @@ class Settings(BaseSettings):
         would boot the app in "development" — dev CSP, no HSTS, docs
         exposed, weak-key tolerance — while looking perfectly healthy.
         FLY_APP_NAME is injected by the Fly runtime on every machine, so
-        its presence is the reliable "we are in production infra" signal
-        (D3-BE-05). Override hatch: FLY_ALLOW_NONPROD=1 for a deliberate
-        staging app on Fly, so the guard can't be mistaken for a bug.
+        its presence is the reliable "we are in production infra" signal.
+        Override hatch: FLY_ALLOW_NONPROD=1 for a deliberate staging app on
+        Fly, so the guard can't be mistaken for a bug.
         """
         if (
             os.getenv("FLY_APP_NAME")
@@ -368,8 +368,7 @@ class Settings(BaseSettings):
     SENTRY_DSN: str | None = None  # Sentry DSN for error tracking
     SENTRY_TRACES_SAMPLE_RATE: float = 0.1  # 10% of transactions for performance monitoring
     SENTRY_PROFILES_SAMPLE_RATE: float = 0.1  # 10% of sampled transactions for profiling
-    # Deep-link target for the admin dashboard's Sentry panel
-    # (BACKEND-ADMIN-10). e.g.
+    # Deep-link target for the admin dashboard's Sentry panel, e.g.
     # "https://my-org.sentry.io/issues/?project=12345&statsPeriod=24h".
     # Optional — when unset the admin dashboard hides the panel rather
     # than rendering a broken link.

@@ -6,8 +6,10 @@ seed_data.py keyword changes to such a database; it reaches prod through the
 same release_command path as every schema change.
 
 Deliberately narrow so it can never trample admin-curated content (the
-migrate_data.py lesson): it only touches the rows named below, only when the
-table is already populated, and every operation is guarded:
+deleted scripts/migrate_data.py twice overwrote curated rows from a stale
+hardcoded map; see the note on data migrations in app/main.py): it only
+touches the rows named below, only when the table is already populated, and
+every operation is guarded:
 
 - EMPTY table -> no-op (fresh DBs are seed_skills() territory; inserting
   here would trip _already_seeded and suppress the rest of the seed).

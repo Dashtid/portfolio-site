@@ -1,11 +1,11 @@
 """sync schema with current models
 
 Applies cumulative schema changes made through models without Alembic:
-- BE-013: drop unused `contacts` table
-- BE-019: NOT NULL on page_views.page_path and session_id
-- BE-010: add indexes on page_views.created_at and session_id
-- BE-007: widen page_views.ip_address to 64 chars (hashed IPs)
-- BE-001: NOT NULL on projects.technologies
+- drop unused `contacts` table
+- NOT NULL on page_views.page_path and session_id
+- add indexes on page_views.created_at and session_id
+- widen page_views.ip_address to 64 chars (hashed IPs)
+- NOT NULL on projects.technologies
 
 For existing production databases, run: alembic upgrade head
 For fresh databases, Base.metadata.create_all() creates tables at current

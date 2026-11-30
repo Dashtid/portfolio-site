@@ -28,7 +28,7 @@ current spec, so you should stamp the DB as already-migrated:
 
     python -m alembic stamp head
 
-For an existing production database whose schema predates BE-007/010/013/019,
+For an existing production database whose schema predates `19fd54de976f`,
 run the migration to bring it current:
 
     python -m alembic upgrade head

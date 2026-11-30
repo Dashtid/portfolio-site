@@ -9,7 +9,7 @@ written for the public detail page. A NULL value makes the export fall back
 to `outcomes`, then `responsibilities`, then the company description.
 
 The backfill writes the lists in _CURATED, taken from `cv/resume.json` (the
-"2024-05" list was replaced on 2026-09-06; see the comment there), and only
+"2024-05" list was replaced later; see the comment there), and only
 into rows whose `cv_highlights` is NULL:
 a re-run, or a row edited in /admin/cv since, is left alone. Rows with no
 start_date, or with a start month not in _CURATED, stay NULL. When no row
@@ -45,7 +45,7 @@ depends_on: str | Sequence[str] | None = None
 
 # start month (YYYY-MM) -> curated CV bullets, verbatim from cv/resume.json.
 _CURATED: dict[str, list[str]] = {
-    # Edited 2026-09-06, after this revision had been applied. Editing an applied
+    # Edited after this revision had been applied. Editing an applied
     # migration changes only the tracked text: deployed rows are rewritten by the
     # later forward migration b41f7ac2e905.
     "2024-05": [

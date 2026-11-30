@@ -1,13 +1,12 @@
 """
 Tests for ``validate_safe_url`` across every Pydantic schema that uses it.
 
-Covers BACKEND-TESTS-04. The shared validator lives in
-``app.schemas._validators`` and is wired onto every URL-bearing field across
-the company / project / education / document schemas. The risk if it
-regresses: an attacker who can write to one of those fields (admin-only,
-but an account compromise or a future public form) could store a
-``javascript:`` URL that later renders as an ``href``, executing in the
-victim's browser when clicked.
+The shared validator lives in ``app.schemas._validators`` and is wired
+onto every URL-bearing field across the company / project / education /
+document schemas. The risk if it regresses: an attacker who can write to
+one of those fields (admin-only, but an account compromise or a future
+public form) could store a ``javascript:`` URL that later renders as an
+``href``, executing in the victim's browser when clicked.
 
 We test:
   * Every dangerous URL scheme is rejected (javascript, data, vbscript,

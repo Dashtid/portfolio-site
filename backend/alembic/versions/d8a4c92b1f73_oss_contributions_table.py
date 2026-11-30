@@ -1,4 +1,4 @@
-"""oss_contributions table for admin OSS dashboard (OSS-DASH-01)
+"""oss_contributions table for admin OSS dashboard
 
 Persistence for the admin /oss endpoint: one row per tracked PR or Issue
 across the 8 upstream repos in TRACKED_REPOS, replaced wholesale on each

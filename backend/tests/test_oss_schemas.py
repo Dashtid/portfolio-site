@@ -273,7 +273,7 @@ class TestConstants:
     def test_tracked_repos_immutable_and_complete(self):
         assert isinstance(TRACKED_REPOS, tuple)
         assert len(TRACKED_REPOS) == 13
-        # Sanity-check a couple of well-known entries from NOTES.md.
+        # Sanity-check a couple of well-known entries.
         assert "anchore/syft" in TRACKED_REPOS
         # A renamed repo returns empty search results (the TRACKED_REPOS
         # invariant), so presidio is tracked under its current name only.

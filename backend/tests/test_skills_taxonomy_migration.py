@@ -1,6 +1,6 @@
 """Tests for the e7c9d24a5b13 cv-skills-taxonomy migration.
 
-Converges an already-populated prod ``skills`` table onto the 2026-08-22
+Converges an already-populated prod ``skills`` table onto the migration's
 regrouping (Frameworks merged into Programming, "Security" -> "Security
 Engineering" minus NIS 2, "Medical" split into "Regulatory & Standards Compliance" and
 "Healthcare IT"). Runs the real upgrade() against sync in-memory SQLite.

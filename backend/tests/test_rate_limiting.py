@@ -1,5 +1,5 @@
 """
-D3-BE-01: rate limiting must actually produce 429s.
+Rate limiting must actually produce 429s.
 
 The pre-existing 60+ "rate limit" tests asserted decorator objects exist
 and settings parse — none ever drove a request into a real 429. These

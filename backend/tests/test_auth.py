@@ -1438,8 +1438,8 @@ class TestGitHubCallbackFullFlow:
         """Callback refuses to issue tokens when ADMIN_GITHUB_ID is not set.
 
         Prior behavior was fail-open (anyone became admin if the env var was
-        missing); BUGS-01 reverses this to fail-closed (503) so a
-        misconfigured deploy can't silently promote arbitrary users.
+        missing); it now fails closed (503) so a misconfigured deploy can't
+        silently promote arbitrary users.
         """
         state = self._get_valid_state(client)
 

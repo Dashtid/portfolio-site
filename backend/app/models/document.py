@@ -31,7 +31,7 @@ class Document(Base):
 
     __tablename__ = "documents"
 
-    # DB-09: PRIMARY KEY already implies an index; index=True dropped.
+    # PRIMARY KEY already implies an index; index=True dropped.
     id: Mapped[str] = mapped_column(String, primary_key=True)
     title: Mapped[str] = mapped_column(String, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

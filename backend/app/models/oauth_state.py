@@ -21,14 +21,14 @@ class OAuthState(Base):
 
     # PRIMARY KEY already implies an index; the previous explicit index=True
     # was a no-op duplicate that some DBs (Postgres) materialise as a second
-    # btree on the same column. Removed per DB-09.
+    # btree on the same column. Removed.
     state: Mapped[str] = mapped_column(String(64), primary_key=True)
-    # Indexed per PERF-02: cleanup_oauth_states_periodically() filters by
+    # Indexed: cleanup_oauth_states_periodically() filters by
     # `expires_at < now` every 5 minutes; without an index that's a full scan.
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
-    # server_default per DB-06: a row inserted out-of-band (seed scripts,
+    # server_default: a row inserted out-of-band (seed scripts,
     # raw SQL) still gets a created_at without relying on the Python-side
     # default firing.
     created_at: Mapped[datetime] = mapped_column(

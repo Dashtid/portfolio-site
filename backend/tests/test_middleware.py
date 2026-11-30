@@ -689,7 +689,7 @@ class TestRateLimitMiddleware:
 
 
 class TestRequestIdPropagation:
-    """OBS-05: upstream X-Request-ID is honoured when well-formed; otherwise minted."""
+    """Upstream X-Request-ID is honoured when well-formed; otherwise minted."""
 
     def test_accepts_valid_upstream_request_id(self, client: TestClient):
         client_id = "abc-123_xyz"
@@ -1583,7 +1583,7 @@ class TestCacheControlAuthenticationBypass:
     The admin UI does mutate-then-refetch against the same collection
     URLs anonymous visitors read; a browser honouring public max-age=300
     would serve the pre-edit list after every save (RFC 9111 only
-    invalidates the mutated URL). Regression for the 2026-07 S2 review.
+    invalidates the mutated URL).
     """
 
     def test_anonymous_public_read_is_cacheable(self, client: TestClient):
@@ -1608,7 +1608,7 @@ class TestCacheControlAuthenticationBypass:
 
 
 class TestQueryParamRedaction:
-    """D3-BE-02: OAuth code/state must never reach the log stream.
+    """OAuth code/state must never reach the log stream.
 
     LoggingMiddleware logs query params for every request; the GitHub
     callback carries a live authorization code and the CSRF state token

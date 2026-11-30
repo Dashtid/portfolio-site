@@ -1,7 +1,7 @@
 """
 Admin-only panels exposed to the admin dashboard.
 
-BACKEND-ADMIN-10 surfaces the operator's Sentry issues URL so the admin
+GET /sentry-panel surfaces the operator's Sentry issues URL so the admin
 dashboard can deep-link from the metrics panel straight into Sentry. The
 DSN itself is never returned — the frontend just needs to know whether
 to render the deep-link panel and which URL to point at.

@@ -29,16 +29,16 @@ logger = get_logger(__name__)
 _UPSTREAM_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # Health-check paths get polled every few seconds by Fly's load balancer and
-# any uptime monitoring. Skipping request/response log lines for them is
-# PERF-07: it strips ~80% of the log volume on a quiet site, drops the
-# allocations for the start/end pairs, and stops the noise from drowning
-# out signal in Fly's tail. The page-view beacon, sent for every page a
-# visitor opens, is silent the same way. These paths still go through the
+# any uptime monitoring. Skipping request/response log lines for them
+# strips ~80% of the log volume on a quiet site, drops the allocations
+# for the start/end pairs, and stops the noise from drowning out signal
+# in Fly's tail. The page-view beacon, sent for every page a visitor
+# opens, is silent the same way. These paths still go through the
 # rest of the pipeline (CORS, security headers, performance metrics) — only
 # the log lines drop, and only while the response status is below 400.
 _SILENT_LOG_PREFIXES = ("/api/v1/health", "/api/health", "/api/v1/analytics/track/pageview")
 
-# D3-BE-02: query-param keys whose values are secrets. The GitHub OAuth
+# Query-param keys whose values are secrets. The GitHub OAuth
 # callback arrives as GET /api/v1/auth/github/callback?code=...&state=...,
 # so logging query params verbatim put a live authorization code and the
 # CSRF state token into Fly's log stream on every login. SensitiveDataFilter
@@ -107,7 +107,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         # site needing to pass `extra={"request_id": ...}` manually.
         token = request_id_var.set(request_id)
 
-        # PERF-07: opt out of request/response logging for high-frequency
+        # Opt out of request/response logging for high-frequency
         # health checks and the page-view beacon. We still set request_id
         # and propagate it back in the response header so on-call can
         # correlate if they need to.

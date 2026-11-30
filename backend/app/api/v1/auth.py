@@ -61,7 +61,7 @@ SESSIONS_REVOKED_DETAIL = "Refresh token reused; all sessions revoked"
 # (or a stolen one kept warm) renewed forever without a GitHub sign-in.
 SESSION_MAX_AGE = timedelta(days=30)
 
-# PERF-10: shared httpx.AsyncClient for the OAuth code-exchange + user-info
+# Shared httpx.AsyncClient for the OAuth code-exchange + user-info
 # round-trips to github.com. Each `async with httpx.AsyncClient()` in the
 # request path re-runs TCP + TLS handshakes (~150-250 ms total over the
 # transatlantic link). A single module-level client reuses the connection
@@ -100,11 +100,11 @@ async def close_oauth_client() -> None:
 def _auth_cookie_kwargs() -> dict:
     """Common attributes for the auth cookies.
 
-    Post-INFRA-003: frontend (dashti.se) and backend (api.dashti.se) share
-    eTLD+1, so SameSite=Lax is sufficient — the browser treats fetches
-    between the two as same-site and sends the cookies. Secure stays
-    env-conditional because dev/test runs over plain HTTP, where Secure=True
-    would cause the browser to drop the cookie outright.
+    Frontend (dashti.se) and backend (api.dashti.se) share eTLD+1, so
+    SameSite=Lax is sufficient — the browser treats fetches between the
+    two as same-site and sends the cookies. Secure stays env-conditional
+    because dev/test runs over plain HTTP, where Secure=True would cause
+    the browser to drop the cookie outright.
 
     Note: cookies created with these attributes must be *deleted* with the
     same attributes (Secure, SameSite, HttpOnly) or recent Chromium and

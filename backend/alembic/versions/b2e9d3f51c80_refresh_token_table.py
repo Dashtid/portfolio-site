@@ -1,4 +1,4 @@
-"""refresh_tokens table for jti-based rotation (BUGS-02)
+"""refresh_tokens table for jti-based rotation
 
 Server-side persistence of refresh-token JTIs so /auth/refresh can rotate
 atomically and detect replay of revoked tokens.

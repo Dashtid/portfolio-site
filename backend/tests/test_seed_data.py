@@ -123,9 +123,8 @@ class TestSeedSkills:
     async def test_seed_skills_creates_correct_count(self, db_session):
         """Test that seed_skills creates exactly 20 skills.
 
-        17 -> 20 on 2026-09-06: MDR, ISO 13485 and EU AI Act joined the
-        regulatory group. The generated CV assembles from this table, so a
-        keyword missing here is a keyword missing from the document.
+        The generated CV assembles from this table, so a keyword missing
+        here is a keyword missing from the document.
         """
         await seed_skills(db_session)
 

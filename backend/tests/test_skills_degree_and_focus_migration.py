@@ -57,8 +57,8 @@ _CV_PROFILE = sa.Table(
 _FOCUS_OLD = _migration._FOCUS_OLD
 _FOCUS_NEW = _migration._FOCUS_NEW
 
-# The live table as the 2026-08-22 prod dump showed it: the four rows in
-# _DELETE present, HL7/FHIR not yet renamed, and order_index 17/18/19 each
+# The live table as a prod dump showed it: the four rows in _DELETE
+# present, HL7/FHIR not yet renamed, and order_index 17/18/19 each
 # duplicated across the Security/Medical boundary.
 _PROD_SKILLS = [
     {"id": "s-py", "name": "Python", "category": "Programming", "order_index": 1},

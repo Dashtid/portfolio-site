@@ -106,7 +106,7 @@ async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) 
     except (AttributeError, IndexError):
         pass  # Keep default
 
-    # OBS-09: bump a process-local counter so the admin /metrics endpoint
+    # Bump a process-local counter so the admin /metrics endpoint
     # can surface rate-limit pressure without a log query. Imported lazily
     # to avoid a circular import (middleware/__init__.py imports both).
     try:
@@ -171,7 +171,7 @@ rate_limit_public = limiter.limit(
     error_message="Too many requests. Please try again later.",
 )
 
-# NOTE (D3-BE-01): there is deliberately no decorator tier for
+# NOTE: there is deliberately no decorator tier for
 # /documents/upload. Decorated routes are exempted from the middleware's
 # default limits, and the decorator only fires after auth dependencies
 # pass — but FastAPI parses the multipart body BEFORE auth runs, so a

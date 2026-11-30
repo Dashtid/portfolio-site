@@ -19,7 +19,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    # DB-05: bounded lengths. GitHub user IDs are 64-bit ints stored as
+    # Bounded lengths. GitHub user IDs are 64-bit ints stored as
     # strings (≤20 chars realistically); usernames are capped at 39 chars by
     # GitHub policy; email follows the RFC 5321 254-char ceiling. Unbounded
     # VARCHAR has no practical cost on SQLite but materialises as TEXT on
@@ -41,7 +41,7 @@ class User(Base):
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    # DB-01: server_default on updated_at so an INSERT also populates the
+    # server_default on updated_at so an INSERT also populates the
     # column instead of leaving it NULL until the first UPDATE; onupdate
     # keeps moving it forward on subsequent UPDATEs.
     updated_at: Mapped[datetime | None] = mapped_column(

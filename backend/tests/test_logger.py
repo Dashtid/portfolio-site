@@ -72,7 +72,7 @@ class TestCustomJsonFormatter:
         assert "42" in log_record["file"]
 
     def test_preserves_extra_fields(self):
-        """OBS-01: extra={} dict must flow into the JSON output."""
+        """The extra={} dict must flow into the JSON output."""
         formatter = CustomJsonFormatter()
         record = _make_record()
         # Mirror what logging.Logger does when extra= is passed in.
@@ -116,7 +116,7 @@ class TestCustomJsonFormatter:
 
 
 class TestRequestIdFilter:
-    """OBS-05: filter auto-injects the ContextVar value onto each record."""
+    """The filter auto-injects the ContextVar value onto each record."""
 
     def test_injects_context_var(self):
         token = request_id_var.set("req-xyz")

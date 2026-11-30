@@ -324,7 +324,7 @@ class TestCvHighlightsPrecedence:
     ):
         """An EMPTY curated list is a decision, not an absence.
 
-        The 2026-08-22 bullet pack trims early-career stints to title+dates
+        The f3d8b17c6e42 bullet pack trims early-career stints to title+dates
         only. If [] fell through to outcomes/responsibilities, the trim would
         silently resurrect the site's bullets on the printed CV.
         """

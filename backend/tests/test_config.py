@@ -211,7 +211,7 @@ class TestGitHubOAuthConfig:
 
 
 class TestEnvironmentGuards:
-    """D3-BE-05: misconfigured ENVIRONMENT must fail loudly, not fail open."""
+    """Misconfigured ENVIRONMENT must fail loudly, not fail open."""
 
     def test_unknown_environment_rejected(self, monkeypatch):
         monkeypatch.delenv("FLY_APP_NAME", raising=False)

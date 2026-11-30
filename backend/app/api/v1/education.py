@@ -32,7 +32,7 @@ async def get_all_education(
     db: DbSession,
     pagination: PaginationDep,
 ):
-    """Get all education records (PERF-08: paginated via optional limit/offset)."""
+    """Get all education records (paginated via optional limit/offset)."""
     _ = request  # Required for rate limiting
     result = await db.execute(
         select(Education)

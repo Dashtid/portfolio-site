@@ -222,7 +222,7 @@ async def upload_document_file(
     catalogue concerns separate; the same upload can be referenced by
     a brand-new row or by an existing row whose file is being replaced.
 
-    Rate limiting (D3-BE-01): deliberately NOT decorated. FastAPI parses
+    Rate limiting: deliberately NOT decorated. FastAPI parses
     the multipart body before auth dependencies run, and slowapi's
     middleware exempts decorator-limited routes while the decorator only
     counts requests that survive auth — so a decorator here would exempt

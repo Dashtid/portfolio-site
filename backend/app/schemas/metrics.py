@@ -12,7 +12,7 @@ class EndpointStats(BaseModel):
     avg_response_time_ms: float
     min_response_time_ms: float
     max_response_time_ms: float
-    # OBS-06 percentiles, computed on-demand from the bounded response-time
+    # Percentiles, computed on-demand from the bounded response-time
     # deque. Linear interpolation matches NumPy default so dashboards stay
     # consistent.
     p50_response_time_ms: float
@@ -36,7 +36,7 @@ class PerformanceMetrics(BaseModel):
         default_factory=dict,
         description="Response status code counts keyed by HTTP status code",
     )
-    # OBS-06: business counters. Anything that doesn't fit the per-endpoint
+    # Business counters. Anything that doesn't fit the per-endpoint
     # shape — rate_limit.hits, oauth.login.success/fail, geo_ip.cache.hit/miss,
     # github.api.call etc. — gets bumped via metrics.incr("name").
     counters: dict[str, int] = Field(

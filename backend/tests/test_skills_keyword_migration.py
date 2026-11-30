@@ -41,7 +41,7 @@ _SKILLS = sa.Table(
     sa.Column("order_index", sa.Integer),
 )
 
-# The shape prod actually had (2026-08-13 live check): old names, old ratings.
+# The shape prod actually had before this migration: old names, old ratings.
 _OLD_PROD_ROWS = [
     {
         "id": "row-python",

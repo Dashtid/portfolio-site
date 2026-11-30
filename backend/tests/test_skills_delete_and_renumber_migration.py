@@ -40,7 +40,7 @@ _SKILLS = sa.Table(
     sa.Column("order_index", sa.Integer),
 )
 
-# The live table exactly as /api/v1/skills/ served it on 2026-09-03, ids
+# The live table exactly as /api/v1/skills/ served it pre-migration, ids
 # shortened. Order matters: the renumber must not reshuffle categories.
 _PROD_SKILLS = [
     ("s-py", "Python", "Programming", 1),

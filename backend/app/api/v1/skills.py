@@ -31,7 +31,7 @@ async def get_skills(
     db: DbSession,
     pagination: PaginationDep,
 ):
-    """Get all skills (PERF-08: paginated via optional limit/offset)."""
+    """Get all skills (paginated via optional limit/offset)."""
     _ = request  # Required for rate limiting
     result = await db.execute(
         select(Skill).order_by(Skill.order_index).limit(pagination.limit).offset(pagination.offset)

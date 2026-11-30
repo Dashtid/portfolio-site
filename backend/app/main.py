@@ -95,7 +95,7 @@ MAX_BODY_SIZE = 5 * 1024 * 1024  # 5 MB
 # middleware allowance adds multipart-framing headroom on top so the
 # handler's check stays the effective limit. Without this override the
 # global 5 MB cap made the documented 25 MB upload limit unreachable.
-# D3-BE-01: the override is only honoured for requests bearing a
+# The override is only honoured for requests bearing a
 # signature-valid JWT (see _bears_valid_token) — the upload endpoint is
 # admin-only, but FastAPI parses the multipart body BEFORE the auth
 # dependency runs, so without this gate an anonymous client could stream
@@ -599,7 +599,7 @@ async def lifespan(app: FastAPI):
     # which is mounted by the time lifespan runs.
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
-    # D3-BE-04: schema creation on boot is a dev/test convenience only. In
+    # Schema creation on boot is a dev/test convenience only. In
     # production the schema is owned exclusively by Alembic via fly.toml's
     # release_command — create_all here both masked missing migrations
     # (new TABLES appeared silently while new COLUMNS on existing tables
@@ -630,7 +630,7 @@ async def lifespan(app: FastAPI):
     await github_service.close()
     logger.info("GitHub service connection pool closed")
 
-    # PERF-10: close the shared OAuth httpx client.
+    # Close the shared OAuth httpx client.
     from app.api.v1.auth import close_oauth_client  # noqa: PLC0415
 
     await close_oauth_client()
@@ -700,14 +700,14 @@ if settings.RATE_LIMIT_ENABLED:
 # oversized request costs a 413 without also consuming rate budget, while
 # every request that reaches a handler has passed the limit check first.
 
-# Rate limiting (D3-BE-01) — innermost. Without this middleware, slowapi's
+# Rate limiting — innermost. Without this middleware, slowapi's
 # default_limits were dead config: only the ~15 decorated routes were
 # limited and every undecorated one (admin mutations, /documents/upload,
 # health) was unlimited, while startup logged "Rate limiting enabled".
 # The ASGI variant (not SlowAPIMiddleware) is deliberate: the BaseHTTP
 # variant silently swaps our async 429 handler for slowapi's default
 # (sync_check_limits can't await), losing the Retry-After contract and
-# the OBS-09 metrics counter. Decorator-limited routes are exempted by
+# the rate_limit.hits counter. Decorator-limited routes are exempted by
 # the middleware itself, so nothing is double-counted. RouteLimit, just
 # outside it, checks those routes' own limits before the body is read.
 if settings.RATE_LIMIT_ENABLED:

@@ -81,7 +81,7 @@ class TestOAuthStateConsumption:
 
 
 class TestOAuthStateTtl:
-    """BACKEND-TESTS-02: expired states cannot be consumed; the periodic
+    """Expired states cannot be consumed; the periodic
     cleanup deletes them."""
 
     def test_expired_state_rejected(self, client: TestClient):

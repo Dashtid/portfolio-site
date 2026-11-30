@@ -37,7 +37,7 @@ class OssContribution(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
 
     # GraphQL Global Node ID — stable across renames and repo transfers.
-    # Unique so a future delta-tracking step (v1.3) can address rows by
+    # Unique so a future delta-tracking step can address rows by
     # source identity without depending on repo-name string equality.
     github_node_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
 

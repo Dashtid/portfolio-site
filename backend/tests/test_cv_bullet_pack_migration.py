@@ -239,9 +239,6 @@ class TestCvBulletPackMigration:
     def test_pack_carries_no_protocol_or_technique_token(self):
         """Neither token checked below may appear in _PACK, and "2024-05" is not a key.
 
-        A future edit that adds either token here would put it into a public
-        repo's tracked tree and every clone of it.
-
         The two tokens are assembled from fragments rather than written out, so
         that the tree-wide scan in frontend/tests/unit/cvPublicScrub.spec.ts does
         not flag this guard as the very thing it guards against.

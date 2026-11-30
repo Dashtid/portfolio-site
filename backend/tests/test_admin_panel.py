@@ -1,5 +1,5 @@
 """
-Tests for the admin-only Sentry-panel config endpoint (BACKEND-ADMIN-10).
+Tests for the admin-only Sentry-panel config endpoint.
 """
 
 from typing import Any

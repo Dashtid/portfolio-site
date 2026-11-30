@@ -1,4 +1,4 @@
-"""add companies.outcomes (D3-UX-03)
+"""add companies.outcomes
 
 Quantified outcome bullets per role, stored like responsibilities /
 technologies: a nullable JSON list of strings. Guarded add_column because

@@ -43,7 +43,7 @@ class OutboundClick(BaseModel):
 
     Sourced from the synthetic '/event/outbound/<dest>/<label>' page views the
     frontend records via trackEvent, aggregated separately so they stay OUT of
-    the real page-view metrics (D3-M-01: honest signals).
+    the real page-view metrics.
     """
 
     destination: str

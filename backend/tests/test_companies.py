@@ -340,7 +340,7 @@ class TestCompanyEdgeCases:
         assert data["outcomes"] == ["Shipped the thing", "Stood up the process"]
 
     def test_update_company_outcomes(self, client: TestClient, admin_user_in_db: dict[str, Any]):
-        """Partial PUT of outcomes round-trips through the update allowlist (D3-UX-03)."""
+        """Partial PUT of outcomes round-trips through the update allowlist."""
         create_response = client.post(
             "/api/v1/companies/",
             json={"name": "Outcomes Co", "title": "Role"},

@@ -101,7 +101,7 @@ def _referrer_host(referrer: str | None) -> str | None:
 async def _backfill_country(pageview_id: str, client_ip: str) -> None:
     """Resolve client_ip → country and write it onto the PageView row.
 
-    PERF-01: previously the geo lookup blocked the response — ipapi.co's
+    Previously the geo lookup blocked the response — ipapi.co's
     p50 is ~150ms and p99 can hit 1.5s on the free tier. Now the lookup
     runs after the response has been returned to the client, so the
     pageview-tracking endpoint becomes pure-DB (~5ms). The trade-off is
@@ -145,7 +145,7 @@ async def track_pageview(
     stores neither of them, nor a digest of the address, and of the
     referrer only its host. Body fields the schema does not declare, such
     as the page_title and visitor_id of older frontend bundles, are
-    ignored. PERF-01: geo-IP lookup is deferred to a `BackgroundTask` and
+    ignored. The geo-IP lookup is deferred to a `BackgroundTask` and
     back-fills the `country` column asynchronously so the response returns
     as soon as the row is inserted.
     """
@@ -208,10 +208,10 @@ async def get_analytics_summary(
 
     cutoff = datetime.now(UTC) - timedelta(days=days)
 
-    # D3-M-01 (honest signals): outbound clicks are recorded as synthetic
-    # '/event/outbound/...' page views (trackEvent). Keep them OUT of the
-    # real page-view metrics so total_views / top_pages / daily_views reflect
-    # actual pages, then aggregate them separately below.
+    # Outbound clicks are recorded as synthetic '/event/outbound/...' page
+    # views (trackEvent). Keep them OUT of the real page-view metrics so
+    # total_views / top_pages / daily_views reflect actual pages, then
+    # aggregate them separately below.
     #
     # '/admin%' is excluded for the same reason: router.afterEach used to fire
     # on admin navigations too, so the owner's own CMS sessions were counted as

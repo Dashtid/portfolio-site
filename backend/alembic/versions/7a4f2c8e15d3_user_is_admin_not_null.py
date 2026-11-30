@@ -1,9 +1,9 @@
-"""user.is_admin NOT NULL with server_default false (DB-04)
+"""user.is_admin NOT NULL with server_default false
 
 Backfills any NULL rows to False, then enforces NOT NULL with a server
-default. Prevents the BUGS-01 family of fail-open scenarios where a row
-inserted out-of-band ends up with NULL and `if user.is_admin` reads as
-unset rather than admin/non-admin.
+default. Prevents fail-open scenarios where a row inserted out-of-band
+ends up with NULL and `if user.is_admin` reads as unset rather than
+admin/non-admin.
 
 Revision ID: 7a4f2c8e15d3
 Revises: 19fd54de976f

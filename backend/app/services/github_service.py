@@ -46,7 +46,7 @@ DEFAULT_TIMEOUT = httpx.Timeout(timeout=10.0, pool=5.0)
 MAX_RETRIES = 3
 BASE_BACKOFF_SECONDS = 1.0
 
-# PERF-04: TTL cache for the public portfolio-stats endpoint. GitHub's API
+# TTL cache for the public portfolio-stats endpoint. GitHub's API
 # rate-limits unauthenticated callers at 60 req/hr and authenticated ones at
 # 5000/hr; cache hits also shave the ~3-5 round-trips that
 # get_portfolio_stats() makes per call (user-info + repos + per-repo
@@ -83,7 +83,7 @@ class GitHubService:
             self.headers["Authorization"] = f"token {settings.GITHUB_TOKEN}"
         # Shared client for connection pooling (lazily initialized)
         self._client: httpx.AsyncClient | None = None
-        # PERF-04: per-username portfolio-stats cache.
+        # Per-username portfolio-stats cache.
         #   username -> (cached_value, expires_at_monotonic, fetch_ok)
         # fetch_ok=False marks a failure entry (zeros cached briefly so an
         # outage doesn't hammer GitHub, but recovery is quick).
@@ -250,7 +250,7 @@ class GitHubService:
     async def get_portfolio_stats(self, username: str) -> dict[str, Any]:
         """Get aggregated statistics for portfolio display.
 
-        PERF-04: cached per-username for GITHUB_STATS_CACHE_TTL_SECONDS.
+        Cached per-username for GITHUB_STATS_CACHE_TTL_SECONDS.
         On miss, takes a per-username asyncio.Lock so concurrent first-hit
         callers collapse to a single upstream fetch instead of stampeding
         GitHub. The whole fan-out runs under an overall deadline; a failed

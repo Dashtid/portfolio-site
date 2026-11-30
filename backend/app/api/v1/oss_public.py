@@ -1,4 +1,4 @@
-"""Public read-only OSS contributions endpoint (D3-FEAT-01).
+"""Public read-only OSS contributions endpoint.
 
 ``GET /api/v1/oss/contributions`` returns merged upstream pull requests
 only — the third-party-verifiable subset of the admin OSS dashboard.

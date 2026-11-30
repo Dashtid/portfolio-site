@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 class Pagination(BaseModel):
     """Optional pagination params, shared across public list endpoints.
 
-    PERF-08: previously every list endpoint returned the full table. That's
+    Previously every list endpoint returned the full table. That's
     fine while content fits in <20 rows but a single bulk import or a
     runaway admin POST could turn a public GET into a multi-MB payload
     over the wire. Bound it with `limit` (hard cap 100, default 100 so

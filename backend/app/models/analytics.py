@@ -25,7 +25,7 @@ class PageView(Base):
         DateTime(timezone=True), server_default=func.now(), index=True
     )
 
-    # PERF-03: composite indexes for the analytics aggregation queries in
+    # Composite indexes for the analytics aggregation queries in
     # app/api/v1/analytics.py. Both endpoints filter on `created_at >= cutoff`
     # and then group by either page_path or country; without these indexes
     # SQLite/Postgres do a full scan of page_views before the GROUP BY. The

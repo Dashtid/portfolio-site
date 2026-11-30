@@ -1,11 +1,11 @@
 """
 Tests that non-admin users cannot reach admin-write endpoints.
 
-Covers BACKEND-TESTS-05. The protected endpoints route through
-``get_current_admin_user``, which raises 403 when ``is_admin`` is False on
-the authenticated user. The risk if this regresses: any non-admin token
-holder (e.g. a future shared-login feature, or any future non-admin user
-created via OAuth) could mutate the public portfolio content.
+The protected endpoints route through ``get_current_admin_user``, which
+raises 403 when ``is_admin`` is False on the authenticated user. The risk
+if this regresses: any non-admin token holder (e.g. a future shared-login
+feature, or any future non-admin user created via OAuth) could mutate the
+public portfolio content.
 
 We test every POST/PUT/DELETE endpoint that depends on ``AdminUser`` across
 companies / projects / skills / education and ``/metrics/reset``. Each
@@ -63,7 +63,7 @@ def _is_denied(status_code: int) -> bool:
     ``get_current_admin_user`` is intended to raise 403, but the auth
     layer above it can short-circuit to 401 for some edge cases (e.g. a
     token that decodes but has no DB row). Either denies the mutation,
-    which is what BACKEND-TESTS-05 cares about.
+    which is what these tests check.
     """
     return status_code in (401, 403)
 

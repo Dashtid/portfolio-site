@@ -2,9 +2,9 @@
 
 """Pure-function tests for the OSS bucket classifier.
 
-Targets ≥95% line coverage on ``app.services.bucket_classifier`` per the
-NOTES.md Phase 4 mandate — the classifier is the operational heart of
-the dashboard, so it needs the tightest test net.
+Targets ≥95% line coverage on ``app.services.bucket_classifier``: the
+classifier is the operational heart of the dashboard, so it needs the
+tightest test net.
 
 Fixtures construct minimal valid GraphQL nodes by editing the on-disk
 JSON fixture so we don't reinvent shape details; the schemas validate

@@ -80,9 +80,9 @@ def test_legacy_path_redirects_to_the_well_known_one(client: TestClient) -> None
 
 
 def test_contacts_are_the_working_channels_only() -> None:
-    # A dashti.se mailbox bounced for as long as one was listed: the domain
-    # has no MX record. The channels are SECURITY.md's preferred one and its
-    # LinkedIn alternative, GitHub private vulnerability reporting first.
+    # A dashti.se mailbox would bounce: the domain has no MX record. The
+    # channels are SECURITY.md's preferred one and its LinkedIn alternative,
+    # GitHub private vulnerability reporting first.
     assert _fields("Contact") == [PVR, LINKEDIN]
 
 
