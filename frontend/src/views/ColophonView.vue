@@ -230,7 +230,7 @@ const sections: Section[] = [
       {
         term: 'Verified dependencies',
         detail:
-          'Every Python package in the backend image and in its test job is installed only if its hash matches a value committed to the repository, the installer included, so the tool doing the verifying is verified too. The site’s JavaScript packages and the deploy tool install from committed lockfiles. The lint hooks that check each push are pinned by version, not by hash.'
+          'Every Python package in the backend image and in its two test jobs is installed only if its hash matches a value committed to the repository, the installer included, so the tool doing the verifying is verified too. The site’s JavaScript packages and the deploy tool install from committed lockfiles. The lint hooks that check each push are pinned by version, not by hash.'
       },
       {
         term: 'Scanning',
