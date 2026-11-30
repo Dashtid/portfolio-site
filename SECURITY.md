@@ -53,11 +53,11 @@ Only the current `main` branch is supported. Older versions are not patched.
 
 ## Accepted Dependency-Audit Residuals
 
-Reviewed **2026-11-23**, superseding the 2026-11-15, 2026-10-20, 2026-09-29
-and 2026-09-20 reviews and the 2026-08-07 list before them (see the notes at
-the end).
+Reviewed **2026-11-30**, superseding the 2026-11-23, 2026-11-15, 2026-10-20,
+2026-09-29 and 2026-09-20 reviews and the 2026-08-07 list before them (see the
+notes at the end).
 
-On 2026-11-23, `npm audit` reports **9 entries (all moderate), which are 2
+On 2026-11-30, `npm audit` reports **7 entries (all moderate), which are 2
 advisories**: minimatch and glob. npm counts one advisory once per dependency
 node, so the entry count is not a finding count. `npm audit --omit=dev`
 reports **0** — none of this reaches the deployed frontend or the backend.
@@ -65,15 +65,17 @@ reports **0** — none of this reaches the deployed frontend or the backend.
 minimatch has an entry below. glob
 ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), in
 glob 13.0.6 and `workbox-build`'s 11.1.0) has none: GitHub auto-dismissed its
-development-scope Dependabot alert, #246. No Dependabot alert is open. The
-nine advisories that left the audit since 2026-11-15 are listed in the dated
-note at the end.
+development-scope Dependabot alert, #246, which now answers HTTP 410 ("Alert
+number 246 has been withdrawn"). On 2026-11-30 the advisory began naming glob
+13.0.7 as the fix for 9.0.0 to 13.0.6. `js-beautify` 2.0.3 asks for
+`^13.0.6`, which 13.0.7 meets, and `workbox-build` 7.4.1 for `^11.0.1`, which
+no fixed release meets. No Dependabot alert is open. The nine advisories that
+left the audit since 2026-11-15 are listed in the dated note at the end.
 
 glob's advisory needs a caller that passes glob an `AbortSignal`: an aborted
 walk rejects but goes on reading directories. Nothing here passes one
 (checked 2026-11-24 by searching each consumer's installed code for
-`signal`). `workbox-build` 7.4.1 calls `globSync()` during `build:ssg`,
-`@sentry/bundler-plugins` 10.78.0 calls it with an `ignore` list only, and
+`signal`). `workbox-build` 7.4.1 calls `globSync()` during `build:ssg`, and
 `js-beautify` 2.0.3 loads it only in its command-line tool, which nothing
 here runs.
 
@@ -94,7 +96,7 @@ picomatch still at 4.0.7, the newest release, closed the alert as fixed.
 
 ### minimatch — denial of service through pattern amplification (accepted)
 
-Checked **2026-11-23**.
+Checked **2026-11-30**.
 
 - [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
   (CVE-2026-118764), moderate: from 7.0.0, at `optimizationLevel: 2`, each
@@ -106,13 +108,18 @@ Checked **2026-11-23**.
   fix** and none is planned (upstream treats every release before 11 as
   unsupported, isaacs/minimatch#333). Dependabot alert #247 is dismissed with
   this entry as the reason.
-- Seven copies are installed, and only `minimatch@10.2.6` (dev-only) is in
-  range: 3.1.5 and 5.1.9 are below 7.0.0, and four 11.0.8 copies are above
-  the fix. eslint 10.15.0 and `@eslint/config-array` 0.23.6 ask for `^11.0.5`
-  and `@typescript-eslint/typescript-estree` 8.73.0 for `^11.0.1`, so each
-  nests its own 11.0.8, and so does `glob` 14.0.6 (`^11.0.5`) under the
-  `@sentry/node` that Lighthouse 13 brings with `@lhci/cli` 0.16.1. 11.0.8 is
-  also past the 11.0.7 floor set by
+- Eight copies are installed, and only `minimatch@10.2.6` (dev-only) is in
+  range: 3.1.5 and 5.1.9 are below 7.0.0, and four 11.0.8 copies and one
+  11.0.9 are above the fix. eslint 10.15.0 and `@eslint/config-array` 0.23.6
+  ask for `^11.0.5` and `@typescript-eslint/typescript-estree` 8.73.0 for
+  `^11.0.1`, so each nests its own 11.0.8. The fourth 11.0.8 sits beside
+  `glob` 14.0.6 (`^11.0.5`) under the `@sentry/node` that Lighthouse 13 brings
+  with `@lhci/cli` 0.16.1, and the 11.0.9 beside another `glob` 14.0.6 under
+  `@sentry/bundler-plugins` 11.15.0. Neither `glob` loads the copy beside it:
+  its `.` entry, for `import` and `require` alike, is a bundle that inlines
+  minimatch 11.0.5 (see below), and only its `./raw` subpath, which neither
+  `@sentry/bundler-plugins` copy imports, would load the installed one. 11.0.8
+  and 11.0.9 are also past the 11.0.7 floor set by
   [GHSA-cf2h-pxjq-68xw](https://github.com/isaacs/minimatch/security/advisories/GHSA-cf2h-pxjq-68xw)
   (quadratic compile time in 11.0.0 to 11.0.6).
 - At lint time nothing uses 10.2.6 any more (see the counts below). Of its
@@ -131,21 +138,73 @@ Checked **2026-11-23**.
   tests with coverage, `build:ssg`, the end-to-end suite and `verify:csp`.
   On 10.2.6 that is 0, 0, 42, 0 and 0, all from this `glob` at level 2. The
   27 that lint made on 10.2.6 before eslint 10.15.0 now go to eslint's and
-  `@eslint/config-array`'s own 11.0.8.
-- `glob@13.0.6` (`@sentry/bundler-plugins` 10.78.0, `js-beautify`) never loads
-  the installed copy: its entry point is a bundle with its own minimatch,
-  which no scanner sees and no override reaches. `vite.config.ts` imports
-  `@sentry/vite-plugin`, so every `build:ssg` loads that bundle, but it
-  compiles patterns only when the plugin is enabled (`SENTRY_AUTH_TOKEN` set):
-  the plugin's own and `dist/**/*.map`, none with `..`.
+  `@eslint/config-array`'s own 11.0.8, and no phase constructs one on 11.0.9.
+- `glob@13.0.6`, which only `js-beautify` uses now, never loads the installed
+  copy: its entry point is a bundle with its own minimatch. The entry points
+  of both `glob` 14.0.6 copies are bundles too, and they inline minimatch
+  11.0.5: the sources in the ESM bundle's source map are byte-identical to
+  11.0.5's and differ from every other release from 11.0.3 to 11.0.9, and the
+  CommonJS bundle inlines the same. 11.0.5 is inside GHSA-cf2h-pxjq-68xw
+  (11.0.0 to 11.0.6), GHSA-c859-jr93-m5j4 (7.4.0 to 11.0.7) and
+  GHSA-hqmv-qgp3-jx75 (11.0.3 to 11.0.7). No scanner sees an inlined copy and
+  no override reaches one. `vite.config.ts` imports `@sentry/vite-plugin`, so
+  every `build:ssg` loads that ESM bundle through `@sentry/bundler-plugins`
+  11.15.0, but it compiles patterns only when the plugin is enabled
+  (`SENTRY_AUTH_TOKEN` set): `dist/**/*.map` and, with no `sourcemaps.assets`
+  set, the build's own output paths, which the plugin first passes through
+  glob's `escape()` (`build/esm/core/build-plugin-manager.js:377` in
+  `@sentry/bundler-plugins`). None of those comes from a visitor, a CMS row or
+  an API response.
 - isaacs/minimatch's
   [GHSA-c859-jr93-m5j4](https://github.com/isaacs/minimatch/security/advisories/GHSA-c859-jr93-m5j4)
   (`escape()` output that matches more or less than the literal input; up to
-  11.0.7, fixed in 11.0.8) covers 10.2.6 as well. Like GHSA-cf2h-pxjq-68xw it
-  is a repository advisory that GitHub's global advisory database does not
-  list on 2026-11-23, so no scanner reports it. The one `escape()` caller on
+  11.0.7, fixed in 11.0.8) covers 10.2.6 as well. The one `escape()` caller on
   10.2.6 is `editorconfig`, which only that command-line tool loads; `glob`
-  11.1.0 only re-exports the function.
+  11.1.0 only re-exports the function. The same repository's
+  [GHSA-hqmv-qgp3-jx75](https://github.com/isaacs/minimatch/security/advisories/GHSA-hqmv-qgp3-jx75)
+  (the global pattern cache keeps large expansions and can exhaust the heap;
+  11.0.3 to 11.0.7, fixed in 11.0.8) covers no installed copy: 10.2.6 is below
+  its range, and 11.0.8 and 11.0.9 are past it. Only the inlined 11.0.5 is
+  inside it. Like GHSA-cf2h-pxjq-68xw, both are repository advisories that
+  GitHub's global advisory database does not list on 2026-11-30, so no scanner
+  reports them.
+- isaacs/minimatch published
+  [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w)
+  on 2026-11-30 (low: an options object with its own `__proto__` key, as
+  `JSON.parse` returns one, changes the matcher that `minimatch()` caches for
+  later calls with the same pattern and default options; 11.0.6 to 11.0.9,
+  fixed in 11.0.10, published the same day). It covers the four 11.0.8 copies
+  and the 11.0.9 one, and the global database does not list it either. No
+  caller here builds minimatch options from parsed JSON: eslint and
+  `@eslint/config-array` construct `Minimatch` with constant options, which
+  bypasses that cache, and `@typescript-eslint/typescript-estree` calls
+  `minimatch()` with `{ dot: true }`. The 11.0.9 copy and the 11.0.8 under
+  `@sentry/node` are never loaded (see above).
+- isaacs/path-scurry's
+  [GHSA-86h8-372j-hxmj](https://github.com/isaacs/path-scurry/security/advisories/GHSA-86h8-372j-hxmj)
+  (low, published 2026-11-29: `stream()` and `iterate()` walk into a
+  symbolic link's target despite `follow: false` once its real path is
+  cached; up to 3.0.1, fixed in 3.0.2) covers path-scurry 2.0.2, both 3.0.0
+  copies and the copies that the `glob` 13.0.6 and 14.0.6 bundles inline
+  (14.0.6 came out before 3.0.1). Only `glob` uses path-scurry here
+  (`workbox-build`'s `glob` 11.1.0 loads 2.0.2 during `build:ssg`), and
+  glob's walker uses `Path` methods such as `readdirCB()`, `lstat()` and
+  `realpath()`, never path-scurry's `stream()` or `iterate()`.
+- isaacs/node-glob's
+  [GHSA-c6wh-w8c3-cv3g](https://github.com/isaacs/node-glob/security/advisories/GHSA-c6wh-w8c3-cv3g)
+  (low, published 2026-11-30: an absolute `ignore` pattern stops matching
+  when the `root` or `cwd` path contains braces; up to 14.0.5) covers `glob`
+  13.0.6, 11.1.0 and 7.2.3, and
+  [GHSA-qxr8-q827-836c](https://github.com/isaacs/node-glob/security/advisories/GHSA-qxr8-q827-836c)
+  (low, published 2026-11-12: `ignore` patterns get minimatch's default
+  `braceExpandMax` instead of the lower limit `glob` sets for patterns;
+  13.0.5 to 14.0.5) covers 13.0.6; both `glob` 14.0.6 copies are past both
+  advisories. Neither reaches a `glob` call that runs here: `js-beautify`
+  loads 13.0.6 only in its command-line tool, which nothing here runs;
+  `workbox-build`'s `globSync()` gets the relative `globIgnores` literals in
+  `vite.config.ts` and the two names `generateSW()` adds; and `rimraf` 3.0.2,
+  under `@lhci/cli`'s `chrome-launcher`, calls 7.2.3 with no `ignore`. The
+  global database lists none of these three advisories on 2026-11-30.
 - **An override was tried and does not work.** The override
   `"minimatch@>=7.0.0 <11.0.1": "11.0.1"` moves only the 10.2.6 copy, passes
   `npm ci` and the npm 11.6.1 `ci --dry-run` gate, and leaves the lint output,
@@ -163,18 +222,22 @@ Checked **2026-11-23**.
   segments. Without an override a 10.x copy stays in the lock as long as any
   consumer asks for one: `editorconfig` 3.0.2 asks for `~10.2.4` (4.0.1 asks
   for `~11.0.5`, but `js-beautify` 2.0.3, the newest, still asks for
-  `^3.0.2`), and `glob` 13.x for `^10.2.2` (under `js-beautify` and the
-  `@sentry/bundler-plugins` 10.78.0 that `@sentry/vite-plugin` 5.4.1 brings).
-  Re-check too when GHSA-c859-jr93-m5j4 reaches the global database, which
-  would let Dependabot raise it against 10.2.6.
+  `^3.0.2`), and `glob` 13.x for `^10.2.2` (under `js-beautify`). Re-check
+  too when a `glob` release, or a `@sentry/bundler-plugins` release on a newer
+  `glob`, has a bundle that inlines minimatch 11.0.8 or later; when the lock
+  moves the 11.x copies to 11.0.10 or later; and when GHSA-c859-jr93-m5j4
+  (10.2.6), GHSA-3924-r96c-gp9w (the 11.x copies), GHSA-86h8-372j-hxmj
+  (path-scurry 2.0.2 and 3.0.0), GHSA-c6wh-w8c3-cv3g (`glob` 13.0.6, 11.1.0
+  and 7.2.3) or GHSA-qxr8-q827-836c (`glob` 13.0.6) reaches the global
+  database, where Dependabot would raise it.
 
 ### Scorecard image — a tag the action's commit pin does not fix (accepted)
 
-Checked **2026-11-26**.
+Checked **2026-11-30**.
 
-- `scorecard.yml` pins `ossf/scorecard-action` by commit (v2.5.0), but the
+- `scorecard.yml` pins `ossf/scorecard-action` by commit (v2.6.0), but the
   action's `action.yaml` at that commit runs
-  `docker://ghcr.io/ossf/scorecard-action:v2.5.0`, a tag the pin does not
+  `docker://ghcr.io/ossf/scorecard-action:v2.6.0`, a tag the pin does not
   fix. The workflow records the tag's digest in an `# image:` comment under
   the pin, and its `image-pin` job, which the analysis job needs, runs
   `scripts/verify_action_pins.py --only ossf/scorecard-action`: the check
@@ -200,11 +263,11 @@ Checked **2026-11-26**.
 
 ### Vercel CLI — a prebuilt binary, locked by its hash (accepted)
 
-Checked **2026-11-26**.
+Checked **2026-11-30**.
 
 - Both production deploy paths, `ci-cd.yml`'s `deploy-frontend` and
   `rebake-frontend.yml`, run the CLI from `scripts/vercel-cli`. Its lock
-  holds one package, `@vercel/vc-native-linux-x64` 65.16.0, the CLI's Linux
+  holds one package, `@vercel/vc-native-linux-x64` 66.6.0, the CLI's Linux
   x64 binary, with a sha512 integrity hash, and the entry lists no
   dependencies and no install script. `install.sh` installs it with
   `npm ci --ignore-scripts` under `$RUNNER_TEMP`, outside the checkout that
@@ -235,7 +298,7 @@ Checked **2026-11-26**.
 
 ### Backend base image — scanned weekly, gating no deploy (accepted)
 
-Checked **2026-11-26**.
+Checked **2026-11-30**.
 
 - `.github/workflows/image-scan.yml` scans the base of `backend/Dockerfile`'s
   runtime stage, its last `FROM`, and fails unless that names the image by
@@ -257,6 +320,17 @@ Checked **2026-11-26**.
   with a fixable vulnerability must not hold up unrelated pull requests: the
   scan is not part of `security-scan`, the one status check `main` requires
   (through its classic branch protection rule, not its ruleset).
+- Scanned by grype with its database of 2026-11-30, the index both `FROM`
+  lines pin, `22eafb37` (Debian 13.8), still carries one High or Critical
+  match with a fix: CPython 3.14.10's CVE-2026-119170 (High), a regression in
+  how `hashlib` enforces FIPS algorithms that affects only OpenSSL running in
+  FIPS mode. This image's OpenSSL does not run in FIPS mode:
+  `_hashlib.get_fips_mode()` returns 0, and the image ships no FIPS provider
+  module. The fix is CPython 3.14.11, which no `python:3.14-slim` index
+  carries on 2026-11-30; the refresh that clears the match takes the first
+  index with 3.14.11 once that index is 7 days old. Since githubkit moved to
+  httpx2, the GitHub client's TLS trust also comes from this image's CA store,
+  so it moves with the base.
 - **Re-check trigger:** a red run. Move both `FROM` lines together to the
   newest index of the tag that is at least 7 days old (Dependabot proposes
   tag bumps here, but digest refreshes land by hand), and record here, with
@@ -288,6 +362,23 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
 
 ### What changed since 2026-08-07, and the lesson
 
+- **2026-11-30:** `@sentry/vite-plugin` 11.15.0 and its
+  `@sentry/bundler-plugins` 11.15.0 call Sentry through the `sentry` CLI SDK,
+  so `@sentry/cli`, its platform packages and its install script left the
+  lock, and every `build:ssg` now loads `glob` 14.0.6's bundle, with its
+  inlined minimatch 11.0.5, where it loaded `glob` 13.0.6's (see the minimatch
+  entry). unhead 2.1.19 replaced 2.1.17 and the 2.1.13 copies that `vite-ssg`
+  nested; 2.1.18 and 2.1.19 fix the repository advisories GHSA-43vv-qp67-mww8,
+  GHSA-hx39-7p87-p6mv and GHSA-xff8-q645-rqg5. vue 3.5.46 and terser 5.51.4
+  are past two more: GHSA-4vq7-jqv7-j374 (a denial of service in Vue's
+  server-side rendering, in `@vue/shared` before 3.5.46) and
+  GHSA-6jpm-p5cq-9q44 (terser copied an input source map's `sourcesContent`
+  into its output map despite `includeSources: false`, before 5.51.3). The
+  backend base image moved to the `python:3.14-slim` index of 2026-11-24
+  (Debian 13.8), and the one match it still carries is recorded in its entry
+  above. The same day, isaacs/minimatch published GHSA-3924-r96c-gp9w and
+  isaacs/node-glob GHSA-c6wh-w8c3-cv3g, and glob's advisory began naming
+  13.0.7 as a fix (see the minimatch entry and the residuals above).
 - **2026-11-26:** CI now installs flyctl from a sha256 committed beside its
   version, in each of the three jobs that run it, and the Vercel CLI from
   the lock above. The grype and Scorecard images are held to recorded
