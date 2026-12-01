@@ -164,6 +164,14 @@ describe('CSP destinations', () => {
       'https://www.google.com/maps/embed'
     ])
   })
+
+  it("worker-src admits only this origin's workers", () => {
+    // /sw.js is the only worker the site starts. blob: served Sentry Replay's
+    // compression worker, and src/utils/sentry.ts loads no Replay; that
+    // worker would need blob: here again, or the SDK's workerUrl option.
+    // scripts/csp-check.mjs registers the service worker under this policy.
+    expect(directive('worker-src')).toBe("'self'")
+  })
 })
 
 describe('vercel.json schema hygiene', () => {
