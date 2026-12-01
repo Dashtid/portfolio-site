@@ -1,5 +1,5 @@
 // Enforced-CSP check: serve dist/ with the REAL Content-Security-Policy from
-// vercel.json attached to every HTML response, drive the pages in a headless
+// vercel.json attached to every response, drive the pages in a headless
 // browser, and fail on any securitypolicyviolation event.
 //
 // Why this exists: local servers and `vite preview` never apply vercel.json
@@ -12,14 +12,18 @@
 // exercising the runtime injections the hashes exist to cover. On the
 // experience page every media placeholder is pressed as well, so the
 // YouTube and Google Maps frames load under frame-src, and a route whose
-// hydration logs a mismatch fails too.
+// hydration logs a mismatch fails too. A last pass registers the service
+// worker under the same policy: it must take control, fill its precache,
+// answer the precached pages, and leave the paths it does not route to the
+// network.
 //
 // Run:  node scripts/csp-check.mjs   (after a build; CI runs it in the e2e
 // job against the downloaded dist artifact). Non-CSP console noise — e.g.
 // CORS failures against the production API from a localhost origin — is
 // deliberately ignored; only policy violations, hydration mismatches,
 // placeholders missing after hydration or loading no frame when pressed,
-// and missing styling fail.
+// missing styling, and a service worker that does not register, take
+// control, fill its precache or route a page as described above fail.
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -87,7 +91,9 @@ const server = http.createServer((req, res) => {
     FILES.get(`${rel.replace(/\/+$/, '')}/index.html`) ??
     INDEX_HTML
   const ext = path.extname(file)
-  if (ext === '.html') res.setHeader('Content-Security-Policy', CSP)
+  // On every response, as vercel.json's "/(.*)" rule sends it: a worker runs
+  // under the policy served with its own script.
+  res.setHeader('Content-Security-Policy', CSP)
   res.setHeader('Content-Type', TYPES[ext] ?? 'application/octet-stream')
   fs.createReadStream(file).pipe(res)
 })
@@ -123,14 +129,15 @@ const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },
   serviceWorkers: 'block'
 })
-await context.addInitScript(() => {
+const recordViolations = () => {
   window.__cspViolations = []
   document.addEventListener('securitypolicyviolation', e => {
     window.__cspViolations.push(
       `${e.violatedDirective} @ ${e.sourceFile || '?'}:${e.lineNumber}:${e.columnNumber}`
     )
   })
-})
+}
+await context.addInitScript(recordViolations)
 
 let failed = false
 const check = (label, ok, detail = '') => {
@@ -140,19 +147,21 @@ const check = (label, ok, detail = '') => {
 
 const page = await context.newPage()
 let current = ''
-page.on('console', m => {
-  if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) {
-    failed = true
-    console.log(`[-] console CSP error: ${m.text().slice(0, 160)}`)
-  }
-  // Every route here is a real prerendered page, so the client's first
-  // render must match the baked markup. Vue's production build logs this
-  // line once per page when it does not.
-  if (m.text().includes('Hydration completed but contains mismatches')) {
-    failed = true
-    console.log(`[-] ${current}: hydration mismatch: ${m.text().slice(0, 160)}`)
-  }
-})
+const watchConsole = target =>
+  target.on('console', m => {
+    if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) {
+      failed = true
+      console.log(`[-] console CSP error: ${m.text().slice(0, 160)}`)
+    }
+    // Every route here is a real prerendered page, so the client's first
+    // render must match the baked markup. Vue's production build logs this
+    // line once per page when it does not.
+    if (m.text().includes('Hydration completed but contains mismatches')) {
+      failed = true
+      console.log(`[-] ${current}: hydration mismatch: ${m.text().slice(0, 160)}`)
+    }
+  })
+watchConsole(page)
 
 for (const route of routes) {
   current = route
@@ -257,6 +266,85 @@ check(
   offline.display === 'flex',
   `display=${offline.display}`
 )
+
+// The service worker, registered for real. The context above blocks service
+// workers, and Playwright then stubs register(), so nothing there checks that
+// worker-src admits /sw.js or that the worker runs under the policy served
+// with it. A refused registration changes nothing on the page itself:
+// register() rejects, the precache stays empty and offline support is gone.
+// Under the worker, a precached page must come from the precache, and the
+// denylisted paths must reach the network.
+const swContext = await browser.newContext({
+  viewport: { width: 1280, height: 900 },
+  serviceWorkers: 'allow'
+})
+await swContext.addInitScript(recordViolations)
+const swPage = await swContext.newPage()
+watchConsole(swPage)
+current = 'service worker'
+await swPage.goto(`${BASE}/`, { waitUntil: 'load' })
+const sw = await swPage.evaluate(async () => {
+  const ready = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise(resolve => setTimeout(() => resolve(null), 20000))
+  ])
+  const controlled =
+    ready !== null &&
+    (navigator.serviceWorker.controller !== null ||
+      (await new Promise(resolve => {
+        navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true))
+        setTimeout(() => resolve(navigator.serviceWorker.controller !== null), 10000)
+      })))
+  const precache = (await caches.keys()).find(key => key.startsWith('workbox-precache-'))
+  return {
+    script: ready?.active?.scriptURL ?? null,
+    controlled,
+    entries: precache ? (await (await caches.open(precache)).keys()).length : 0,
+    violations: window.__cspViolations
+  }
+})
+const precacheEntries = (
+  fs.readFileSync(path.join(DIST, 'sw.js'), 'utf-8').match(/\{url:"/g) ?? []
+).length
+check(
+  'service worker: /sw.js registered and in control',
+  sw.script === `${BASE}/sw.js` && sw.controlled,
+  `${sw.script ?? 'no registration'}, controlled=${sw.controlled}`
+)
+check(
+  'service worker: precache holds every sw.js entry',
+  precacheEntries > 0 && sw.entries === precacheEntries,
+  `${sw.entries} of ${precacheEntries}`
+)
+check(
+  'service worker: zero CSP violations while registering',
+  sw.violations.length === 0,
+  sw.violations.slice(0, 3).join(' | ')
+)
+const answeredBy = async route => {
+  current = `service worker ${route}`
+  try {
+    const response = await swPage.goto(`${BASE}${route}`, { waitUntil: 'load' })
+    await swPage.waitForTimeout(800)
+    return response?.fromServiceWorker() ? 'worker' : 'network'
+  } catch (error) {
+    return `failed: ${String(error).split('\n')[0]}`
+  }
+}
+for (const route of ['/', '/colophon', '/privacy', '/writing']) {
+  const by = await answeredBy(route)
+  check(`service worker: ${route} answered from the precache`, by === 'worker', by)
+}
+const experienceRoute = routes.find(route => route.startsWith('/experience/'))
+for (const route of ['/admin', ...(experienceRoute ? [experienceRoute] : [])]) {
+  const by = await answeredBy(route)
+  check(`service worker: ${route} left to the network`, by === 'network', by)
+}
+if (!experienceRoute) console.log('[i] service worker: no experience page built, so none checked')
+await swContext.setOffline(true)
+const offlineBy = await answeredBy('/')
+check('service worker: / answered offline', offlineBy === 'worker', offlineBy)
+await swContext.close()
 
 await browser.close()
 server.close()

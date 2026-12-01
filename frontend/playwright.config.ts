@@ -40,7 +40,7 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:4173',
     // No e2e spec exercises the service worker; leaving it active made
     // tests race its NetworkFirst timeouts and offline fallback under CI
-    // load.
+    // load. scripts/csp-check.mjs registers it under the real policy.
     serviceWorkers: 'block',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
