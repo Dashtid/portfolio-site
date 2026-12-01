@@ -1,18 +1,18 @@
-// Shared markdownlint standard. Strict about things that change how a
-// document RENDERS; silent about house style.
+// Generated file: change the standard's source, not this copy. Strict about
+// things that change how a document RENDERS; silent about house style.
 //
-// Two rules are off because their --fix corrupts prose, proven on this corpus
-// rather than assumed: MD037 deleted the spaces around asterisks used as
-// "required field" markers ("URL* / Why" became "URL*/ Why"), and MD038 is the
-// same class for backticks. MD029 and MD005/MD007 are off because their fixes
-// renumber visible list numbers and re-indent nested items - both move content.
+// Two rules are off because their --fix corrupts prose: MD037 deletes the spaces
+// around asterisks used as "required field" markers ("URL* / Why" becomes
+// "URL*/ Why"), and MD038 is the same class for backticks. MD029 and
+// MD005/MD007 are off because their fixes renumber visible list numbers and
+// re-indent nested items - both move content.
 //
 // Everything left enabled is a real defect: a broken table, an unlabelled code
 // fence, a skipped heading level.
 {
   "default": true,
 
-  "MD004": { "style": "dash" },      // one bullet character, in every repo
+  "MD004": { "style": "dash" },      // one bullet character everywhere
   "MD005": false,                    // fix re-indents nested items
   "MD007": false,                    // fix re-indents nested items
   "MD009": { "br_spaces": 2 },       // two trailing spaces stay a hard break
@@ -30,5 +30,5 @@
   "MD048": { "style": "backtick" },
   "MD049": { "style": "asterisk" },
   "MD050": { "style": "asterisk" },
-  "MD060": false                     // table column padding: cosmetic, ~3000 hits
+  "MD060": false                     // table column padding: cosmetic, fires on most tables
 }

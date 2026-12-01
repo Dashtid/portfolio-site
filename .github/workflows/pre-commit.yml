@@ -1,16 +1,15 @@
-# Generated from the shared standard (standards/workflow-precommit.yml) - edit
-# it THERE, then re-run `python standards/rollout.py --apply`.
+# Generated file: change the standard's source, not this copy. A hand edit is
+# lost when the file is regenerated.
 #
 # WHY THIS EXISTS. The git hooks are advisory: --no-verify walks past them and
 # a fresh clone does not have them at all. This job re-runs them over the whole
 # tree on every push, so local hooks make the feedback fast and this makes it
 # hard to walk past.
 #
-# [!] It is NOT the same gate run the same way, and the header used to say it
-# was. Two hooks here cannot behave as they do locally, and saying otherwise is
-# how one of them passed green over nothing for months:
+# [!] It is NOT the same gate run the same way. Two hooks here cannot behave as
+# they do locally, and a gate that claims otherwise can pass green over nothing:
 #   * the secret scan. Upstream's entry scans STAGED content; CI stages nothing,
-#     so `--all-files` scanned 0 commits and reported no leaks. The separate
+#     so `--all-files` scans 0 commits and reports no leaks. The separate
 #     full-history step below is the real check, and it needs fetch-depth: 0.
 #   * the commit-message hook, which has no message to read in an --all-files
 #     run. That one stays local-only by nature.
@@ -51,10 +50,9 @@ jobs:
           # .git/config for a later step - or a compromised hook - to find.
           persist-credentials: false
 
-      # The same Python the workstations run the hooks on. check-latest makes a
-      # self-hosted runner take each new 3.14 patch: without it the runner kept
-      # whichever patch it cached first, so by 2026-10-20 two self-hosted gates ran
-      # 3.14.7 and 3.14.8, and neither picked up a fix.
+      # The same Python a workstation runs the hooks on. check-latest takes the
+      # newest 3.14 patch instead of whichever one the runner has cached, so no
+      # gate stays behind on an old patch and its bugs.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py
         with:
@@ -69,27 +67,28 @@ jobs:
           key: pre-commit-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
 
-      # Same pre-commit the workstations run, installed by hash: a bare == pin
-      # fixes the version, not the bytes or anything under it. The version and
-      # the hashes, for it and every dependency, come from the shared standard's
-      # lock (standards/pre-commit-requirements.txt), rolled out with this
-      # workflow. --only-binary: pip takes only the locked wheels and never falls
-      # back to building an sdist, whose build dependencies no hash covers.
-      # Quoted, because YAML reads the ": " in ":all: -r" as a key. The
-      # workstations' uv-tool pre-commit moves to the same version in the same wave.
+      # pre-commit, installed by hash: a bare == pin fixes the version, not the
+      # bytes or anything under it. The version and the hashes, for it and every
+      # dependency, come from the hash lock in .github/
+      # (pre-commit-requirements.txt), which is copied with this workflow.
+      # --only-binary: pip takes only the locked wheels and never falls back to
+      # building an sdist, whose build dependencies no hash covers. Quoted,
+      # because YAML reads the ": " in ":all: -r" as a key. Run the same
+      # pre-commit version on a workstation, or its hooks and this gate can
+      # disagree.
       - run: 'python -m pip install --require-hashes --only-binary :all: -r .github/pre-commit-requirements.txt'
 
       # SKIP lists hooks that CANNOT work in a fresh CI checkout - not hooks
-      # that are merely inconvenient. The only case so far is a linter whose
-      # config resolves its own imports out of the repo's node_modules, which a
-      # clean clone does not have. Each name here needs a comment in CI_SKIP
-      # saying what covers it instead, because a silently skipped hook is a
-      # gate that lies.
+      # that are merely inconvenient. A linter whose config resolves its own
+      # imports out of the repo's node_modules is one: a clean clone does not
+      # have them. Each name here needs another check that covers it, written
+      # down with the reason, because a silently skipped hook is a gate that
+      # lies.
       - run: pre-commit run --all-files --show-diff-on-failure --color=always
         env:
           SKIP: eslint
 
       # The secret scan that actually scans something - see the header. Its log
-      # must show a commit count; if it ever reads 0, this step is lying again.
+      # must show a commit count; if it ever reads 0, this step is lying.
       - name: Secret scan (full history)
         run: pre-commit run --hook-stage manual --all-files --verbose gitleaks-history

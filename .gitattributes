@@ -1,4 +1,6 @@
 # Line endings, declared once so every machine, editor and CI agent agrees.
+# Generated file: change the standard's source, not this copy. Rules of this
+# repository's own go below the marker at the end.
 #
 # WHY THIS FILE EXISTS: Git for Windows sets core.autocrlf=true system-wide, so git
 # stores LF and checks out CRLF - and says so, loudly, on every single `git add`
@@ -6,8 +8,7 @@
 # harmless and endless, and it hides real ones. Declaring the rules here makes the
 # behaviour explicit and identical on any machine, whatever its autocrlf happens to
 # be. Adding it does not rewrite history: with autocrlf=true the blobs are already
-# LF, so `git add --renormalize .` is a no-op. That was verified before rollout, not
-# assumed.
+# LF, so `git add --renormalize .` is a no-op; run it to confirm.
 
 # Normalise everything text-like to LF in the repository.
 * text=auto
@@ -75,7 +76,8 @@ Dockerfile      text eol=lf
 
 # ---------------------------------------------------------------------------
 # REPO-SPECIFIC RULES BELOW THIS LINE
-# Everything above is the shared standard and is replaced wholesale when the
-# standard is rolled out. Everything below is preserved. Merge drivers, evidence
-# trees that must never be filtered, linguist overrides - they go here.
+# Everything above is generated and is replaced whole when the file is
+# regenerated: change the standard's source, not this copy. Everything below is
+# this repository's own and is kept as it is: merge drivers, evidence trees that
+# must never be filtered, linguist overrides.
 # ---------------------------------------------------------------------------

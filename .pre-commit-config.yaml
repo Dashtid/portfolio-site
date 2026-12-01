@@ -1,57 +1,58 @@
-# Shared pre-commit core, from the shared tooling standard.
+# pre-commit hooks for this repository. Generated file: change the standard's
+# source, not this copy. A hand edit anywhere in it, the repository-specific
+# hooks at the bottom included, is lost when the file is regenerated.
 #
 # Every hook below is pinned to an exact revision, and a revision moves only once
 # its release is at least 7 days old (a security fix may move sooner). Pins move
-# in the shared standard and are rolled out from there, never edited in a
-# generated file. `pre-commit autoupdate` takes the newest tag on the day it
-# appears, so it shows what is new; it does not choose the pin.
+# in the standard's source, never in this file. `pre-commit autoupdate` takes the
+# newest tag on the day it appears, so it shows what is new; it does not choose
+# the pin.
 #
-# Adding a repository starts with a survey of the revisions it already runs:
-# gitleaks stayed pinned one patch behind until two repositories joined on
-# 2026-09-04 and turned out to be running the newer one.
+# Before a repository takes this file, compare the revisions it already runs:
+# this file replaces them, so a hook it ran at a newer revision would move back
+# to the pin here.
 #
 # Install once per clone:
 #     pre-commit install --install-hooks
 #
 # There is deliberately no `mixed-line-ending` hook. .gitattributes owns line
-# endings now, and its rule that *.ps1 stays CRLF is one that `--fix=lf` would
-# fight on every commit.
+# endings, and its rule that *.ps1 stays CRLF is one that `--fix=lf` would fight
+# on every commit.
 
 # Paths NO hook may read or rewrite.
 #
-# Some files are records, not source, and rewriting one destroys what it records.
-# Both halves of this pattern were written after damage, not before it:
+# Some files are records, not source, and rewriting one destroys what it records:
 #
-#   * a test fixture's exact bytes ARE the test. end-of-file-fixer touched a
-#     fixture file whose checksum a test verifies, and that test then failed
-#     exactly the way a real tamper would;
+#   * a test fixture's exact bytes ARE the test. end-of-file-fixer fixing the end
+#     of a fixture whose checksum a test verifies makes that test fail exactly
+#     the way a real tamper would;
 #   * in a unified diff a context line MUST begin with a space, so
-#     trailing-whitespace stripping that space is corruption. It rewrote 65 lines
-#     across two archived patches. A .sarif is a scan result, which is evidence
-#     for the same reason.
+#     trailing-whitespace stripping that space corrupts the patch. A .sarif is a
+#     scan result, which is evidence for the same reason.
 exclude: '(^|/)(tests?/fixtures|testdata|__snapshots__)/|\.(patch|diff|sarif)$|^frontend/(.*\.snap|tests/e2e/.*-snapshots/.*)$'
 
-# pre-push is in the list because three repositories declare hooks at that
-# stage (mypy, pytest, pip-audit) - and an install that omits the stage means
-# those hooks exist only as YAML. That was the case until 2026-09-04.
+# pre-push is in the list because hooks can declare that stage (mypy, pytest,
+# pip-audit), and an install that omits the stage leaves those hooks as YAML
+# that never runs.
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 
-# A hook with no `stages` of its own runs at EVERY installed stage, so until
-# 2026-09-29 the whole file suite also ran against COMMIT_EDITMSG at the
-# commit-msg stage. Two things follow, and the second one bit:
+# A hook with no `stages` of its own runs at EVERY installed stage, so without
+# default_stages the whole file suite would also run against COMMIT_EDITMSG at
+# the commit-msg stage. Two things would follow:
 #
-#   * trailing-whitespace and end-of-file-fixer were quietly rewriting the
-#     commit message, a file that is not source and not theirs to fix;
-#   * check-illegal-windows-names FAILED every commit made from a git worktree.
-#     Its pattern flags a path segment ending in a dot, and in a worktree
-#     pre-commit passes the message file as a relative path full of `../`
-#     segments - `/../` matches. Reproduced here:
+#   * trailing-whitespace and end-of-file-fixer would rewrite the commit
+#     message, a file that is not source and not theirs to fix;
+#   * check-illegal-windows-names would FAIL every commit made from a git
+#     worktree nested inside the repository. Its pattern flags a path segment
+#     ending in a dot, and there pre-commit passes the message file as a
+#     relative path with several `../` segments - `/../` matches. Without
+#     default_stages, this fails with "Illegal Windows filenames" (the message
+#     file has to exist):
 #       pre-commit run --hook-stage commit-msg \
-#         --commit-msg-filename ../some/path/COMMIT_EDITMSG \
-#         check-illegal-windows-names        # exit 1, "Illegal Windows filenames"
-#     Three agent sessions had to reach for SKIP= to commit at all, which is
-#     otherwise forbidden here - a gate that forces its own bypass is worse than
-#     no gate.
+#         --commit-msg-filename ../../some/path/COMMIT_EDITMSG \
+#         check-illegal-windows-names
+#     A commit then needs SKIP= or --no-verify, and a gate that forces its own
+#     bypass is worse than no gate.
 #
 # So file hooks default to the stages where a file list means something. The two
 # hooks that genuinely belong elsewhere name their stage themselves:
@@ -87,8 +88,8 @@ repos:
 
   # detect-private-key above reads CONTENT, so a binary key store - .p12, .pfx,
   # .jks - sails straight past it. The filename catches what content inspection
-  # cannot. Public halves (.pub) are deliberately not matched: repositories
-  # under this standard commit those on purpose.
+  # cannot. Public halves (.pub) are deliberately not matched: a public key is
+  # meant to be committed.
   - repo: local
     hooks:
       - id: forbid-key-material
@@ -97,9 +98,9 @@ repos:
         language: fail
         files: '((^|/)id_(rsa|dsa|ecdsa|ed25519)|\.(pem|key|p12|pfx|jks|keystore))$'
 
-  # A leaked credential has already cost these repositories a rotation more than
-  # once. This is the hook that stops the next one, and it is the reason the core
-  # is worth having even in a repository that holds only notes.
+  # A credential that reaches a commit has to be rotated, because the history
+  # keeps it. This is the hook that stops the commit, and it is the reason the
+  # hooks are worth having even in a repository that holds only notes.
   #
   # [i] The top-level exclude does NOT apply here: the hook ignores the
   # filenames pre-commit passes and scans the content itself. That is the right
@@ -109,13 +110,12 @@ repos:
   # [!] TWO hooks, because one of them cannot do the other's job. Upstream's
   # entry is `gitleaks git --pre-commit --staged`, which scans what is about to
   # be committed. That is exactly right at a commit and USELESS in CI, where
-  # nothing is ever staged: measured 2026-09-14, `pre-commit run --all-files`
-  # on a clean checkout reports "0 commits scanned, scanned ~0 bytes ... no
-  # leaks found" - a green pass over nothing, in a job whose own header called
-  # itself inescapable. The manual-stage twin below scans the whole history
+  # nothing is ever staged: `pre-commit run --all-files` on a clean checkout
+  # reports "0 commits scanned, scanned ~0 bytes ... no leaks found" - a green
+  # pass over nothing. The manual-stage twin below scans the whole history
   # instead and is what CI runs; --verbose is load-bearing, because without it
-  # pre-commit hides the "N commits scanned" line that would have exposed this
-  # years earlier. Same repo, same pinned rev, no second tool.
+  # pre-commit hides the "N commits scanned" line that shows whether anything
+  # was scanned. Same repo, same pinned rev, no second tool.
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
@@ -131,8 +131,9 @@ repos:
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.49.1
     hooks:
-      # Rules live in .markdownlint.jsonc. No --fix: a linter that silently
-      # rewrites prose is how "URL* / Why" became "URL*/ Why".
+      # Rules live in .markdownlint.jsonc, which turns off the rules whose fixes
+      # corrupt or move prose. No --fix even so: a fix rewrites a document at
+      # commit time, where nobody reviews the change.
       - id: markdownlint
 
   - repo: https://github.com/compilerla/conventional-pre-commit
@@ -151,12 +152,12 @@ repos:
     hooks:
       - id: ruff-check
         args: [--fix, --exit-non-zero-on-fix]
-      # types_or is pinned back to the pre-0.16 set on purpose. ruff-pre-commit
-      # v0.16 added `markdown`, so ruff format silently began rewriting the
-      # ```python fences inside every .md file -- collapsing hand-aligned
-      # comment columns in documentation examples that were shaped that way
-      # deliberately. Prose is markdownlint's job; this hook formats code.
-      # Drop the override only as a deliberate decision, not by accident.
+      # types_or is pinned back to the pre-0.16 set on purpose. From v0.16,
+      # ruff-pre-commit's own set includes `markdown`, and with it ruff format
+      # rewrites the ```python fences inside every .md file -- collapsing
+      # hand-aligned comment columns in documentation examples that are shaped
+      # that way deliberately. Prose is markdownlint's job; this hook formats
+      # code. Drop the override only as a deliberate decision, not by accident.
       - id: ruff-format
         types_or: [python, pyi, jupyter]
 
@@ -174,29 +175,27 @@ repos:
   # [!] THIS HOOK IS STRICTER IN CI THAN ON YOUR MACHINE, AND SILENTLY SO.
   # actionlint shells out to shellcheck for every `run:` block, but only when
   # shellcheck is on PATH - and it says nothing when it is not. GitHub's runner
-  # images ship shellcheck; Windows dev boxes here do not. So the hook passes
-  # locally, the gate goes red on push, and the diff is identical. That is
-  # exactly how one repository here earned this workflow on a local pass and then
-  # failed its first CI run with 38 findings (2026-09-06).
+  # images ship shellcheck; a Windows workstation usually does not. So the hook
+  # passes locally, the gate goes red on push, and the diff is identical.
   #
-  # To reproduce CI locally, APPEND (never prepend - it shadows python) the
-  # shellcheck-py hook's own binary to PATH:
+  # To reproduce CI locally, put shellcheck on PATH. Where this file also has
+  # the shellcheck-py hook, APPEND (never prepend - it shadows python) that
+  # hook's own binary:
   #   export PATH="$PATH:$HOME/.cache/pre-commit/<shellcheck repo dir>/py_env-python3.14/Scripts"
   # Find the directory with:
   #   grep -rl shellcheck ~/.cache/pre-commit/*/.pre-commit-hooks.yaml
   - repo: https://github.com/rhysd/actionlint
-    # v1.7.8+ dropped ubuntu-20.04/windows-2019 as valid labels and remapped
-    # the -latest aliases; nothing here used the dropped ones.
+    # From v1.7.8 ubuntu-20.04 and windows-2019 are no longer valid labels and
+    # the -latest aliases are remapped, so a workflow naming either fails here.
     rev: v1.7.12
     hooks:
       - id: actionlint
 
   # ---------------------------------------------------------------------------
   # REPO-SPECIFIC HOOKS BELOW THIS LINE
-  # EVERYTHING in this file is generated - the block below the marker comes
-  # from the shared standard (standards/repo/<this repo>.yaml), and a hand edit
-  # HERE is overwritten on the next rollout. Edit it THERE, then re-run
-  #     python standards/rollout.py --apply
+  # Generated too: the hooks below are this repository's own, kept with the
+  # standard's source, and a hand edit here is lost when the file is
+  # regenerated. Change the source, not this copy.
   # ---------------------------------------------------------------------------
 
   - repo: local
@@ -214,9 +213,9 @@ repos:
         language: pygrep
         types: [text]
 
-  # pre-commit/mirrors-prettier is ARCHIVED (April 2024, frozen at a prettier 4
-  # alpha); rbubley/mirrors-prettier is the maintained community fork tracking
-  # stable releases. The executed prettier version stays pinned by
+  # pre-commit/mirrors-prettier is ARCHIVED, frozen at a prettier 4 alpha;
+  # rbubley/mirrors-prettier is the maintained community fork tracking stable
+  # releases. The executed prettier version stays pinned by
   # additional_dependencies either way.
   - repo: https://github.com/rbubley/mirrors-prettier
     rev: v3.10.1
@@ -232,18 +231,18 @@ repos:
   # fresh clone does not have, and which additional_dependencies below CANNOT
   # supply, because those install into pre-commit's own node env. Without it the
   # hook dies with ERR_MODULE_NOT_FOUND on any eslint version. CI does not paper
-  # over this: rollout.py's CI_SKIP drops the hook from the pre-commit workflow
+  # over this: .github/workflows/pre-commit.yml skips this hook (its SKIP list),
   # and ci-cd.yml lints the frontend for real, with `npm ci` and then
-  # `npm run --if-present lint`. Verified 2026-09-29 that the lint script exists
-  # on origin/main - with --if-present, a missing script would have made that a
-  # gate that lies.
+  # `npm run --if-present lint`. That needs the lint script in
+  # frontend/package.json: with --if-present, a missing script makes it a gate
+  # that lies.
   #
   # Read these from frontend/package-lock.json, NOT from package.json. A hook
-  # installs one exact version, so a RANGE is not something it can match: on
-  # 2026-09-29 package.json asked for @typescript-eslint/parser ^8.48.0 while the
-  # lock resolved 8.70.1, and this file was pinning 8.64.0 - three different
-  # answers, and the hook was linting with a different parser than the gate that
-  # blocks the merge. Pin what the lock holds at the moment of the re-roll.
+  # installs one exact version, so a RANGE is not something it can match:
+  # package.json asks for a range of @typescript-eslint/parser and the lock
+  # resolves one version in it, and a pin taken from anywhere but the lock
+  # lints with a different parser than the gate that blocks the merge. Pin what
+  # the lock holds whenever these move.
   - repo: https://github.com/pre-commit/mirrors-eslint
     rev: v10.15.0
     hooks:
@@ -251,11 +250,11 @@ repos:
         files: ^frontend/.*\.(js|ts|vue)$
         # The mirror's own manifest sets types: [javascript], and pre-commit ANDs
         # that with `files`. identify tags .ts as [text, ts] and .vue as
-        # [text, vue], so until 2026-10-11 this hook linted .js only and a .ts or
-        # .vue commit printed "(no files to check)Skipped". types: [file] replaces
-        # the manifest filter and leaves the choice to `files`. types_or alone
-        # does NOT fix it - the manifest's types still applies on top (tested in
-        # a scratch repo: js only with types_or, js+ts+vue with types: [file]).
+        # [text, vue], so under the manifest's filter this hook lints .js only and
+        # a .ts or .vue commit prints "(no files to check)Skipped". types: [file]
+        # replaces the manifest filter and leaves the choice to `files`. types_or
+        # alone does NOT fix it - the manifest's types still applies on top (js
+        # only with types_or, js+ts+vue with types: [file]).
         types: [file]
         exclude: ^frontend/public/sw\.js$
         args: ['--fix', '--config', 'frontend/eslint.config.js']
@@ -270,21 +269,20 @@ repos:
           - vue-eslint-parser@10.4.0
           - typescript@5.9.3
 
-  # mypy follows backend/pyproject.toml's dev pin (mypy==2.4.1 since
-  # 2026-11-08, 2.4.0 before). This hook is the only mypy CI runs (pre-commit.yml), so a
-  # different version here makes CI and a local `mypy app` disagree. 2.0 turned
-  # --strict-bytes and --local-partial-types on by default; the backend passed
-  # both unchanged (2026-10-20: this hook at v2.4.0 over every backend file, and
-  # `mypy app` 2.4.0 in the full venv). Move this rev with the dev pin.
+  # mypy follows backend/pyproject.toml's dev pin. This hook is the only mypy CI
+  # runs (pre-commit.yml), so a different version here makes CI and a local
+  # `mypy app` disagree. From 2.0, mypy turns --strict-bytes and
+  # --local-partial-types on by default, and the backend passes with both. Move
+  # this rev with the dev pin.
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.4.1
     hooks:
       - id: mypy
         files: ^backend/.*\.py$
         # Type-check against what the backend runs: these follow
-        # backend/requirements.txt. Unpinned, the hook env had resolved fastapi
-        # 0.156.1 while the app ran 0.136.3 (2026-10-21). The passlib and
-        # python-jose stubs went on 2026-11-06: the backend uses pyjwt now.
+        # backend/requirements.txt. Unpinned, the hook env resolves the newest
+        # fastapi, not the one the app runs. The backend uses pyjwt, so there
+        # are no passlib or python-jose stubs here.
         additional_dependencies:
           - fastapi==0.136.3
           - pydantic==2.14.4

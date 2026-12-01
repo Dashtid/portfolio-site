@@ -2,8 +2,9 @@
 # JetBrains and most editors without a plugin. Pairs with .gitattributes: that file
 # decides what lands in git, this one decides what the editor types.
 #
-# Shared tooling standard. Do not add repo-specific rules above the marker at the
-# bottom of this file - the block above it is overwritten on rollout.
+# Generated file: change the standard's source, not this copy. Repo-specific
+# rules go below the marker at the bottom of this file; the block above it is
+# replaced whole when the file is regenerated.
 root = true
 
 [*]
@@ -51,7 +52,8 @@ trim_trailing_whitespace = false
 
 # ---------------------------------------------------------------------------
 # REPO-SPECIFIC RULES BELOW THIS LINE
-# Everything above is the shared standard and is replaced wholesale when the
-# standard is rolled out. Everything below is preserved. Put anything that is
-# true of this repository and not of the others down here.
+# Everything above is generated and is replaced whole when the file is
+# regenerated: change the standard's source, not this copy. Everything below is
+# this repository's own and is kept as it is: settings for this repository
+# only.
 # ---------------------------------------------------------------------------
