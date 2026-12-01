@@ -147,7 +147,7 @@ repos:
   # block, which is where Python tooling config lives; passing them here would
   # silently override a repository that meant something different.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.5
+    rev: v0.17.6
     hooks:
       - id: ruff-check
         args: [--fix, --exit-non-zero-on-fix]
@@ -287,5 +287,5 @@ repos:
         # python-jose stubs went on 2026-11-06: the backend uses pyjwt now.
         additional_dependencies:
           - fastapi==0.136.3
-          - pydantic==2.14.3
+          - pydantic==2.14.4
           - starlette==1.10.0
