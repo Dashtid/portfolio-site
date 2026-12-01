@@ -53,38 +53,48 @@ Only the current `main` branch is supported. Older versions are not patched.
 
 ## Accepted Dependency-Audit Residuals
 
-Reviewed **2026-11-30**, superseding the 2026-11-23, 2026-11-15, 2026-10-20,
-2026-09-29 and 2026-09-20 reviews and the 2026-08-07 list before them (see the
-notes at the end).
+Reviewed **2026-12-01**, superseding the 2026-11-30, 2026-11-23, 2026-11-15,
+2026-10-20, 2026-09-29 and 2026-09-20 reviews and the 2026-08-07 list before
+them (see the notes at the end).
 
-On 2026-11-30, `npm audit` reports **7 entries (all moderate), which are 2
-advisories**: minimatch and glob. npm counts one advisory once per dependency
-node, so the entry count is not a finding count. `npm audit --omit=dev`
-reports **0** — none of this reaches the deployed frontend or the backend.
+On 2026-12-01, `npm audit` reports **8 entries (7 moderate, 1 critical),
+which are 4 advisories**: one for minimatch, one for cross-spawn and two for
+glob. npm lists one entry per package name, including each package that only
+depends on a vulnerable one, so the entry count is not a finding count.
+`npm audit --omit=dev` reports **0** — none of this reaches the deployed
+frontend or the backend.
 
-minimatch has an entry below. glob
+minimatch and cross-spawn have entries below, and glob's GHSA-qxr8-q827-836c
+is covered in the minimatch entry. glob
 ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), in
 glob 13.0.6 and `workbox-build`'s 11.1.0) has none: GitHub auto-dismissed its
 development-scope Dependabot alert, #246, which now answers HTTP 410 ("Alert
-number 246 has been withdrawn"). On 2026-11-30 the advisory began naming glob
-13.0.7 as the fix for 9.0.0 to 13.0.6. `js-beautify` 2.0.3 asks for
-`^13.0.6`, which 13.0.7 meets, and `workbox-build` 7.4.1 for `^11.0.1`, which
-no fixed release meets. No Dependabot alert is open. The nine advisories that
-left the audit since 2026-11-15 are listed in the dated note at the end.
+number 246 has been withdrawn"), and auto-dismissed it again as #251 on
+2026-12-01. On 2026-11-30 the advisory began naming glob 13.0.7 as the fix
+for 9.0.0 to 13.0.6. `js-beautify` 2.0.3 asks for `^13.0.6`, which 13.0.7
+meets, and `workbox-build` 7.4.1 for `^11.0.1`, which no fixed release meets.
+On 2026-12-01 three Dependabot alerts are open: #250 (GHSA-qxr8-q827-836c,
+glob 13.0.6), #252 (GHSA-ghv9-86vm-4v8m, cross-spawn 7.0.6) and #253
+(GHSA-c859-jr93-m5j4, minimatch 10.2.6). The nine advisories that left the
+audit since 2026-11-15 are listed in the dated note at the end.
 
-glob's advisory needs a caller that passes glob an `AbortSignal`: an aborted
-walk rejects but goes on reading directories. Nothing here passes one
-(checked 2026-11-24 by searching each consumer's installed code for
+glob's GHSA-3g3m-2fjr-6pw4 needs a caller that passes glob an `AbortSignal`:
+an aborted walk rejects but goes on reading directories. Nothing here passes
+one (checked 2026-11-24 by searching each consumer's installed code for
 `signal`). `workbox-build` 7.4.1 calls `globSync()` during `build:ssg`, and
 `js-beautify` 2.0.3 loads it only in its command-line tool, which nothing
 here runs.
 
-Both advisories are listed in
+minimatch's GHSA-g3hv-75wg-m249 and glob's GHSA-3g3m-2fjr-6pw4 are listed in
 [`frontend/osv-scanner.toml`](frontend/osv-scanner.toml) until 2027-02-24.
 OpenSSF Scorecard's Vulnerabilities check runs OSV-Scanner over
 `frontend/package-lock.json`, and OSV-Scanner skips the IDs that file lists,
 so the check does not count them. Each entry lapses on that date, and the
 check counts its advisory again until the entry is re-checked and renewed.
+The file does not list GHSA-c859-jr93-m5j4, GHSA-qxr8-q827-836c or
+GHSA-ghv9-86vm-4v8m, which OSV has carried since 2026-12-01, so on that day
+the check counts those three and Scorecard's code-scanning alert 69 is open
+again.
 
 Code-scanning alert 120 needs no entry: Trivy opened it on 2026-11-17 for
 `picomatch` 4.0.7 and CVE-2026-112366 (ReDoS through single-branch repeated
@@ -165,17 +175,19 @@ Checked **2026-11-30**.
   (the global pattern cache keeps large expansions and can exhaust the heap;
   11.0.3 to 11.0.7, fixed in 11.0.8) covers no installed copy: 10.2.6 is below
   its range, and 11.0.8 and 11.0.9 are past it. Only the inlined 11.0.5 is
-  inside it. Like GHSA-cf2h-pxjq-68xw, both are repository advisories that
-  GitHub's global advisory database does not list on 2026-11-30, so no scanner
-  reports them.
+  inside it. GitHub's global advisory database has listed
+  GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 since
+  2026-12-01. Of the installed copies only 10.2.6 is inside one of them
+  (GHSA-c859-jr93-m5j4, which Dependabot alert #253 reports); no scanner sees
+  the inlined 11.0.5.
 - isaacs/minimatch published
   [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w)
   on 2026-11-30 (low: an options object with its own `__proto__` key, as
   `JSON.parse` returns one, changes the matcher that `minimatch()` caches for
   later calls with the same pattern and default options; 11.0.6 to 11.0.9,
   fixed in 11.0.10, published the same day). It covers the four 11.0.8 copies
-  and the 11.0.9 one, and the global database does not list it either. No
-  caller here builds minimatch options from parsed JSON: eslint and
+  and the 11.0.9 one; the global database does not list it on 2026-12-01.
+  No caller here builds minimatch options from parsed JSON: eslint and
   `@eslint/config-array` construct `Minimatch` with constant options, which
   bypasses that cache, and `@typescript-eslint/typescript-estree` calls
   `minimatch()` with `{ dot: true }`. The 11.0.9 copy and the 11.0.8 under
@@ -203,8 +215,10 @@ Checked **2026-11-30**.
   loads 13.0.6 only in its command-line tool, which nothing here runs;
   `workbox-build`'s `globSync()` gets the relative `globIgnores` literals in
   `vite.config.ts` and the two names `generateSW()` adds; and `rimraf` 3.0.2,
-  under `@lhci/cli`'s `chrome-launcher`, calls 7.2.3 with no `ignore`. The
-  global database lists none of these three advisories on 2026-11-30.
+  under `@lhci/cli`'s `chrome-launcher`, calls 7.2.3 with no `ignore`. Since
+  2026-12-01 the global database lists GHSA-qxr8-q827-836c, rated moderate
+  there, and Dependabot alert #250 reports it against `glob` 13.0.6; on that
+  day it lists neither GHSA-86h8-372j-hxmj nor GHSA-c6wh-w8c3-cv3g.
 - **An override was tried and does not work.** The override
   `"minimatch@>=7.0.0 <11.0.1": "11.0.1"` moves only the 10.2.6 copy, passes
   `npm ci` and the npm 11.6.1 `ci --dry-run` gate, and leaves the lint output,
@@ -225,11 +239,38 @@ Checked **2026-11-30**.
   `^3.0.2`), and `glob` 13.x for `^10.2.2` (under `js-beautify`). Re-check
   too when a `glob` release, or a `@sentry/bundler-plugins` release on a newer
   `glob`, has a bundle that inlines minimatch 11.0.8 or later; when the lock
-  moves the 11.x copies to 11.0.10 or later; and when GHSA-c859-jr93-m5j4
-  (10.2.6), GHSA-3924-r96c-gp9w (the 11.x copies), GHSA-86h8-372j-hxmj
-  (path-scurry 2.0.2 and 3.0.0), GHSA-c6wh-w8c3-cv3g (`glob` 13.0.6, 11.1.0
-  and 7.2.3) or GHSA-qxr8-q827-836c (`glob` 13.0.6) reaches the global
-  database, where Dependabot would raise it.
+  moves the 11.x copies to 11.0.10 or later; and when GHSA-3924-r96c-gp9w
+  (the 11.x copies), GHSA-86h8-372j-hxmj (path-scurry 2.0.2 and 3.0.0) or
+  GHSA-c6wh-w8c3-cv3g (`glob` 13.0.6, 11.1.0 and 7.2.3) reaches the global
+  database, where Dependabot would raise it. GHSA-c859-jr93-m5j4 (10.2.6) and
+  GHSA-qxr8-q827-836c (`glob` 13.0.6) reached it on 2026-12-01.
+
+### cross-spawn — command injection on Windows batch files (fix pending)
+
+Checked **2026-12-01**.
+
+- [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+  (CVE-2026-137199), critical, published 2026-12-01: on Windows,
+  `cross-spawn` runs a batch file through `cmd.exe`, and a crafted argument to
+  a batch file that forwards its arguments can break out of its quoting and
+  run commands. Releases below 6.0.7 and 7.0.0 to 7.0.6 are affected; 6.0.7
+  and 7.1.0 (both 2026-11-28) fix it. Dependabot alert #252 reports it.
+- One copy is installed, `cross-spawn@7.0.6` (dev-only), and two packages ask
+  for it with `^7.0.6`: `eslint`, which spawns through it only for `--init`,
+  `--mcp`, `--inspect-config` and `--env-info`, and `foreground-child`, which
+  `workbox-build`'s `glob` 11.1.0 uses only in its command-line tool and which
+  calls it only on Windows. Neither gets an argument from outside: no visitor
+  input, CMS row or API response reaches a spawn, CI runs on Linux, and the
+  built site does not contain the package.
+- `playwright-core` 1.65.1 also inlines a `cross-spawn` older than 7.1.0 in
+  `lib/utilsBundle.js`, which no scanner sees and no lock move reaches. Only
+  the bundled MCP SDK's `StdioClientTransport` calls it, and nothing in
+  `playwright` or `playwright-core` uses that class.
+- **Fix:** move the lock to 7.1.x in place, inside those `^7.0.6` ranges, once
+  a 7.1 release is 7 days old, the minimum age for new releases here. 7.1.0
+  reaches it on 2026-12-05T18:48Z and 7.1.2 on 2026-12-06T03:57Z. The copy
+  inlined in `playwright-core` stays until a Playwright release bundles 7.1.0
+  or later.
 
 ### Scorecard image — a tag the action's commit pin does not fix (accepted)
 
@@ -362,6 +403,15 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
 
 ### What changed since 2026-08-07, and the lesson
 
+- **2026-12-01:** GitHub's global advisory database began listing five
+  advisories this file had described as repository advisories:
+  GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75,
+  GHSA-qxr8-q827-836c and GHSA-6jpm-p5cq-9q44. Dependabot alerts #253
+  (minimatch 10.2.6) and #250 (`glob` 13.0.6) report two of them,
+  GHSA-cf2h-pxjq-68xw and GHSA-hqmv-qgp3-jx75 cover only the minimatch copies
+  that `glob` bundles inline, and terser 5.51.4 is past GHSA-6jpm-p5cq-9q44.
+  The same day it published GHSA-ghv9-86vm-4v8m, which covers the installed
+  cross-spawn 7.0.6 (alert #252; see its entry).
 - **2026-11-30:** `@sentry/vite-plugin` 11.15.0 and its
   `@sentry/bundler-plugins` 11.15.0 call Sentry through the `sentry` CLI SDK,
   so `@sentry/cli`, its platform packages and its install script left the
