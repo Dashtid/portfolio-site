@@ -14,9 +14,10 @@
  *    default splitting. Both are silently mutable — this check is the gate.
  * 2. The SW precache must exclude Admin* chunks (single-user bundle; the
  *    admin-table-as-public-surface trap) and MUST include the
- *    ExperienceDetail chunk (offline navigations fall back to the shell,
- *    which needs that chunk to render the retry UI instead of dead-ending
- *    in the stale-chunk reload loop — see the workbox globIgnores comment).
+ *    ExperienceDetail chunk (experience pages are left to the network, and
+ *    an offline in-app navigation to one needs that chunk to render the
+ *    retry UI instead of dead-ending in the stale-chunk reload — see the
+ *    workbox globIgnores comment).
  * 3. No <style> block or style attribute the CSP does not cover.
  * 4. No excluded repository name and no listed certification or standard
  *    name may appear in the baked pages. This is the only check that sees
@@ -82,7 +83,7 @@ if (adminInPrecache.length > 0) {
   fail(`Admin chunks leaked into the SW precache: ${[...new Set(adminInPrecache)].join(', ')}`)
 }
 if (!/ExperienceDetail-[A-Za-z0-9_-]+\.js/.test(sw)) {
-  fail('ExperienceDetail chunk missing from the SW precache — offline navigations will dead-end')
+  fail('ExperienceDetail chunk missing from the SW precache — offline in-app navigation dead-ends')
 }
 
 // 3. CSP: style-src is hash-locked (no 'unsafe-inline' since 2026-09-04), so

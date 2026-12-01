@@ -355,13 +355,16 @@ export default defineConfig({
           '**/Admin*',
           // The 8 prerendered experience pages were ~248KB of
           // precache whose revision hashes churn every deploy — returning
-          // visitors re-downloaded all of them each time. Deliberate
-          // offline trade: navigations now fall back to the precached
-          // index.html shell, where the (still-precached) ExperienceDetail
-          // chunk renders either api-cache data (<=5 min old) or the
-          // designed amber retry state. The chunk MUST stay in the
-          // precache — without it an offline navigation dead-ends in
-          // main.ts's stale-chunk reload loop instead of the retry UI.
+          // visitors re-downloaded all of them each time. Their navigations
+          // are left to the network (see navigateFallbackDenylist below), so
+          // opening one directly while offline shows the browser's offline
+          // page. An in-app navigation to one is a client route change: the
+          // (still-precached) ExperienceDetail chunk renders either api-cache
+          // data (<=5 min old) or the designed amber retry state. The chunk
+          // MUST stay in the precache — without it an offline in-app
+          // navigation cannot load the page's code: main.ts's stale-chunk
+          // handler reloads the page the visitor is on, and the navigation
+          // dead-ends there instead of reaching the retry UI.
           '**/experience/*.html',
           // The bare /admin shell (emitted in onFinished): pointless weight
           // in every public visitor's precache, and admin must always hit
@@ -390,7 +393,12 @@ export default defineConfig({
         // with the precached homepage shell — it must reach the Vercel edge,
         // which rewrites /admin/* to the bare admin.html (empty app div, no
         // hydration mismatch, no homepage flash).
-        navigateFallbackDenylist: [/\/[^/]+\.[a-z0-9]+$/i, /^\/cv$/, /^\/admin/],
+        // /experience/ is denylisted because its pages are not precached
+        // (globIgnores above): the fallback would answer them, online as well
+        // as offline, with index.html, the homepage's prerendered markup — a
+        // homepage flash, a hydration mismatch and the page's own baked state
+        // unused. The network serves each its own prerendered page.
+        navigateFallbackDenylist: [/\/[^/]+\.[a-z0-9]+$/i, /^\/cv$/, /^\/admin/, /^\/experience\//],
         // Runtime caching strategies
         runtimeCaching: [
           {
