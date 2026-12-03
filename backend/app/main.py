@@ -121,6 +121,11 @@ BODY_SIZE_CAPS = {
 BODY_READ_GRACE_SECONDS = 10.0
 BODY_READ_MIN_RATE = 32 * 1024
 
+# Past the cap or the deadline, the rest of the body is read and dropped until
+# the client hangs up. Once more than BODY_DRAIN_LIMIT bytes have been dropped,
+# downstream gets http.disconnect instead and nothing more is read.
+BODY_DRAIN_LIMIT = MAX_BODY_SIZE
+
 
 def _bears_valid_token(request: Request) -> bool:
     """True when the request carries a JWT that passes signature+expiry.
@@ -192,8 +197,10 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
         # propagate, not send the request through the app a second time.
         if declared is not None and declared > max_body_size:
             return self._oversize_response(max_body_size)
-        if declared == 0 or (content_length is None and "transfer-encoding" not in request.headers):
-            # No body to read.
+        if "transfer-encoding" not in request.headers and (declared == 0 or content_length is None):
+            # No body to read. Transfer-Encoding takes precedence over
+            # Content-Length (h11 reads a chunked body sent with
+            # Content-Length: 0), so with it the body is always counted.
             return await call_next(request)
 
         # A body is coming: wrap the receive callable so we tally each chunk
@@ -204,8 +211,19 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
         timed_out = False
         body_done = False
         bytes_seen = 0
+        drained = 0
         original_receive = request.receive
         started = asyncio.get_running_loop().time()
+
+        async def drain() -> Message:
+            """Drop body chunks until the disconnect or past BODY_DRAIN_LIMIT bytes."""
+            nonlocal drained
+            while drained <= BODY_DRAIN_LIMIT:
+                message = await original_receive()
+                if message.get("type") != "http.request":
+                    return message
+                drained += len(message.get("body", b""))
+            return {"type": "http.disconnect"}
 
         async def counting_receive():
             nonlocal bytes_seen, oversize, timed_out, body_done
@@ -218,10 +236,7 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
                 # comes. Anything listening for the disconnect (starlette
                 # 1.8's FileResponse does) would otherwise get a body chunk,
                 # and BaseHTTPMiddleware raises on it.
-                message = await original_receive()
-                while message.get("type") == "http.request":
-                    message = await original_receive()
-                return message
+                return await drain()
             deadline = started + BODY_READ_GRACE_SECONDS + bytes_seen / BODY_READ_MIN_RATE
             try:
                 async with asyncio.timeout_at(deadline):

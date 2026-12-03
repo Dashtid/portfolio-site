@@ -134,6 +134,20 @@ class PacedClient(ChunkedClient):
         return await super().receive()
 
 
+class EndlessClient(ChunkedClient):
+    """A ChunkedClient that sends `chunk` on every receive() and never hangs up."""
+
+    def __init__(self, chunk: bytes) -> None:
+        super().__init__([chunk])
+
+    async def receive(self) -> Message:
+        # One suspension per message, as a socket read has, so a test's
+        # timeout can still stop a reader that never ends.
+        await asyncio.sleep(0)
+        self.handed_out += 1
+        return {"type": "http.request", "body": self.chunks[0], "more_body": True}
+
+
 class TestChunkedBodyPastTheCap:
     """After its terminal frame the middleware passes on only the disconnect."""
 
@@ -222,6 +236,46 @@ class TestChunkedBodyPastTheCap:
         assert json.loads(client.body) == {
             "detail": "Request body too large. Maximum size is 16 KB."
         }
+
+    @pytest.mark.asyncio
+    async def test_the_drain_stops_reading_once_past_its_limit(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """1 KB chunks without end to a 16 KB-capped path, and no hang-up.
+
+        The receive() after the terminal frame drops chunks only until more
+        than BODY_DRAIN_LIMIT bytes are gone, then returns http.disconnect
+        without reading on, so the request ends after a bounded read.
+        """
+        drain_limit = 64 * 1024
+        monkeypatch.setattr("app.main.BODY_DRAIN_LIMIT", drain_limit)
+        path = "/api/v1/analytics/track/pageview"
+        cap = BODY_SIZE_CAPS[path]
+        client = EndlessClient(b"e" * 1024)
+        received: list[Message] = []
+
+        async def downstream(scope: Scope, receive: Receive, send: Send) -> None:
+            while True:
+                message = await receive()
+                received.append(message)
+                if not message.get("more_body", False):
+                    break
+            received.append(await receive())
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"handler ran"})
+
+        async with asyncio.timeout(10):
+            await BodySizeLimitMiddleware(downstream)(
+                _chunked_scope("POST", path), client.receive, client.send
+            )
+
+        assert client.status == 413
+        assert received[-2:] == [
+            {"type": "http.request", "body": b"", "more_body": False},
+            {"type": "http.disconnect"},
+        ]
+        # The cap and the drain limit, each passed by at most one chunk.
+        assert client.handed_out * 1024 <= cap + drain_limit + 2 * 1024
 
     @pytest.mark.asyncio
     async def test_static_get_with_a_chunked_body_past_the_cap_serves_the_whole_file(self):
@@ -317,6 +371,35 @@ class TestAnonymousJsonBodyCaps:
             await BodySizeLimitMiddleware(downstream)(
                 _chunked_scope("POST", path), client.receive, client.send
             )
+
+        assert client.status == 413
+        assert handed_down <= 16 * 1024
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", PATHS)
+    async def test_chunked_body_beside_content_length_zero_is_413(self, path: str):
+        """100 KB chunked with a Content-Length: 0 header: still counted, cut at 16 KB.
+
+        Transfer-Encoding takes precedence, and h11 reads the chunked body;
+        httptools refuses the header pair before the app sees the request.
+        """
+        handed_down = 0
+
+        async def downstream(scope: Scope, receive: Receive, send: Send) -> None:
+            nonlocal handed_down
+            while True:
+                message = await receive()
+                handed_down += len(message.get("body", b""))
+                if not message.get("more_body", False):
+                    break
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"handler ran"})
+
+        scope = _chunked_scope("POST", path)
+        scope["headers"].append((b"content-length", b"0"))
+        client = ChunkedClient([b"a" * 1024] * 100, hangs_up=True)
+        async with asyncio.timeout(10):
+            await BodySizeLimitMiddleware(downstream)(scope, client.receive, client.send)
 
         assert client.status == 413
         assert handed_down <= 16 * 1024
