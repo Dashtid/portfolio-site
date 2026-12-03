@@ -269,11 +269,11 @@ repos:
           - vue-eslint-parser@10.4.0
           - typescript@5.9.3
 
-  # mypy follows backend/pyproject.toml's dev pin. This hook is the only mypy CI
-  # runs (pre-commit.yml), so a different version here makes CI and a local
-  # `mypy app` disagree. From 2.0, mypy turns --strict-bytes and
-  # --local-partial-types on by default, and the backend passes with both. Move
-  # this rev with the dev pin.
+  # mypy follows backend/pyproject.toml's dev pin. CI runs mypy twice: this hook
+  # in pre-commit.yml, without the backend's [tool.mypy] settings, and
+  # backend-quality in ci-cd.yml, with them; a different rev here makes the two
+  # disagree. From 2.0, mypy turns --strict-bytes and --local-partial-types on by
+  # default, and the backend passes with both. Move this rev with the dev pin.
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.4.1
     hooks:
