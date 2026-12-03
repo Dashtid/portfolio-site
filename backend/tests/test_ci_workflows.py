@@ -272,6 +272,18 @@ def test_the_postgres_job_installs_what_backend_quality_installs() -> None:
     ]
 
 
+def test_backend_quality_type_checks_with_the_mypy_settings_in_pyproject() -> None:
+    steps = _load("ci-cd.yml")["jobs"]["backend-quality"]["steps"]
+    names = [step.get("name") for step in steps]
+    [mypy] = [step for step in steps if step.get("name") == "Type-check with mypy"]
+    # Only a name and a run: it runs in the job's working directory, backend/,
+    # and a type error fails the job. With no arguments mypy reads the files
+    # to check and its settings from [tool.mypy] in pyproject.toml.
+    assert set(mypy) == {"name", "run"}
+    assert mypy["run"] == "mypy"
+    assert names.index("Install dependencies") < names.index("Type-check with mypy")
+
+
 def test_the_backend_deploy_waits_for_the_postgres_suite() -> None:
     deploy = _load("ci-cd.yml")["jobs"]["deploy-backend"]
     assert "backend-postgres" in deploy["needs"]

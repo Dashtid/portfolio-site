@@ -32,6 +32,10 @@ npm run dev
 # Backend (1927 tests collected on 2026-11-30, 95% coverage floor)
 cd backend && uv run pytest
 
+# Type-check with the settings CI's backend-quality job uses ([tool.mypy] in
+# pyproject.toml); the pre-commit mypy hook runs without them
+cd backend && uv run mypy
+
 # Backend on PostgreSQL 17, like CI's backend-postgres job, which pins the
 # image by digest. The suite drops all tables in the TEST_DATABASE_URL
 # database, whose name must start or end with "test". The image first

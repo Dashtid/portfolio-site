@@ -263,6 +263,11 @@ jobs:
           ruff check .
           ruff format --check .
 
+      - name: Type-check with mypy
+        # No arguments: the files to check and the settings come from
+        # [tool.mypy] in backend/pyproject.toml.
+        run: mypy
+
       - name: Run tests
         run: pytest tests/ -v --cov=app --cov-report=xml --cov-report=term --junitxml=pytest-report.xml
         env:
