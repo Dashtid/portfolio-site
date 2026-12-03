@@ -84,26 +84,6 @@ def test_documents_response_structure(client: TestClient):
 class TestDocumentsEndpoints:
     """Extended tests for documents API endpoints."""
 
-    def test_documents_router_exists(self):
-        """Test that documents router is properly configured."""
-        from app.api.v1.documents import router
-
-        assert router is not None
-
-    def test_document_model_exists(self):
-        """Test that Document model is importable."""
-        from app.models.document import Document
-
-        assert Document is not None
-
-    def test_document_schemas_exist(self):
-        """Test that document schemas are importable."""
-        from app.schemas.document import DocumentCreate, DocumentResponse, DocumentUpdate
-
-        assert DocumentCreate is not None
-        assert DocumentResponse is not None
-        assert DocumentUpdate is not None
-
     def test_get_documents_returns_list(self, client: TestClient):
         """Test GET /documents/ returns a list."""
         response = client.get("/api/v1/documents/")
@@ -114,12 +94,6 @@ class TestDocumentsEndpoints:
         """Test GET /documents/{id} returns 404 for non-existent document."""
         response = client.get("/api/v1/documents/non-existent-id-12345")
         assert response.status_code == 404
-
-    def test_documents_logger_exists(self):
-        """Test that documents module has logger configured."""
-        from app.api.v1.documents import logger
-
-        assert logger is not None
 
 
 class TestDocumentsEdgeCases:

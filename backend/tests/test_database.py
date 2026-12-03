@@ -17,8 +17,6 @@ from sqlalchemy.exc import StatementError
 from alembic import command  # type: ignore[attr-defined, unused-ignore]
 from app.config import settings
 from app.database import (
-    AsyncSessionLocal,
-    Base,
     _engine_kwargs,
     _slow_query_after,
     engine,
@@ -27,23 +25,6 @@ from app.database import (
 from app.models.analytics import PageView
 
 _BACKEND_DIR = Path(__file__).resolve().parent.parent
-
-
-class TestDatabaseModule:
-    """Tests for database module components."""
-
-    def test_engine_exists(self):
-        """Test that async engine is created."""
-        assert engine is not None
-
-    def test_session_factory_exists(self):
-        """Test that async session factory is created."""
-        assert AsyncSessionLocal is not None
-
-    def test_base_class_exists(self):
-        """Test that Base class for models exists."""
-        assert Base is not None
-        assert hasattr(Base, "metadata")
 
 
 class TestGetDb:

@@ -3,7 +3,6 @@ Tests for analytics API module
 """
 
 import asyncio
-import logging
 import re
 from datetime import date
 from typing import Any
@@ -13,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.api.v1.analytics import _referrer_host, logger, router
+from app.api.v1.analytics import _referrer_host, router
 from app.config import settings
 from app.main import PAGE_VIEW_RETENTION
 from app.models.analytics import PageView
@@ -35,15 +34,6 @@ def _stored(*columns: Any) -> list[tuple[Any, ...]]:
 
 class TestAnalyticsModule:
     """Tests for analytics module setup."""
-
-    def test_router_exists(self):
-        """Test that router is defined."""
-        assert router is not None
-
-    def test_logger_exists(self):
-        """Test that logger is defined."""
-        assert logger is not None
-        assert isinstance(logger, logging.Logger)
 
     def test_router_has_active_routes(self):
         """Test that router has active analytics routes."""

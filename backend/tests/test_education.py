@@ -109,28 +109,6 @@ def test_get_education_empty_list(client: TestClient):
 class TestEducationEndpoints:
     """Additional tests for education endpoints."""
 
-    def test_education_router_exists(self):
-        """Test that education router is properly configured."""
-        from app.api.v1.education import router  # noqa: PLC0415
-
-        assert router is not None
-        assert router.prefix == "/education"
-
-    def test_education_model_exists(self):
-        """Test that Education model is importable."""
-        from app.models.education import Education  # noqa: PLC0415
-
-        assert Education is not None
-
-    def test_education_schemas_exist(self):
-        """Test that education schemas are importable."""
-        from app.schemas.education import Education as EducationSchema  # noqa: PLC0415
-        from app.schemas.education import EducationCreate, EducationUpdate  # noqa: PLC0415
-
-        assert EducationSchema is not None
-        assert EducationCreate is not None
-        assert EducationUpdate is not None
-
     def test_get_education_by_invalid_id_format(self, client: TestClient):
         """Test getting education with invalid ID format."""
         # Use a string that's not convertible to int
