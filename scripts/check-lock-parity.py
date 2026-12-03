@@ -47,7 +47,7 @@ REGENERATE = """\
 Regenerate the lock and both requirements files together. In backend/:
     uv lock
     uv pip compile pyproject.toml -o requirements.txt --generate-hashes \\
-        --python-platform x86_64-unknown-linux-gnu --python-version 3.14
+        --python-platform x86_64-unknown-linux-gnu --python-version 3.15
 then from the repository root:
     python scripts/gen-dev-requirements.py backend"""
 

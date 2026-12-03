@@ -136,7 +136,7 @@ updates:
       default-days: 7
 
   # Docker base image: backend/Dockerfile digest-pins
-  # python:3.14-slim, but nothing bumped the digest — trivy fs never scans
+  # python:3.15-slim, but nothing bumped the digest — trivy fs never scans
   # the image OS layer, so base-image CVEs accumulated silently.
   # workflows/image-scan.yml scans the pinned base every week and fails
   # while it has a High or Critical vulnerability with a fix. Dependabot

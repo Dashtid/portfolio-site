@@ -22,7 +22,7 @@ env:
   # Must track backend/Dockerfile's base image: Fly runs whatever the
   # Dockerfile pins, so testing on a different interpreter than production
   # ships means the tested and deployed runtimes are simply not the same.
-  PYTHON_VERSION: '3.14'
+  PYTHON_VERSION: '3.15'
   # The Node.js version is engines.node in frontend/package.json, which is
   # what Vercel builds production with; every setup-node step reads it there.
 
@@ -244,7 +244,7 @@ jobs:
         # Regenerate the lock and the requirements files together, in backend/:
         #   uv lock
         #   uv pip compile pyproject.toml -o requirements.txt --generate-hashes
-        #     --python-platform x86_64-unknown-linux-gnu --python-version 3.14
+        #     --python-platform x86_64-unknown-linux-gnu --python-version 3.15
         #   (the platform flags are not optional: without them the file is
         #    resolved for whoever ran the command, and a Windows run silently
         #    drops uvloop from the image that actually serves this app)
