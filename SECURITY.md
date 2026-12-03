@@ -73,9 +73,11 @@ number 246 has been withdrawn"), and auto-dismissed it again as #251 on
 2026-12-01. On 2026-11-30 the advisory began naming glob 13.0.7 as the fix
 for 9.0.0 to 13.0.6. `js-beautify` 2.0.3 asks for `^13.0.6`, which 13.0.7
 meets, and `workbox-build` 7.4.1 for `^11.0.1`, which no fixed release meets.
-On 2026-12-01 three Dependabot alerts are open: #250 (GHSA-qxr8-q827-836c,
+On 2026-12-01 Dependabot opened three alerts: #250 (GHSA-qxr8-q827-836c,
 glob 13.0.6), #252 (GHSA-ghv9-86vm-4v8m, cross-spawn 7.0.6) and #253
-(GHSA-c859-jr93-m5j4, minimatch 10.2.6). The nine advisories that left the
+(GHSA-c859-jr93-m5j4, minimatch 10.2.6). On 2026-12-03 alerts #250 and #253
+were dismissed with the minimatch entry as the reason. Alert #252 is open,
+and the cross-spawn entry has its fix. The nine advisories that left the
 audit since 2026-11-15 are listed in the dated note at the end.
 
 glob's GHSA-3g3m-2fjr-6pw4 needs a caller that passes glob an `AbortSignal`:
@@ -86,15 +88,17 @@ one (checked 2026-11-24 by searching each consumer's installed code for
 here runs.
 
 minimatch's GHSA-g3hv-75wg-m249 and glob's GHSA-3g3m-2fjr-6pw4 are listed in
-[`frontend/osv-scanner.toml`](frontend/osv-scanner.toml) until 2027-02-24.
-OpenSSF Scorecard's Vulnerabilities check runs OSV-Scanner over
-`frontend/package-lock.json`, and OSV-Scanner skips the IDs that file lists,
-so the check does not count them. Each entry lapses on that date, and the
-check counts its advisory again until the entry is re-checked and renewed.
-The file does not list GHSA-c859-jr93-m5j4, GHSA-qxr8-q827-836c or
-GHSA-ghv9-86vm-4v8m, which OSV has carried since 2026-12-01, so on that day
-the check counts those three and Scorecard's code-scanning alert 69 is open
-again.
+[`frontend/osv-scanner.toml`](frontend/osv-scanner.toml) until 2027-02-24,
+and since 2026-12-03 so are minimatch's GHSA-c859-jr93-m5j4 and glob's
+GHSA-qxr8-q827-836c. OpenSSF Scorecard's Vulnerabilities check runs
+OSV-Scanner over `frontend/package-lock.json`, and OSV-Scanner skips the IDs
+that file lists, so the check does not count them. Each entry lapses on
+2027-02-24, and the check counts its advisory again until the entry is
+re-checked and renewed. OSV has carried GHSA-c859-jr93-m5j4,
+GHSA-qxr8-q827-836c and GHSA-ghv9-86vm-4v8m since 2026-12-01, so on that day
+the check counted those three and Scorecard's code-scanning alert 69 opened
+again. The file does not list GHSA-ghv9-86vm-4v8m: the lock move in the
+cross-spawn entry fixes it, and until then the check counts it.
 
 Code-scanning alert 120 needs no entry: Trivy opened it on 2026-11-17 for
 `picomatch` 4.0.7 and CVE-2026-112366 (ReDoS through single-branch repeated
@@ -179,7 +183,10 @@ Checked **2026-11-30**.
   GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 since
   2026-12-01. Of the installed copies only 10.2.6 is inside one of them
   (GHSA-c859-jr93-m5j4, which Dependabot alert #253 reports); no scanner sees
-  the inlined 11.0.5.
+  the inlined 11.0.5. No 10.x release has that advisory's fix, and an 11.x
+  override cuts the service-worker precache from 25 entries to 1 (see
+  below). Alert #253 was dismissed on 2026-12-03 with this entry as the
+  reason.
 - isaacs/minimatch published
   [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w)
   on 2026-11-30 (low: an options object with its own `__proto__` key, as
@@ -218,7 +225,10 @@ Checked **2026-11-30**.
   under `@lhci/cli`'s `chrome-launcher`, calls 7.2.3 with no `ignore`. Since
   2026-12-01 the global database lists GHSA-qxr8-q827-836c, rated moderate
   there, and Dependabot alert #250 reports it against `glob` 13.0.6; on that
-  day it lists neither GHSA-86h8-372j-hxmj nor GHSA-c6wh-w8c3-cv3g.
+  day it lists neither GHSA-86h8-372j-hxmj nor GHSA-c6wh-w8c3-cv3g. Its fix,
+  `glob` 14.0.6, is outside the `^13.0.6` that `js-beautify` 2.0.3, the
+  newest, asks for. Alert #250 was dismissed on 2026-12-03 with this entry as
+  the reason.
 - **An override was tried and does not work.** The override
   `"minimatch@>=7.0.0 <11.0.1": "11.0.1"` moves only the 10.2.6 copy, passes
   `npm ci` and the npm 11.6.1 `ci --dry-run` gate, and leaves the lint output,
@@ -243,7 +253,8 @@ Checked **2026-11-30**.
   (the 11.x copies), GHSA-86h8-372j-hxmj (path-scurry 2.0.2 and 3.0.0) or
   GHSA-c6wh-w8c3-cv3g (`glob` 13.0.6, 11.1.0 and 7.2.3) reaches the global
   database, where Dependabot would raise it. GHSA-c859-jr93-m5j4 (10.2.6) and
-  GHSA-qxr8-q827-836c (`glob` 13.0.6) reached it on 2026-12-01.
+  GHSA-qxr8-q827-836c (`glob` 13.0.6) reached it on 2026-12-01; re-check both
+  before their `frontend/osv-scanner.toml` entries lapse on 2027-02-24.
 
 ### cross-spawn — command injection on Windows batch files (fix pending)
 
@@ -403,6 +414,12 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
 
 ### What changed since 2026-08-07, and the lesson
 
+- **2026-12-03:** Dependabot alerts #250 (`glob` 13.0.6) and #253
+  (minimatch 10.2.6) were dismissed with the minimatch entry as the reason,
+  and `frontend/osv-scanner.toml` began listing their advisories,
+  GHSA-qxr8-q827-836c and GHSA-c859-jr93-m5j4, until 2027-02-24 (see
+  above). It does not list GHSA-ghv9-86vm-4v8m, which the cross-spawn
+  entry's lock move fixes.
 - **2026-12-01:** GitHub's global advisory database began listing five
   advisories this file had described as repository advisories:
   GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75,
@@ -452,8 +469,8 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
   eight Dependabot alerts #187, #200, #218, #234, #238, #241, #248 and #249
   fixed, the dismissed and auto-dismissed ones included. Trivy's scan of
   the same push closed code-scanning alert 120 (see above). The same day,
-  `frontend/osv-scanner.toml` began listing glob's and minimatch's
-  advisories until 2027-02-24 (see above).
+  `frontend/osv-scanner.toml` began listing glob's GHSA-3g3m-2fjr-6pw4 and
+  minimatch's GHSA-g3hv-75wg-m249 until 2027-02-24 (see above).
 - **2026-11-23:** the extract-zip, basic-ftp and deepmerge entries are
   **gone**, and so are three advisories that had none. `@lhci/cli` 0.16.1
   (Lighthouse 13.6.0, `puppeteer-core` 25.17.0, `@puppeteer/browsers` 3.2.7)

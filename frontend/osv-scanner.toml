@@ -1,6 +1,6 @@
 # OSV-Scanner applies this file to package-lock.json in this directory only,
 # and OpenSSF Scorecard's Vulnerabilities check runs OSV-Scanner. Each entry
-# lapses on its ignoreUntil date; SECURITY.md has the evidence for both.
+# lapses on its ignoreUntil date; SECURITY.md has the evidence for each.
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
@@ -11,3 +11,13 @@ reason = "minimatch 10.2.6 is dev-only and no 10.x release has the fix. Its one 
 id = "GHSA-3g3m-2fjr-6pw4"
 ignoreUntil = 2027-02-24
 reason = "glob 13.0.6 and 11.1.0 are dev-only, and the bug needs a caller that passes glob an AbortSignal. None does. See SECURITY.md."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-02-24
+reason = "minimatch 10.2.6 is dev-only and no 10.x release has the fix. Its one escape() caller, editorconfig, is loaded only by js-beautify's command-line tool, which nothing here runs. See SECURITY.md."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-02-24
+reason = "glob 13.0.6 is dev-only and loaded only by js-beautify's command-line tool, which nothing here runs. The fix, 14.0.6, is outside js-beautify 2.0.3's ^13.0.6. See SECURITY.md."
