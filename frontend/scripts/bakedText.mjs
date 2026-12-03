@@ -18,6 +18,9 @@ export const STATE_BLOCK =
 
 const LD_JSON_BLOCK = /<script type="application\/ld\+json">(.*?)<\/script>/gs
 
+/** Every script tag typed application/ld+json, whatever its other attributes, quotes or case. */
+const LD_JSON_TAG = /<script\b[^>]*\stype\s*=\s*["']?\s*application\/ld\+json\b/gi
+
 /** Every key and string value in a parsed JSON tree, depth first. */
 export const jsonStrings = node => {
   if (typeof node === 'string') return [node]
@@ -33,7 +36,10 @@ export const jsonStrings = node => {
  * decoded strings of its state block and of each JSON-LD block. `state` says
  * whether a state block was decoded and `ldJson` how many JSON-LD blocks
  * were. Throws when the page carries the state block's id in another form,
- * or when a block does not parse.
+ * when more scripts are typed application/ld+json than are tagged exactly
+ * <script type="application/ld+json"> (the only form decoded here, so a tag
+ * with another attribute, order, quoting or case would not be decoded), or when
+ * a block does not parse.
  */
 export const bakedTexts = html => {
   const texts = [html]
@@ -46,6 +52,13 @@ export const bakedTexts = html => {
   for (const [, body] of html.matchAll(LD_JSON_BLOCK)) {
     texts.push(...jsonStrings(JSON.parse(body)))
     ldJson++
+  }
+  const ldJsonTags = html.match(LD_JSON_TAG)?.length ?? 0
+  if (ldJsonTags > ldJson) {
+    throw new Error(
+      `${ldJsonTags - ldJson} of ${ldJsonTags} application/ld+json scripts are not in the form ` +
+        '<script type="application/ld+json">'
+    )
   }
   return { texts, state: state !== null, ldJson }
 }

@@ -104,6 +104,22 @@ describe('bakedTexts on other pages', () => {
     expect(() => bakedTexts(html)).toThrow(/not in the form/)
   })
 
+  it.each([
+    '<script type="application/ld+json" data-hid="graph">',
+    '<script data-hid="graph" type="application/ld+json">',
+    "<script type='application/ld+json'>",
+    '<script type=application/ld+json>',
+    '<SCRIPT TYPE="application/ld+json">'
+  ])('throws on %s beside a JSON-LD block in the exact form', tag => {
+    const block = JSON.stringify({ '@type': 'Thing' })
+    const html =
+      `<head><script type="application/ld+json">${block}</script>` +
+      `${tag}${block}</script></head>`
+    expect(() => bakedTexts(html)).toThrow(
+      '1 of 2 application/ld+json scripts are not in the form <script type="application/ld+json">'
+    )
+  })
+
   it('throws on a JSON-LD block that does not parse', () => {
     const html = '<script type="application/ld+json">{"broken": </script>'
     expect(() => bakedTexts(html)).toThrow(SyntaxError)
