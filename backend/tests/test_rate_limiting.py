@@ -27,7 +27,7 @@ class TestDefaultLimitEnforced:
     def test_slowapi_asgi_middleware_installed(self):
         from slowapi.middleware import SlowAPIASGIMiddleware
 
-        installed = [m.cls for m in app.user_middleware]
+        installed: list[object] = [m.cls for m in app.user_middleware]
         assert SlowAPIASGIMiddleware in installed
 
     def test_undecorated_route_returns_real_429_with_retry_after(self, client: TestClient):
@@ -265,7 +265,7 @@ class TestForwardedForCannotPickTheBucket:
     ):
         """The old CMD (--forwarded-allow-ips '*') rotated the key per request."""
         monkeypatch.setenv("FLY_APP_NAME", "portfolio-test")
-        wrapped = ProxyHeadersMiddleware(app, trusted_hosts="*")
+        wrapped = ProxyHeadersMiddleware(app, trusted_hosts="*")  # type: ignore[arg-type]
         assert self._statuses(wrapped) == [302] * 5 + [429]
 
     def test_without_proxy_headers(self, client: TestClient):

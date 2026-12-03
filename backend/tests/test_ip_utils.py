@@ -7,12 +7,13 @@ IP spoofing attacks by only trusting X-Forwarded-For from known proxies.
 
 import asyncio
 from collections.abc import Callable
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.types import Message, Receive, Scope, Send
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.core.ip_utils import get_client_ip, is_trusted_proxy
@@ -247,7 +248,7 @@ class TestBehindUvicornProxyHeaders:
     """
 
     @staticmethod
-    def _client_ip(wrap: Callable[[ASGIApp], ASGIApp]) -> str:
+    def _client_ip(wrap: Callable[[Any], Any]) -> str:
         """The client IP the app sees for one request from fly-proxy's address."""
         seen: list[str] = []
 

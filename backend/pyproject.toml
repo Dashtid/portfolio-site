@@ -129,6 +129,8 @@ line-ending = "lf"
 # Mypy configuration
 [tool.mypy]
 python_version = "3.11"
+plugins = ["pydantic.mypy"]
+files = ["app", "tests", "scripts", "alembic/env.py"]
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false  # Start lenient, can make stricter later
@@ -146,6 +148,14 @@ strict_equality = true
 pretty = true
 show_error_codes = true
 show_error_context = true
+
+[[tool.mypy.overrides]]
+module = ["yaml"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+warn_return_any = false
 
 
 # Pytest configuration

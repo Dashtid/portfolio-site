@@ -190,15 +190,15 @@ class TestBuildDashboardVariables:
         variables = build_dashboard_variables(repos=shard_tracked_repos()[0], as_of=as_of)
 
         assert variables["first"] == DEFAULT_SEARCH_LIMIT
-        assert "author:Dashtid is:pr is:open" in variables["authoredOpenPRs"]
-        assert "author:Dashtid is:issue is:open" in variables["authoredOpenIssues"]
+        assert "author:Dashtid is:pr is:open" in str(variables["authoredOpenPRs"])
+        assert "author:Dashtid is:issue is:open" in str(variables["authoredOpenIssues"])
         # 30-day window relative to as_of -> 2026-05-15. We use ``closed:>=``
         # (implies is:closed) instead of ``is:closed updated:>=`` to stay
         # under GitHub's 256-char search-query limit at 8 repos.
-        assert "closed:>=2026-05-15" in variables["authoredClosed"]
-        assert "closed:>=2026-05-15" in variables["commentedClosed"]
-        assert "commenter:Dashtid -author:Dashtid is:open" in variables["commentedOpen"]
-        assert "author:Dashtid is:pr is:merged" in variables["authoredMerged"]
+        assert "closed:>=2026-05-15" in str(variables["authoredClosed"])
+        assert "closed:>=2026-05-15" in str(variables["commentedClosed"])
+        assert "commenter:Dashtid -author:Dashtid is:open" in str(variables["commentedOpen"])
+        assert "author:Dashtid is:pr is:merged" in str(variables["authoredMerged"])
 
     def test_every_tracked_repo_appears_in_exactly_one_shard_search(self):
         """Across all shards, every tracked repo is queried once — the
@@ -219,7 +219,7 @@ class TestBuildDashboardVariables:
         variables = build_dashboard_variables(
             repos=shard_tracked_repos()[0], as_of=as_of, window_days=7
         )
-        assert "closed:>=2026-06-07" in variables["authoredClosed"]
+        assert "closed:>=2026-06-07" in str(variables["authoredClosed"])
 
     def test_merged_search_has_no_date_window(self):
         """authoredMerged returns merged PRs of any age: neither ``as_of`` nor

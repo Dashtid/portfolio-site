@@ -13,8 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.engine import URL, make_url
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool, StaticPool
 
 from app.config import settings
@@ -100,9 +99,8 @@ if test_engine.dialect.name == "sqlite":
 
 
 # Create test session factory
-TestSessionLocal = sessionmaker(
+TestSessionLocal = async_sessionmaker(
     test_engine,
-    class_=AsyncSession,
     expire_on_commit=False,
 )
 

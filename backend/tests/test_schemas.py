@@ -307,17 +307,17 @@ class TestSchemaValidation:
     def test_page_view_requires_path(self):
         """Test that PageViewCreate requires page_path."""
         with pytest.raises(ValidationError):
-            PageViewCreate()
+            PageViewCreate()  # type: ignore[call-arg]
 
     def test_document_create_requires_fields(self):
         """Test DocumentCreate validation for required fields."""
         with pytest.raises(ValidationError):
-            DocumentCreate(title="Only Title")  # Missing required fields
+            DocumentCreate(title="Only Title")  # type: ignore[call-arg]
 
     def test_project_create_requires_name(self):
         """Test ProjectCreate validation for required name field."""
         with pytest.raises(ValidationError):
-            ProjectCreate()  # Missing name field
+            ProjectCreate()  # type: ignore[call-arg]
 
     def test_document_file_size_validation(self):
         """Test that file_size must be positive."""

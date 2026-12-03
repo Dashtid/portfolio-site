@@ -41,7 +41,7 @@ class _RecordingEngine:
 
     async def dispose(self) -> None:
         self.calls.append(("dispose", asyncio.get_running_loop()))
-        self.pooled_at_dispose.append(self.engine.sync_engine.pool.checkedin())
+        self.pooled_at_dispose.append(self.engine.sync_engine.pool.checkedin())  # type: ignore[attr-defined]
         await self.engine.dispose()
 
 

@@ -170,7 +170,7 @@ class TestApplicationLifecycle:
     def test_app_middleware_count(self):
         """Test that middleware is configured."""
         # App should have middleware configured
-        assert len(app.middleware_stack.app.__dict__) >= 0
+        assert app.user_middleware
 
     def test_app_routes_configured(self):
         """Test that routes are configured."""

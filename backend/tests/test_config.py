@@ -4,6 +4,7 @@ Tests for configuration module
 
 import secrets
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -254,7 +255,7 @@ class TestEnvironmentGuards:
 
 def _production_settings(secret_key: str, **overrides: str) -> Settings:
     """Production Settings with no .env file and every other value valid."""
-    values = {
+    values: dict[str, Any] = {
         "ENVIRONMENT": "production",
         "SECRET_KEY": secret_key,
         "DATABASE_URL": "postgresql://u:p@host:5432/db",

@@ -14,7 +14,7 @@ from alembic.config import Config
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import StatementError
 
-from alembic import command  # type: ignore[attr-defined]
+from alembic import command  # type: ignore[attr-defined, unused-ignore]
 from app.config import settings
 from app.database import (
     AsyncSessionLocal,

@@ -124,7 +124,7 @@ class TestRequestIdFilter:
             filt = RequestIdFilter()
             record = _make_record()
             assert filt.filter(record) is True
-            assert record.request_id == "req-xyz"
+            assert vars(record)["request_id"] == "req-xyz"
         finally:
             request_id_var.reset(token)
 
@@ -133,7 +133,7 @@ class TestRequestIdFilter:
         filt = RequestIdFilter()
         record = _make_record()
         filt.filter(record)
-        assert record.request_id is None
+        assert vars(record)["request_id"] is None
 
     def test_does_not_clobber_explicit_value(self):
         token = request_id_var.set("ctx-id")
@@ -142,7 +142,7 @@ class TestRequestIdFilter:
             record = _make_record()
             record.request_id = "explicit-id"
             filt.filter(record)
-            assert record.request_id == "explicit-id"
+            assert vars(record)["request_id"] == "explicit-id"
         finally:
             request_id_var.reset(token)
 

@@ -23,7 +23,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import event
 
-from alembic import command  # type: ignore[attr-defined]
+from alembic import command  # type: ignore[attr-defined, unused-ignore]
 from app.api.v1.analytics import _referrer_host
 
 _BACKEND = Path(__file__).resolve().parents[1]

@@ -97,12 +97,12 @@ class TestUserModel:
         """Test User model creation."""
         user = User(
             id="user-123",
-            github_id=12345,
+            github_id="12345",
             username="testuser",
             email="test@example.com",
         )
         assert user.username == "testuser"
-        assert user.github_id == 12345
+        assert user.github_id == "12345"
         assert user.email == "test@example.com"
 
 

@@ -53,7 +53,7 @@ class TestAnalyticsModule:
         # - GET /analytics/stats/visitors
         assert len(router.routes) == 3
 
-        route_paths = [route.path for route in router.routes]
+        route_paths = [route.path for route in router.routes]  # type: ignore[attr-defined]
         assert "/analytics/track/pageview" in route_paths
         assert "/analytics/stats/summary" in route_paths
         assert "/analytics/stats/visitors" in route_paths

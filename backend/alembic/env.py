@@ -7,7 +7,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 import app.models  # noqa: F401  (side-effect: registers models with Base.metadata)
-from alembic import context  # type: ignore[attr-defined]
+from alembic import context  # type: ignore[attr-defined, unused-ignore]
 
 # Import the app's Base and models so autogenerate sees all tables.
 # Importing `app.models` triggers the package __init__ which imports every model.

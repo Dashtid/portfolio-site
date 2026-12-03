@@ -259,10 +259,10 @@ class TestGetPortfolioStats:
             ]
             mock_languages = {"Python": 10000}
 
-            service.get_user_info = AsyncMock(return_value=mock_user_info)
-            service.get_user_repos = AsyncMock(return_value=mock_repos)
-            service.get_repo_languages = AsyncMock(return_value=mock_languages)
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_user_info = AsyncMock(return_value=mock_user_info)  # type: ignore[method-assign]
+            service.get_user_repos = AsyncMock(return_value=mock_repos)  # type: ignore[method-assign]
+            service.get_repo_languages = AsyncMock(return_value=mock_languages)  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("testuser")
 
@@ -278,7 +278,7 @@ class TestGetPortfolioStats:
         async def run_test():
             service = GitHubService()
 
-            service.get_user_info = AsyncMock(
+            service.get_user_info = AsyncMock(  # type: ignore[method-assign]
                 return_value={
                     "avatar_url": None,
                     "bio": None,
@@ -287,9 +287,9 @@ class TestGetPortfolioStats:
                     "following": 0,
                 }
             )
-            service.get_user_repos = AsyncMock(return_value=[])
-            service.get_repo_languages = AsyncMock(return_value={})
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_user_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
+            service.get_repo_languages = AsyncMock(return_value={})  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("newuser")
 
@@ -978,17 +978,17 @@ class TestLanguageAggregationExceptions:
                 },
             ]
 
-            service.get_user_info = AsyncMock(return_value=mock_user_info)
-            service.get_user_repos = AsyncMock(return_value=mock_repos)
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_user_info = AsyncMock(return_value=mock_user_info)  # type: ignore[method-assign]
+            service.get_user_repos = AsyncMock(return_value=mock_repos)  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             # Mock get_repo_languages to return exception for one repo
-            async def mock_get_languages(username: str, repo_name: str):
-                if repo_name == "repo2":
+            async def mock_get_languages(owner: str, repo: str):
+                if repo == "repo2":
                     raise httpx.RequestError("Network error")
-                return {"Python": 10000} if repo_name == "repo1" else {"JavaScript": 5000}
+                return {"Python": 10000} if repo == "repo1" else {"JavaScript": 5000}
 
-            service.get_repo_languages = mock_get_languages
+            service.get_repo_languages = mock_get_languages  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("testuser")
 
@@ -1024,15 +1024,15 @@ class TestLanguageAggregationExceptions:
                 },
             ]
 
-            service.get_user_info = AsyncMock(return_value=mock_user_info)
-            service.get_user_repos = AsyncMock(return_value=mock_repos)
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_user_info = AsyncMock(return_value=mock_user_info)  # type: ignore[method-assign]
+            service.get_user_repos = AsyncMock(return_value=mock_repos)  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             # All language fetches fail
-            async def mock_get_languages(username: str, repo_name: str):
+            async def mock_get_languages(owner: str, repo: str):
                 raise httpx.RequestError("Network error")
 
-            service.get_repo_languages = mock_get_languages
+            service.get_repo_languages = mock_get_languages  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("testuser")
 
@@ -1224,10 +1224,10 @@ class TestPortfolioStatsForkFiltering:
                 },
             ]
 
-            service.get_user_info = AsyncMock(return_value=mock_user_info)
-            service.get_user_repos = AsyncMock(return_value=mock_repos)
-            service.get_repo_languages = AsyncMock(return_value={"Python": 1000})
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_user_info = AsyncMock(return_value=mock_user_info)  # type: ignore[method-assign]
+            service.get_user_repos = AsyncMock(return_value=mock_repos)  # type: ignore[method-assign]
+            service.get_repo_languages = AsyncMock(return_value={"Python": 1000})  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("testuser")
 
@@ -1268,10 +1268,10 @@ class TestPortfolioStatsForkFiltering:
                 },
             ]
 
-            service.get_user_info = AsyncMock(return_value=mock_user_info)
-            service.get_user_repos = AsyncMock(return_value=mock_repos)
-            service.get_repo_languages = AsyncMock(return_value={})
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_user_info = AsyncMock(return_value=mock_user_info)  # type: ignore[method-assign]
+            service.get_user_repos = AsyncMock(return_value=mock_repos)  # type: ignore[method-assign]
+            service.get_repo_languages = AsyncMock(return_value={})  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("testuser")
 
@@ -1308,11 +1308,11 @@ class TestPortfolioStatsDivisionByZero:
                 },
             ]
 
-            service.get_user_info = AsyncMock(return_value=mock_user_info)
-            service.get_user_repos = AsyncMock(return_value=mock_repos)
+            service.get_user_info = AsyncMock(return_value=mock_user_info)  # type: ignore[method-assign]
+            service.get_user_repos = AsyncMock(return_value=mock_repos)  # type: ignore[method-assign]
             # Return empty languages (no code)
-            service.get_repo_languages = AsyncMock(return_value={})
-            service.get_pinned_repos = AsyncMock(return_value=[])
+            service.get_repo_languages = AsyncMock(return_value={})  # type: ignore[method-assign]
+            service.get_pinned_repos = AsyncMock(return_value=[])  # type: ignore[method-assign]
 
             result = await service.get_portfolio_stats("testuser")
 
@@ -1554,7 +1554,7 @@ class TestPortfolioStatsCacheResilience:
         service._stats_locks["gone-idle"] = idle
 
         held = asyncio.Lock()
-        held._locked = True  # simulate a coroutine mid-fetch
+        held._locked = True  # type: ignore[attr-defined]  # simulate a coroutine mid-fetch
         service._stats_locks["gone-held"] = held
 
         service._store("someone", {"username": "someone"}, ttl=300, ok=True)

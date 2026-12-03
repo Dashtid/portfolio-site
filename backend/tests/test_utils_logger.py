@@ -211,7 +211,7 @@ class TestSensitiveFilterEdgeCases:
         )
         filter_obj.filter(record)
         # msg should be masked
-        assert record.msg["password"] == "***REDACTED***"
+        assert record.msg["password"] == "***REDACTED***"  # type: ignore[index]
 
     def test_filter_with_dict_args(self):
         """Test filter when record.args is a dict via attribute."""

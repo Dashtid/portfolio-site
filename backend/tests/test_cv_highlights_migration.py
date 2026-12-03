@@ -12,6 +12,7 @@ import datetime
 import importlib.util
 import json
 from pathlib import Path
+from typing import Any
 
 import sqlalchemy as sa
 from alembic.migration import MigrationContext
@@ -79,10 +80,10 @@ def _make_db(rows: list[dict]) -> sa.engine.Engine:
     return engine
 
 
-def _highlights(engine: sa.engine.Engine) -> dict[str, list[str] | None]:
+def _highlights(engine: sa.engine.Engine) -> dict[str, Any]:
     with engine.connect() as conn:
         rows = conn.execute(sa.text("SELECT name, cv_highlights FROM companies")).fetchall()
-    out: dict[str, list[str] | None] = {}
+    out: dict[str, Any] = {}
     for name, raw in rows:
         # SQLite hands JSON back as text; Postgres would give the list directly.
         out[name] = json.loads(raw) if isinstance(raw, str) else raw

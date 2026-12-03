@@ -778,7 +778,7 @@ class TestRateLimitIntegration:
         response = asyncio.run(rate_limit_exceeded_handler(mock_request, exc))
 
         assert response.status_code == 429
-        body = json.loads(response.body)
+        body = json.loads(bytes(response.body))
         assert "detail" in body
         assert "rate limit" in body["detail"].lower()
 
@@ -1167,7 +1167,7 @@ class TestTrackErrorFunction:
 
             with patch("app.middleware.error_tracking.logger") as mock_logger:
                 error = ValueError("Test error")
-                context = {}
+                context: dict[str, Any] = {}
 
                 try:
                     raise error
@@ -1320,7 +1320,7 @@ class TestRateLimitExceededHandlerEdgeCases:
         response = asyncio.run(rate_limit_exceeded_handler(mock_request, exc))
 
         assert response.status_code == 429
-        body = json.loads(response.body)
+        body = json.loads(bytes(response.body))
         assert "retry_after" in body
         assert body["retry_after"] == "60"  # Default fallback
 
@@ -1342,7 +1342,7 @@ class TestRateLimitExceededHandlerEdgeCases:
         response = asyncio.run(rate_limit_exceeded_handler(mock_request, exc))
 
         assert response.status_code == 429
-        body = json.loads(response.body)
+        body = json.loads(bytes(response.body))
         assert body["retry_after"] == "60"
 
     def test_handler_with_malformed_detail(self):
@@ -1363,7 +1363,7 @@ class TestRateLimitExceededHandlerEdgeCases:
         response = asyncio.run(rate_limit_exceeded_handler(mock_request, exc))
 
         assert response.status_code == 429
-        body = json.loads(response.body)
+        body = json.loads(bytes(response.body))
         # Should fall back to "60"
         assert body["retry_after"] == "60"
 

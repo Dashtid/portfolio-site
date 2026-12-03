@@ -26,7 +26,7 @@ from pathlib import Path
 from alembic.config import Config
 from sqlalchemy import inspect
 
-from alembic import command  # type: ignore[attr-defined]
+from alembic import command  # type: ignore[attr-defined, unused-ignore]
 
 # Ensure `app` is importable when invoked as a script from /app.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

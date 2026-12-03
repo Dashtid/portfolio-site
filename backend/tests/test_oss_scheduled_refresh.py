@@ -148,7 +148,7 @@ class TestScheduledOssRefresh:
             pass
 
         service = _Service()
-        service.refresh = refresh
+        service.refresh = refresh  # type: ignore[attr-defined]
 
         with (
             patch("app.main.asyncio.sleep", fake_sleep),
