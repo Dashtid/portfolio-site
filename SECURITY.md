@@ -353,7 +353,7 @@ Checked **2026-11-30**.
 
 ### Backend base image — scanned weekly, gating no deploy (accepted)
 
-Checked **2026-11-30**.
+Checked **2026-12-03**.
 
 - `.github/workflows/image-scan.yml` scans the base of `backend/Dockerfile`'s
   runtime stage, its last `FROM`, and fails unless that names the image by
@@ -375,17 +375,21 @@ Checked **2026-11-30**.
   with a fixable vulnerability must not hold up unrelated pull requests: the
   scan is not part of `security-scan`, the one status check `main` requires
   (through its classic branch protection rule, not its ruleset).
-- Scanned by grype with its database of 2026-11-30, the index both `FROM`
-  lines pin, `22eafb37` (Debian 13.8), still carries one High or Critical
-  match with a fix: CPython 3.14.10's CVE-2026-119170 (High), a regression in
-  how `hashlib` enforces FIPS algorithms that affects only OpenSSL running in
-  FIPS mode. This image's OpenSSL does not run in FIPS mode:
-  `_hashlib.get_fips_mode()` returns 0, and the image ships no FIPS provider
-  module. The fix is CPython 3.14.11, which no `python:3.14-slim` index
-  carries on 2026-11-30; the refresh that clears the match takes the first
-  index with 3.14.11 once that index is 7 days old. Since githubkit moved to
-  httpx2, the GitHub client's TLS trust also comes from this image's CA store,
-  so it moves with the base.
+- Since 2026-12-03 both `FROM` lines pin `python:3.15-slim` at `63bb298d`
+  (CPython 3.15.2 on Debian 13.8), the index of 2026-11-24, whose
+  `linux/amd64` image the tag still serves; CI's backend jobs run 3.15 too.
+  Scanned by grype with its database of 2026-12-03, it carries no High or
+  Critical match with a fix. It carries 11 lower ones: eight in CPython
+  3.15.2 that grype lists as fixed in 3.16, and three in Debian packages
+  (`libzstd1`, `login.defs` and `passwd`) whose fixed `+deb13u1` versions
+  no `python:3.15-slim` `linux/amd64` image carries yet. Since githubkit
+  moved to httpx2, the GitHub client's TLS trust also comes from this
+  image's CA store, so it moves with the base.
+- The `python:3.14-slim` index it replaces, `22eafb37`, carried one High
+  match with a fix: CPython 3.14.10's CVE-2026-119170, a regression in how
+  `hashlib` enforces FIPS algorithms that matters only when OpenSSL runs in
+  FIPS mode, which that image's OpenSSL did not. Its fix, 3.14.11, was in no
+  `python:3.14-slim` index, and the 3.15 base carries no match for it.
 - **Re-check trigger:** a red run. Move both `FROM` lines together to the
   newest index of the tag that is at least 7 days old (Dependabot proposes
   tag bumps here, but digest refreshes land by hand), and record here, with
@@ -422,7 +426,8 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
   and `frontend/osv-scanner.toml` began listing their advisories,
   GHSA-qxr8-q827-836c and GHSA-c859-jr93-m5j4, until 2027-02-24 (see
   above). It does not list GHSA-ghv9-86vm-4v8m, which the cross-spawn
-  entry's lock move fixes.
+  entry's lock move fixes. The same day the backend moved to CPython 3.15.2
+  on `python:3.15-slim` (see the base-image entry).
 - **2026-12-01:** GitHub's global advisory database began listing five
   advisories this file had described as repository advisories:
   GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75,
