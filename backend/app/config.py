@@ -352,10 +352,13 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
 
     # Database — slow-query observability and Postgres statement_timeout.
-    # SLOW_QUERY_THRESHOLD_MS: queries slower than this log at WARNING with
-    #   the bound SQL + duration. 250ms is a reasonable starting point for a
-    #   small SQLite-backed portfolio; lower it once we have a Postgres
-    #   baseline.
+    # SLOW_QUERY_THRESHOLD_MS: a query slower than this logs at WARNING with
+    #   its SQL and duration. It is an alarm for a pathological query, not a
+    #   profile. On the production PostgreSQL database on 2026-12-03, 20 GETs
+    #   to each public list route took this much server time (X-Response-Time,
+    #   the whole request), p50 / p95 in ms: companies 12.5 / 16.8, projects
+    #   8.4 / 10.9, skills 8.7 / 11.1, education 8.3 / 11.4, OSS contributions
+    #   9.2 / 12.9.
     # DB_STATEMENT_TIMEOUT_MS: hard cap enforced by the database itself
     #   (Postgres SET statement_timeout). SQLite has no equivalent; the
     #   setting is silently no-op there. 5_000 ms (5s) caps any single
