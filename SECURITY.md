@@ -167,8 +167,10 @@ Checked **2026-11-30**.
   (`SENTRY_AUTH_TOKEN` set): `dist/**/*.map` and, with no `sourcemaps.assets`
   set, the build's own output paths, which the plugin first passes through
   glob's `escape()` (`build/esm/core/build-plugin-manager.js:377` in
-  `@sentry/bundler-plugins`). None of those comes from a visitor, a CMS row or
-  an API response.
+  `@sentry/bundler-plugins`). The plugin's other `escape()` call, on the working
+  directory (`build/esm/core/upload-filter.js:37`), runs only when
+  `sourcemaps.assets` is set, which `vite.config.ts` does not set. None of those
+  comes from a visitor, a CMS row or an API response.
 - isaacs/minimatch's
   [GHSA-c859-jr93-m5j4](https://github.com/isaacs/minimatch/security/advisories/GHSA-c859-jr93-m5j4)
   (`escape()` output that matches more or less than the literal input; up to
@@ -244,9 +246,10 @@ Checked **2026-11-30**.
   before: it already leaves lint, the unit tests and coverage unchanged, but it
   fails while `workbox-build` resolves a `glob` that walks only `RegExp`
   segments. Without an override a 10.x copy stays in the lock as long as any
-  consumer asks for one: `editorconfig` 3.0.2 asks for `~10.2.4` (4.0.1 asks
-  for `~11.0.5`, but `js-beautify` 2.0.3, the newest, still asks for
-  `^3.0.2`), and `glob` 13.x for `^10.2.2` (under `js-beautify`). Re-check
+  consumer asks for one: `editorconfig` 3.0.2 asks for `~10.2.4`
+  (4.0.3, the newest, published 2026-12-02, asks for `~11.0.10`, but
+  `js-beautify` 2.0.3, the newest, still asks for `^3.0.2`), and `glob` 13.x
+  for `^10.2.2` (under `js-beautify`). Re-check
   too when a `glob` release, or a `@sentry/bundler-plugins` release on a newer
   `glob`, has a bundle that inlines minimatch 11.0.8 or later; when the lock
   moves the 11.x copies to 11.0.10 or later; and when GHSA-3924-r96c-gp9w
