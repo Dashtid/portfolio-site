@@ -40,6 +40,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { bakedTexts } from './bakedText.mjs'
+import { BANNED_IN_BAKED_PAGES, findBannedTerms } from './bannedTerms.mjs'
 import { EXCLUDED_REPO_DIGESTS, digest, findTerms } from './hashedTerms.mjs'
 
 const dist = path.resolve(import.meta.dirname, '..', 'dist')
@@ -132,14 +133,8 @@ for (const file of walkHtml(dist)) {
 // PUBLIC_REPO_ALLOWLIST) is the primary control; this is the backstop that
 // also covers CMS-authored prose. A failure prints digest prefixes, not text.
 //
-// Certification and standard names, matched case-insensitively as substrings.
-const BANNED_IN_BAKED_PAGES = [
-  'AZ-500',
-  'Certified Ethical Hacker',
-  'ISO 27001 Lead Implementer',
-  'ISO 27001',
-  'ISO/IEC 27001'
-]
+// Certification and standard names: BANNED_IN_BAKED_PAGES in ./bannedTerms.mjs,
+// matched in any case as whole words.
 
 // Both lists are matched against the raw page and against every key and
 // string value of its state block and JSON-LD blocks, decoded by
@@ -160,15 +155,13 @@ for (const file of walkHtml(dist)) {
     fail('index.html carries no __INITIAL_STATE__ block — the decoded half of check 4 is vacuous')
   }
   decodedLdJson += baked.ldJson
-  for (const term of BANNED_IN_BAKED_PAGES) {
-    // Case-insensitive: the point is the term, not its capitalisation.
-    const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-    if (baked.texts.some(text => pattern.test(text))) {
-      fail(
-        `baked page ${rel} contains "${term}" — this text must not be published. ` +
-          'If it came from the CMS, fix the record and rebake; if from source, remove it.'
-      )
-    }
+  const banned = [...new Set(baked.texts.flatMap(text => findBannedTerms(text)))]
+  if (banned.length > 0) {
+    fail(
+      `baked page ${rel} contains ${banned.map(term => `"${term}"`).join(', ')} — this text ` +
+        'must not be published. If it came from the CMS, fix the record and rebake; if from ' +
+        'source, remove it.'
+    )
   }
   const excluded = [
     ...new Set(baked.texts.flatMap(text => findTerms(text, EXCLUDED_REPO_DIGESTS)))
