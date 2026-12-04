@@ -169,6 +169,84 @@
         </div>
 
         <div class="form-group">
+          <label for="website">Website</label>
+          <input
+            id="website"
+            v-model="form.website"
+            type="url"
+            placeholder="https://example.com"
+            class="form-input"
+            :class="{ 'input-error': formErrors.website }"
+            :aria-invalid="formErrors.website ? true : undefined"
+            :aria-describedby="formErrors.website ? 'website-error' : undefined"
+          />
+          <span v-if="formErrors.website" id="website-error" role="alert" class="error-message">{{
+            formErrors.website
+          }}</span>
+        </div>
+
+        <div class="form-group">
+          <label for="detailed_description"
+            >Detailed description (shown on the experience page; a blank line starts a paragraph,
+            **bold** and *italic* work)</label
+          >
+          <textarea
+            id="detailed_description"
+            v-model="form.detailed_description"
+            rows="12"
+            class="form-textarea"
+            :class="{ 'input-error': formErrors.detailed_description }"
+            :aria-invalid="formErrors.detailed_description ? true : undefined"
+            :aria-describedby="
+              formErrors.detailed_description ? 'detailed_description-error' : undefined
+            "
+          ></textarea>
+          <span
+            v-if="formErrors.detailed_description"
+            id="detailed_description-error"
+            role="alert"
+            class="error-message"
+            >{{ formErrors.detailed_description }}</span
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="responsibilities">Responsibilities (one per line)</label>
+          <textarea
+            id="responsibilities"
+            v-model="form.responsibilities"
+            rows="6"
+            class="form-textarea"
+            :class="{ 'input-error': formErrors.responsibilities }"
+            :aria-invalid="formErrors.responsibilities ? true : undefined"
+            :aria-describedby="formErrors.responsibilities ? 'responsibilities-error' : undefined"
+          ></textarea>
+          <span
+            v-if="formErrors.responsibilities"
+            id="responsibilities-error"
+            role="alert"
+            class="error-message"
+            >{{ formErrors.responsibilities }}</span
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="outcomes">Outcomes (one per line)</label>
+          <textarea
+            id="outcomes"
+            v-model="form.outcomes"
+            rows="6"
+            class="form-textarea"
+            :class="{ 'input-error': formErrors.outcomes }"
+            :aria-invalid="formErrors.outcomes ? true : undefined"
+            :aria-describedby="formErrors.outcomes ? 'outcomes-error' : undefined"
+          ></textarea>
+          <span v-if="formErrors.outcomes" id="outcomes-error" role="alert" class="error-message">{{
+            formErrors.outcomes
+          }}</span>
+        </div>
+
+        <div class="form-group">
           <label for="technologies">Technologies (comma-separated)</label>
           <input
             id="technologies"
@@ -224,9 +302,45 @@ interface CompanyFormData {
   end_date: string
   location: string
   description: string
+  website: string
+  detailed_description: string
+  // One item per line; saveCompany splits them into lists.
+  responsibilities: string
+  outcomes: string
   technologies: string[]
   order_index: number
 }
+
+// The website is the experience page's link and its Organization JSON-LD url,
+// so it must be absolute: http:// or https://. (The backend's SAFE_URL_PATTERN
+// also allows a relative path, which the url input refuses anyway.)
+const WEBSITE_PATTERN = /^https?:\/\//i
+
+// List fields arrive as arrays; a JSON string is parsed, and malformed JSON
+// gives an empty list.
+const parseList = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string' && value) {
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+  return []
+}
+
+// One list item per line: each line trimmed, blank lines dropped.
+const toLines = (text: string): string[] =>
+  text
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.length > 0)
+
+// An edit sends these only when changed: the update is partial, so a field
+// left as editCompany filled it keeps its stored value.
+const TEXT_FIELDS = ['website', 'detailed_description', 'responsibilities', 'outcomes'] as const
 
 // Data
 const companies = ref<Company[]>([])
@@ -240,6 +354,8 @@ const isSaving = ref<boolean>(false)
 const deletingIds = ref<Set<string>>(new Set())
 const showAddForm = ref<boolean>(false)
 const editingCompany = ref<Company | null>(null)
+// The form as editCompany filled it
+const loadedForm = ref<Partial<CompanyFormData>>({})
 
 // Form data
 const form = ref<CompanyFormData>({
@@ -249,6 +365,10 @@ const form = ref<CompanyFormData>({
   end_date: '',
   location: '',
   description: '',
+  website: '',
+  detailed_description: '',
+  responsibilities: '',
+  outcomes: '',
   technologies: [],
   order_index: 0
 })
@@ -296,6 +416,27 @@ const validateForm = (): boolean => {
     formErrors.value.location = 'Location must be 200 characters or less'
   }
 
+  // Website: an absolute http(s) URL
+  const website = form.value.website.trim()
+  if (website && !WEBSITE_PATTERN.test(website)) {
+    formErrors.value.website = 'Website must start with http:// or https://'
+  }
+
+  // List limits: at most 50 items, each at most 200 characters
+  const responsibilities = toLines(form.value.responsibilities)
+  if (responsibilities.length > 50) {
+    formErrors.value.responsibilities = 'Responsibilities must be 50 lines or fewer'
+  } else if (responsibilities.some(item => item.length > 200)) {
+    formErrors.value.responsibilities = 'Each responsibility must be 200 characters or less'
+  }
+
+  const outcomes = toLines(form.value.outcomes)
+  if (outcomes.length > 50) {
+    formErrors.value.outcomes = 'Outcomes must be 50 lines or fewer'
+  } else if (outcomes.some(item => item.length > 200)) {
+    formErrors.value.outcomes = 'Each outcome must be 200 characters or less'
+  }
+
   return Object.keys(formErrors.value).length === 0
 }
 
@@ -317,20 +458,6 @@ const fetchCompanies = async (): Promise<void> => {
 
 const editCompany = (company: Company): void => {
   editingCompany.value = company
-  // Parse technologies safely - handle malformed JSON
-  let technologies: string[] = []
-  if (Array.isArray(company.technologies)) {
-    technologies = company.technologies
-  } else if (typeof company.technologies === 'string' && company.technologies) {
-    try {
-      const parsed = JSON.parse(company.technologies)
-      technologies = Array.isArray(parsed) ? parsed : []
-    } catch {
-      // Malformed JSON - use empty array
-      technologies = []
-    }
-  }
-
   form.value = {
     name: company.name,
     title: company.title,
@@ -338,9 +465,14 @@ const editCompany = (company: Company): void => {
     end_date: company.end_date || '',
     location: company.location || '',
     description: company.description,
-    technologies,
+    website: company.website || '',
+    detailed_description: company.detailed_description || '',
+    responsibilities: parseList(company.responsibilities).join('\n'),
+    outcomes: parseList(company.outcomes).join('\n'),
+    technologies: parseList(company.technologies),
     order_index: (company as Company & { order_index?: number }).order_index || 0
   }
+  loadedForm.value = { ...form.value }
 }
 
 const saveCompany = async (): Promise<void> => {
@@ -357,10 +489,23 @@ const saveCompany = async (): Promise<void> => {
     // end_date as date-or-null — Pydantic rejects a JSON string and an
     // empty-string date with 422, so normalize both before sending.
     const technologies = Array.isArray(form.value.technologies) ? form.value.technologies : []
-    const data = {
-      ...form.value,
+    // The list textareas hold one item per line; empty fields are sent as null.
+    const { website, detailed_description, responsibilities, outcomes, ...fields } = form.value
+    const responsibilityList = toLines(responsibilities)
+    const outcomeList = toLines(outcomes)
+    const text = {
+      website: website.trim() || null,
+      detailed_description: detailed_description.trim() ? detailed_description : null,
+      responsibilities: responsibilityList.length ? responsibilityList : null,
+      outcomes: outcomeList.length ? outcomeList : null
+    }
+    const data: Record<string, unknown> = {
+      ...fields,
       technologies,
       end_date: form.value.end_date || null
+    }
+    for (const key of TEXT_FIELDS) {
+      if (!editingCompany.value || form.value[key] !== loadedForm.value[key]) data[key] = text[key]
     }
 
     if (editingCompany.value) {
@@ -413,6 +558,10 @@ const closeForm = (): void => {
     end_date: '',
     location: '',
     description: '',
+    website: '',
+    detailed_description: '',
+    responsibilities: '',
+    outcomes: '',
     technologies: [],
     order_index: 0
   }

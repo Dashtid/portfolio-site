@@ -38,6 +38,10 @@ describe('AdminCompanies', () => {
       end_date: '2022-06-30',
       location: 'Stockholm, Sweden',
       description: 'Worked on various projects',
+      website: 'https://company-a.example.com',
+      detailed_description: 'First paragraph.\n\nSecond paragraph.',
+      responsibilities: ['Build the API', 'Review code'],
+      outcomes: ['Halved the release time'],
       technologies: ['Python', 'FastAPI'],
       order_index: 1
     },
@@ -186,6 +190,10 @@ describe('AdminCompanies', () => {
       expect(wrapper.find('#end_date').exists()).toBe(true)
       expect(wrapper.find('#location').exists()).toBe(true)
       expect(wrapper.find('#description').exists()).toBe(true)
+      expect(wrapper.find('#website').exists()).toBe(true)
+      expect(wrapper.find('#detailed_description').exists()).toBe(true)
+      expect(wrapper.find('#responsibilities').exists()).toBe(true)
+      expect(wrapper.find('#outcomes').exists()).toBe(true)
       expect(wrapper.find('#technologies').exists()).toBe(true)
       expect(wrapper.find('#order_index').exists()).toBe(true)
     })
@@ -264,9 +272,58 @@ describe('AdminCompanies', () => {
       )
       expect(mockToast.success).toHaveBeenCalledWith('Company added successfully')
     })
+
+    it('should send an empty website, detailed description and lists as null', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { id: '3' } })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+      await wrapper.find('.add-button').trigger('click')
+
+      await wrapper.find('#name').setValue('New Company')
+      await wrapper.find('#title').setValue('Developer')
+      await wrapper.find('#start_date').setValue('2023-01-01')
+      await wrapper.find('#detailed_description').setValue('  \n  ')
+      await wrapper.find('#responsibilities').setValue('\n   \n')
+
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/companies',
+        expect.objectContaining({
+          website: null,
+          detailed_description: null,
+          responsibilities: null,
+          outcomes: null
+        })
+      )
+    })
   })
 
   describe('Edit Form', () => {
+    // The fields every save sends, as Company A and Company B store them
+    const sentA = {
+      name: 'Company A',
+      title: 'Senior Developer',
+      start_date: '2020-01-15',
+      end_date: '2022-06-30',
+      location: 'Stockholm, Sweden',
+      description: 'Worked on various projects',
+      technologies: ['Python', 'FastAPI'],
+      order_index: 1
+    }
+    const sentB = {
+      name: 'Company B',
+      title: 'Tech Lead',
+      start_date: '2022-07-01',
+      end_date: null,
+      location: 'Remote',
+      description: 'Leading a team',
+      technologies: ['Vue.js', 'TypeScript'],
+      order_index: 2
+    }
+
     it('should show modal with populated data when edit button is clicked', async () => {
       const wrapper = createWrapper()
       await flushPromises()
@@ -300,6 +357,269 @@ describe('AdminCompanies', () => {
         })
       )
       expect(mockToast.success).toHaveBeenCalledWith('Company updated successfully')
+    })
+
+    it('should fill website, detailed description, responsibilities and outcomes', async () => {
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      const firstCard = wrapper.findAll('.company-card')[0]
+      await firstCard.find('.edit-btn').trigger('click')
+
+      expect((wrapper.find('#website').element as HTMLInputElement).value).toBe(
+        'https://company-a.example.com'
+      )
+      expect((wrapper.find('#detailed_description').element as HTMLTextAreaElement).value).toBe(
+        'First paragraph.\n\nSecond paragraph.'
+      )
+      expect((wrapper.find('#responsibilities').element as HTMLTextAreaElement).value).toBe(
+        'Build the API\nReview code'
+      )
+      expect((wrapper.find('#outcomes').element as HTMLTextAreaElement).value).toBe(
+        'Halved the release time'
+      )
+    })
+
+    it('should read list fields stored as a JSON string, one item per line', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: [
+          {
+            ...mockCompanies[1],
+            responsibilities: '["Lead the team", "Hire engineers"]',
+            outcomes: 'not json'
+          }
+        ]
+      })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      await wrapper.find('.company-card').find('.edit-btn').trigger('click')
+
+      expect((wrapper.find('#responsibilities').element as HTMLTextAreaElement).value).toBe(
+        'Lead the team\nHire engineers'
+      )
+      expect((wrapper.find('#outcomes').element as HTMLTextAreaElement).value).toBe('')
+      expect((wrapper.find('#website').element as HTMLInputElement).value).toBe('')
+      expect((wrapper.find('#detailed_description').element as HTMLTextAreaElement).value).toBe('')
+    })
+
+    it('should send only the changed text fields, Markdown as typed and one item per line', async () => {
+      vi.mocked(apiClient.put).mockResolvedValue({ data: {} })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      const firstCard = wrapper.findAll('.company-card')[0]
+      await firstCard.find('.edit-btn').trigger('click')
+      await wrapper.find('#website').setValue('https://example.com')
+      await wrapper.find('#detailed_description').setValue('  - First point\n  - Second point\n')
+      await wrapper.find('#responsibilities').setValue('  Build the API  \n\nReview code\n   ')
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(apiClient.put).toHaveBeenCalledWith('/api/v1/companies/1', {
+        ...sentA,
+        website: 'https://example.com',
+        detailed_description: '  - First point\n  - Second point\n',
+        responsibilities: ['Build the API', 'Review code']
+      })
+    })
+
+    it.each([
+      [
+        'filled, with CRLF Markdown',
+        {
+          ...mockCompanies[0],
+          detailed_description: 'First paragraph.\r\n\r\nSecond paragraph.\n'
+        },
+        sentA
+      ],
+      [
+        'whose list items hold a newline, padding or nothing',
+        {
+          ...mockCompanies[0],
+          responsibilities: ['Line one\nstill item one', '  padded  ', '', 'Last']
+        },
+        sentA
+      ],
+      ['without them', mockCompanies[1], sentB],
+      [
+        'with them null',
+        {
+          ...mockCompanies[1],
+          website: null,
+          detailed_description: null,
+          responsibilities: null,
+          outcomes: null
+        },
+        sentB
+      ],
+      [
+        'with them empty',
+        {
+          ...mockCompanies[1],
+          website: '',
+          detailed_description: '',
+          responsibilities: [],
+          outcomes: []
+        },
+        sentB
+      ]
+    ])(
+      'should leave the text fields out of an untouched save of a company %s',
+      async (_name, company, sent) => {
+        vi.mocked(apiClient.get).mockResolvedValue({ data: [company] })
+        vi.mocked(apiClient.put).mockResolvedValue({ data: {} })
+
+        const wrapper = createWrapper()
+        await flushPromises()
+
+        await wrapper.find('.company-card').find('.edit-btn').trigger('click')
+        await wrapper.find('.company-form').trigger('submit')
+        await flushPromises()
+
+        expect(apiClient.put).toHaveBeenCalledWith(`/api/v1/companies/${company.id}`, sent)
+      }
+    )
+
+    it('should clear the new fields when the form closes', async () => {
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      const firstCard = wrapper.findAll('.company-card')[0]
+      await firstCard.find('.edit-btn').trigger('click')
+      await wrapper.find('.btn-cancel').trigger('click')
+      await wrapper.find('.add-button').trigger('click')
+
+      expect((wrapper.find('#website').element as HTMLInputElement).value).toBe('')
+      expect((wrapper.find('#detailed_description').element as HTMLTextAreaElement).value).toBe('')
+      expect((wrapper.find('#responsibilities').element as HTMLTextAreaElement).value).toBe('')
+      expect((wrapper.find('#outcomes').element as HTMLTextAreaElement).value).toBe('')
+    })
+  })
+
+  describe('Validation', () => {
+    const openAddFormWithRequiredFields = async (): Promise<VueWrapper> => {
+      const wrapper = createWrapper()
+      await flushPromises()
+      await wrapper.find('.add-button').trigger('click')
+      await wrapper.find('#name').setValue('New Company')
+      await wrapper.find('#title').setValue('Developer')
+      await wrapper.find('#start_date').setValue('2023-01-01')
+      return wrapper
+    }
+
+    const lines = (count: number, length: number): string =>
+      Array.from({ length: count }, (_, i) => `${i}`.padEnd(length, 'x')).join('\n')
+
+    it('should block save for a website that does not start with http:// or https://', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#website').setValue('ftp://example.com')
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#website-error').text()).toBe(
+        'Website must start with http:// or https://'
+      )
+      expect(wrapper.find('#website').attributes('aria-invalid')).toBe('true')
+      expect(wrapper.find('#website').attributes('aria-describedby')).toBe('website-error')
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should block save for a website that starts with two slashes', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#website').setValue('//example.com')
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#website-error').exists()).toBe(true)
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should block save for a website that is a relative path', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#website').setValue('/about')
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#website-error').exists()).toBe(true)
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should send an https website unchanged', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { id: '3' } })
+
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#website').setValue('https://softpromedical.com')
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/companies',
+        expect.objectContaining({ website: 'https://softpromedical.com' })
+      )
+    })
+
+    it('should block save for more than 50 responsibilities', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#responsibilities').setValue(lines(51, 10))
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#responsibilities-error').text()).toBe(
+        'Responsibilities must be 50 lines or fewer'
+      )
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should block save for a responsibility over 200 characters', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#responsibilities').setValue(`Short line\n${'x'.repeat(201)}`)
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#responsibilities-error').text()).toBe(
+        'Each responsibility must be 200 characters or less'
+      )
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should block save for more than 50 outcomes', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#outcomes').setValue(lines(51, 10))
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#outcomes-error').text()).toBe('Outcomes must be 50 lines or fewer')
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should block save for an outcome over 200 characters', async () => {
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#outcomes').setValue('x'.repeat(201))
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#outcomes-error').text()).toBe(
+        'Each outcome must be 200 characters or less'
+      )
+      expect(apiClient.post).not.toHaveBeenCalled()
+    })
+
+    it('should accept 50 lines of 200 characters, not counting blank lines', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { id: '3' } })
+
+      const wrapper = await openAddFormWithRequiredFields()
+      await wrapper.find('#responsibilities').setValue(`${lines(50, 200)}\n\n`)
+      await wrapper.find('#outcomes').setValue(lines(50, 200))
+      await wrapper.find('.company-form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('.error-message').exists()).toBe(false)
+      const payload = vi.mocked(apiClient.post).mock.calls[0][1] as Record<string, string[]>
+      expect(payload.responsibilities).toHaveLength(50)
+      expect(payload.outcomes).toHaveLength(50)
     })
   })
 
