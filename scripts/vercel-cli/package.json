@@ -3,6 +3,6 @@
   "private": true,
   "description": "The Vercel CLI binary for Linux x64 that the deploy jobs run, locked by its integrity hash.",
   "devDependencies": {
-    "@vercel/vc-native-linux-x64": "66.6.0"
+    "@vercel/vc-native-linux-x64": "68.0.0"
   }
 }
