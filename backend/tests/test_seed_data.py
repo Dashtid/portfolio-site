@@ -232,13 +232,34 @@ class TestSeedEducation:
 
     @pytest.mark.asyncio
     async def test_seed_education_creates_correct_count(self, db_session):
-        """Test that seed_education creates exactly 4 education records."""
+        """Test that seed_education creates exactly 5 education records."""
         await seed_education(db_session)
 
         result = await db_session.execute(select(Education))
         education_items = result.scalars().all()
-        # Two degrees (KTH, Lund) + one course + one certification (Security+).
-        assert len(education_items) == 4
+        # Two degrees (KTH, Lund) + two courses + one certification (Security+).
+        assert len(education_items) == 5
+
+    @pytest.mark.asyncio
+    async def test_seed_education_orders_degrees_then_the_rest_newest_first(self, db_session):
+        """order_index puts the degrees first, then the 2026 course, Security+ and the 2024
+        course, with no two rows sharing a value; only Security+ is a certification."""
+        await seed_education(db_session)
+
+        result = await db_session.execute(select(Education).order_by(Education.order_index))
+        rows = result.scalars().all()
+        assert [(row.institution, row.degree, row.is_certification) for row in rows] == [
+            ("KTH Royal Institute of Technology", "Master of Science", False),
+            ("Lund University", "Bachelor of Science", False),
+            (
+                "Företagsuniversitetet",
+                "Management and Coordination of Information and Cyber Security (Course)",
+                False,
+            ),
+            ("CompTIA", "Security+", True),
+            ("Företagsuniversitetet", "Cybersecurity Fundamentals (Course)", False),
+        ]
+        assert [row.order_index for row in rows] == [1, 2, 3, 4, 5]
 
     @pytest.mark.asyncio
     async def test_seed_education_has_required_fields(self, db_session):
@@ -322,7 +343,7 @@ class TestSeedDataIntegration:
         assert len(companies) == 8
         assert len(projects) == 3
         assert len(skills) == 20
-        assert len(education) == 4
+        assert len(education) == 5
 
     @pytest.mark.asyncio
     async def test_reseed_after_clear(self, db_session):
@@ -382,7 +403,7 @@ class TestSeedDataMain:
             assert len((await session.execute(select(Company))).scalars().all()) == 8
             assert len((await session.execute(select(Project))).scalars().all()) == 3
             assert len((await session.execute(select(Skill))).scalars().all()) == 20
-            assert len((await session.execute(select(Education))).scalars().all()) == 4
+            assert len((await session.execute(select(Education))).scalars().all()) == 5
 
     @pytest.mark.asyncio
     async def test_main_rolls_back_on_seed_failure(self, monkeypatch):

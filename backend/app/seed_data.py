@@ -433,8 +433,24 @@ async def seed_education(session: AsyncSession):
             "order_index": 2,
         },
         {
+            # Labelled as a course (is_certification=False), like the 2024
+            # course below from the same school. Revision 77301c909189 writes
+            # this row and the 2024 course's order_index to existing databases.
+            "institution": "Företagsuniversitetet",
+            "degree": "Management and Coordination of Information and Cyber Security (Course)",
+            "field_of_study": "Information and Cyber Security",
+            "start_date": datetime(2026, 8, 31),
+            "end_date": datetime(2026, 12, 18),
+            "location": "Stockholm, Sweden",
+            "description": "Sixteen-week YH course at half pace (40 YH credits) in leading and coordinating information and cyber security, in two parts: Governance, Risk & Compliance (an information security management system built on the ISO 27000 series, NIST and CIS Controls, with classification, risk analysis, continuity and supply-chain security) and Cybersecurity (threat actors and the cyber kill chain, vulnerability handling with CVSS, from log analysis to threat hunting, and IT forensics).",
+            "is_certification": False,
+            "certificate_url": "https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4437/?lang=en",
+            "order_index": 3,
+        },
+        {
             # Labelled as a course (is_certification=False): a completed
-            # short course, not a professional certification.
+            # short course, not a professional certification. Ordered after
+            # the certification: the non-degree rows run newest first.
             "institution": "Företagsuniversitetet",
             "degree": "Cybersecurity Fundamentals (Course)",
             "field_of_study": "Information Security",
@@ -444,11 +460,11 @@ async def seed_education(session: AsyncSession):
             "description": "Eight-week YH course covering the threat landscape and cyber kill chain, systematic information security work, incident response and digital forensics, SCADA/ICS security, and secure software development.",
             "is_certification": False,
             "certificate_url": "https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4436/?ref=linkedin-profile&lang=en",
-            "order_index": 3,
+            "order_index": 5,
         },
         {
             # The only certification row (is_certification=True); the other
-            # rows are two degrees and a course.
+            # rows are two degrees and two courses.
             "institution": "CompTIA",
             "degree": "Security+",
             "field_of_study": "Cybersecurity",

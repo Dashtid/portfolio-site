@@ -4,9 +4,10 @@ Tests for the admin-only CV profile + export endpoints.
 The public site is the CV; this feature is admin-only and its payload carries
 the owner's private contact, so authorization is the first thing asserted.
 Export data is assembled from the same companies/education/skills the public
-homepage renders — seeded here through the real admin CRUD endpoints. The
-oss_contributions rows behind the summary placeholders have no CRUD endpoint,
-so those tests insert them through the test session.
+homepage renders — seeded here through the real admin CRUD endpoints, except
+in the test that writes seed_data.py's education rows with seed_education.
+The oss_contributions rows behind the summary placeholders have no CRUD
+endpoint, so those tests insert them through the test session.
 """
 
 import asyncio
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.oss import OssContribution
 from app.schemas.oss import PublicOssContribution
+from app.seed_data import seed_education
 from app.services.bucket_classifier import Bucket
 from app.services.oss_queries import GITHUB_USERNAME
 from tests.conftest import TestSessionLocal
@@ -115,6 +117,16 @@ def _seed_oss_rows(rows: list[OssContribution]) -> None:
             await session.commit()
 
     asyncio.run(insert())
+
+
+def _seed_education_rows() -> None:
+    """Insert seed_data.py's education rows into the test database."""
+
+    async def seed() -> None:
+        async with TestSessionLocal() as session:
+            await seed_education(session)
+
+    asyncio.run(seed())
 
 
 class TestCvProfileEndpoint:
@@ -395,6 +407,38 @@ class TestCvCertificateDates:
         cv = client.get("/api/v1/admin/cv/export", headers=headers).json()
         course = next(e for e in cv["education"] if "Course" in e["studyType"])
         assert course["url"] == "https://example.com/verify/abc"
+
+
+class TestCvSeededEducation:
+    def test_courses_export_under_education_and_only_the_certification_under_certificates(
+        self, client: TestClient, admin_user_in_db: dict[str, Any]
+    ):
+        """seed_data.py's rows in order_index order: the degrees, the 2026 course and the
+        2024 course under education, with Security+ alone under certificates."""
+        _seed_education_rows()
+
+        cv = client.get(EXPORT_URL, headers=admin_user_in_db["headers"]).json()
+        assert [(e["institution"], e["studyType"]) for e in cv["education"]] == [
+            ("KTH Royal Institute of Technology", "Master of Science"),
+            ("Lund University", "Bachelor of Science"),
+            (
+                "Företagsuniversitetet",
+                "Management and Coordination of Information and Cyber Security (Course)",
+            ),
+            ("Företagsuniversitetet", "Cybersecurity Fundamentals (Course)"),
+        ]
+        assert [c["name"] for c in cv["certificates"]] == ["Security+"]
+
+        course = cv["education"][2]
+        assert course["area"] == "Information and Cyber Security"
+        assert course["location"] == "Stockholm, Sweden"
+        assert (course["startDate"], course["endDate"]) == ("2026-08", "2026-12")
+        [description] = course["courses"]
+        assert description.startswith("Sixteen-week YH course at half pace (40 YH credits)")
+        assert course["url"] == (
+            "https://foretagsuniversitetet-yh.trueoriginal.com/"
+            "utbildningsbevis-226768-datacourse-select-title-4437/?lang=en"
+        )
 
 
 class TestCvPhoto:
