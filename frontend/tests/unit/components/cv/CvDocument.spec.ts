@@ -42,11 +42,35 @@ const fullResume = (): CvResume => ({
       endDate: '',
       courses: ['Thesis: process modelling'],
       url: 'https://example.com/utbildningsbevis-226768'
+    },
+    // The two course rows as the export emits them (is_certification false):
+    // under education, newest first, each with a verification link.
+    {
+      institution: 'Företagsuniversitetet',
+      studyType: 'Management and Coordination of Information and Cyber Security (Course)',
+      area: 'Information and Cyber Security',
+      location: 'Stockholm, Sweden',
+      startDate: '2026-08',
+      endDate: '2026-12',
+      courses: [
+        'Sixteen-week YH course at half pace (40 YH credits) in leading and coordinating ' +
+          'information and cyber security.'
+      ],
+      url: 'https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4437/?lang=en'
+    },
+    {
+      institution: 'Företagsuniversitetet',
+      studyType: 'Cybersecurity Fundamentals (Course)',
+      area: 'Information Security',
+      location: 'Stockholm, Sweden',
+      startDate: '2024-10',
+      endDate: '2024-12',
+      courses: ['Eight-week YH course covering the threat landscape and cyber kill chain.'],
+      url: 'https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4436/?ref=linkedin-profile&lang=en'
     }
   ],
   certificates: [
-    { name: 'Security+', issuer: 'CompTIA', date: '2026-01', url: 'https://www.credly.com/x' },
-    { name: 'Cybersecurity Fundamentals', issuer: 'Företagsuniversitetet', date: '2024-12' }
+    { name: 'Security+', issuer: 'CompTIA', date: '2026-01', url: 'https://www.credly.com/x' }
   ],
   skills: [{ name: 'Security Engineering', keywords: ['AppSec', 'Threat Modeling'] }],
   languages: [
@@ -155,6 +179,26 @@ describe('CvDocument', () => {
     expect(text).toContain('Cybersecurity Fundamentals')
     expect(text).toContain('Swedish (Native)')
     expect(text).toContain('English (Fluent)')
+  })
+
+  it('renders a course under Education, never under Certificates', () => {
+    const wrapper = make(fullResume())
+    const section = (title: string) =>
+      wrapper.findAll('section').find(s => s.find('h2').exists() && s.find('h2').text() === title)!
+    // Field of study, then the course name; the school on the line below.
+    const course = section('Education').findAll('article')[1]
+    expect(course.find('h3').text()).toBe(
+      'Information and Cyber Security | Management and Coordination of Information and Cyber Security (Course)'
+    )
+    expect(course.find('.cv-entry-org').text()).toBe('Företagsuniversitetet')
+    expect(course.find('.cv-meta').text()).toContain('08/2026 – 12/2026')
+    expect(course.find('.cv-meta').text()).toContain('Stockholm, Sweden')
+    expect(course.find('.cv-prose--entry').text()).toMatch(/^Sixteen-week YH course at half pace/)
+
+    const certificates = section('Certificates').text()
+    expect(certificates).toContain('Security+')
+    expect(certificates).not.toContain('Course')
+    expect(certificates).not.toContain('Företagsuniversitetet')
   })
 
   it('never prints credential or course URLs', () => {

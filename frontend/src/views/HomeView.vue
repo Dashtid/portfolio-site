@@ -575,6 +575,61 @@
                   <p
                     class="education-dates mt-1 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400"
                   >
+                    Aug 2026 — Dec 2026
+                  </p>
+                </header>
+                <p
+                  class="education-degree mt-5 text-balance text-sm font-medium text-slate-900 dark:text-slate-100"
+                >
+                  Management and Coordination of Information and Cyber Security (Course)
+                </p>
+                <p class="education-field mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                  Information and Cyber Security
+                </p>
+                <p
+                  class="education-description mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
+                >
+                  Sixteen-week YH course at half pace (40 YH credits) in leading and coordinating
+                  information and cyber security, in two parts: Governance, Risk &amp; Compliance
+                  (an information security management system built on the ISO 27000 series, NIST and
+                  CIS Controls, with classification, risk analysis, continuity and supply-chain
+                  security) and Cybersecurity (threat actors and the cyber kill chain, vulnerability
+                  handling with CVSS, from log analysis to threat hunting, and IT forensics).
+                </p>
+                <a
+                  href="https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4437/?lang=en"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="certificate-link mt-auto pt-8 inline-flex items-center gap-1 text-sm font-medium text-primary-600 transition-all hover:gap-2 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+                  aria-label="View certificate for Management and Coordination of Information and Cyber Security (Course) from Företagsuniversitetet (opens in new tab)"
+                >
+                  View certificate
+                  <svg
+                    class="external-icon h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                </a>
+              </article>
+              <article
+                class="education-card flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-primary-400/60 hover:shadow-md dark:border-slate-800 dark:bg-surface-1 dark:hover:border-primary-400/40 dark:hover:bg-surface-2"
+              >
+                <header>
+                  <h3
+                    class="education-institution text-lg font-semibold text-slate-900 dark:text-white"
+                  >
+                    Företagsuniversitetet
+                  </h3>
+                  <p
+                    class="education-dates mt-1 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  >
                     Oct 2024 — Dec 2024
                   </p>
                 </header>
