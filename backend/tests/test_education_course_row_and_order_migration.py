@@ -6,10 +6,11 @@ school from order_index 3 to 5 while it is at 3; an empty table is left alone.
 Downgrade deletes the row while it is as inserted and moves the 2024 course
 back to 3 while it is at 5 and no row holds 3. These run the real upgrade() and
 downgrade() against sync in-memory SQLite tables built from the Education
-model, compare the rows this revision and 6672340fd89e (which clears the
-course's field_of_study) leave with what seed_education writes to an empty
-table, and run the Alembic chain on a SQLite file from the previous head to
-this revision, down one step and up again.
+model, compare the rows this revision, 6672340fd89e (which clears the course's
+field_of_study) and dfbdcf635949 (which shortens its description) leave with
+what seed_education writes to an empty table, and run the Alembic chain on a
+SQLite file from the previous head to this revision, down one step and up
+again.
 """
 
 import importlib.util
@@ -47,9 +48,13 @@ def _load(filename: str, name: str) -> ModuleType:
 _migration = _load(
     "77301c909189_education_course_row_and_order.py", "education_course_row_migration"
 )
-# The next revision, which clears the course's field_of_study. seed_data.py
-# carries the rows as the two revisions leave them.
+# The next revisions: 6672340fd89e clears the course's field_of_study, and
+# dfbdcf635949 shortens its description. seed_data.py carries the rows as the
+# three revisions leave them.
 _next = _load("6672340fd89e_education_course_field_of_study.py", "education_course_field_migration")
+_shorter = _load(
+    "dfbdcf635949_education_course_shorter_description.py", "education_course_description_migration"
+)
 
 # The model's table, which the chain leaves unchanged at the previous head.
 _EDUCATION = Base.metadata.tables[Education.__tablename__]
@@ -319,29 +324,33 @@ async def _seeded_rows() -> list[dict[str, Any]]:
 class TestSeed:
     @pytest.mark.asyncio
     async def test_a_seeded_table_holds_the_upgraded_rows_and_order(self):
-        """A fresh database (seed_data.py) and one upgraded through this revision and
-        6672340fd89e end up with the same rows."""
+        """A fresh database (seed_data.py) and one upgraded through this revision,
+        6672340fd89e and dfbdcf635949 end up with the same rows."""
         seeded = await _seeded_rows()
         engine = _make_db(_deployed_rows())
         _run(engine)
         _run(engine, migration=_next)
+        _run(engine, migration=_shorter)
 
         assert _order_of(seeded) == _order(engine) == _ORDER_AFTER
         [course] = [row for row in seeded if row["degree"] == _COURSE_2026]
-        # _ROW without the field_of_study that 6672340fd89e clears.
+        # _ROW without the field_of_study that 6672340fd89e clears, and with the
+        # description dfbdcf635949 writes.
         assert {column: course[column] for column in _migration._ROW} == {
             **_migration._ROW,
             "field_of_study": None,
+            "description": _shorter._NEW,
         }
         assert course["logo_url"] is None
         assert course["certificate_number"] is None
-        # The database upgraded through both revisions holds the same course row, id aside.
+        # The database upgraded through the three revisions holds the same course row, id aside.
         [upgraded] = _with_degree(engine, _COURSE_2026)
         assert {**upgraded, "id": None} == {**course, "id": None}
 
     @pytest.mark.asyncio
     async def test_downgrading_a_seeded_table_leaves_the_previous_four_rows(self):
         engine = _make_db(await _seeded_rows())
+        _run(engine, "downgrade", migration=_shorter)
         _run(engine, "downgrade", migration=_next)
         _run(engine, "downgrade")
         assert _order(engine) == _ORDER_BEFORE

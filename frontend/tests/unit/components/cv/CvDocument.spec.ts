@@ -54,8 +54,9 @@ const fullResume = (): CvResume => ({
       startDate: '2026-08',
       endDate: '2026-12',
       courses: [
-        'Sixteen-week YH course at half pace (40 YH credits) in leading and coordinating ' +
-          'information and cyber security.'
+        'Sixteen-week YH course at half pace (40 YH credits) in two parts: Governance, Risk & ' +
+          'Compliance (ISO 27000 series, NIST and CIS Controls, risk analysis, supply-chain ' +
+          'security) and Cybersecurity (cyber kill chain, CVSS, threat hunting, IT forensics).'
       ],
       url: 'https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4437/?lang=en'
     },

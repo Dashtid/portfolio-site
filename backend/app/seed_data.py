@@ -436,15 +436,16 @@ async def seed_education(session: AsyncSession):
             # Labelled as a course (is_certification=False), like the 2024
             # course below from the same school. Revision 77301c909189 writes
             # this row and the 2024 course's order_index to existing databases,
-            # and 6672340fd89e clears the row's field_of_study there. No
-            # field_of_study key, so the column stays NULL: the degree names
-            # the subject, and the CV titles an entry "field of study | degree".
+            # 6672340fd89e clears the row's field_of_study there, and
+            # dfbdcf635949 shortens its description. No field_of_study key, so
+            # the column stays NULL: the degree names the subject, and the CV
+            # titles an entry "field of study | degree".
             "institution": "Företagsuniversitetet",
             "degree": "Management and Coordination of Information and Cyber Security (Course)",
             "start_date": datetime(2026, 8, 31),
             "end_date": datetime(2026, 12, 18),
             "location": "Stockholm, Sweden",
-            "description": "Sixteen-week YH course at half pace (40 YH credits) in leading and coordinating information and cyber security, in two parts: Governance, Risk & Compliance (an information security management system built on the ISO 27000 series, NIST and CIS Controls, with classification, risk analysis, continuity and supply-chain security) and Cybersecurity (threat actors and the cyber kill chain, vulnerability handling with CVSS, from log analysis to threat hunting, and IT forensics).",
+            "description": "Sixteen-week YH course at half pace (40 YH credits) in two parts: Governance, Risk & Compliance (ISO 27000 series, NIST and CIS Controls, risk analysis, supply-chain security) and Cybersecurity (cyber kill chain, CVSS, threat hunting, IT forensics).",
             "is_certification": False,
             "certificate_url": "https://foretagsuniversitetet-yh.trueoriginal.com/utbildningsbevis-226768-datacourse-select-title-4437/?lang=en",
             "order_index": 3,
