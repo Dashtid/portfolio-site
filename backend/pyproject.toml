@@ -15,31 +15,31 @@ dependencies = [
     # explosion). Lift the cap only when slowapi resolves handlers via
     # scope['route'] (or equivalent) AND both paths are regression-tested.
     "fastapi>=0.115.0,<0.137",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.56.0",
     "python-multipart==0.0.34",
     # Database
-    "sqlalchemy==2.1.9",
+    "sqlalchemy==2.1.10",
     "asyncpg==0.32.0",
     "alembic==1.20.1",
     "greenlet==3.5.6",
     # Authentication
     "PyJWT==2.15.1",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     # GitHub API client for admin OSS dashboard (async, typed, GraphQL-native).
     # Pin both packages because 0.16.0 split schemas into a separate package
     # on 2026-06-14; mismatched versions can break GraphQL response parsing.
     # githubkit itself asks only for githubkit-schemas>=26.5.7, so the
     # schemas release is chosen here; githubkit-schemas in turn pins
     # githubkit-schemas-2026-03-10 to its own version exactly.
-    "githubkit==0.17.1",
-    "githubkit-schemas==26.11.19",
+    "githubkit==0.18.0",
+    "githubkit-schemas==26.12.12",
     # githubkit runs on httpx2, with hishel's httpx2 cache transport, when
     # httpx2 can be imported; otherwise it imports httpx and warns that
     # this fallback is deprecated.
-    "httpx2==2.16.2",
+    "httpx2==2.18.1",
     # Validation & Serialization
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
     # Utilities
     "python-dotenv==1.2.4",
     "slowapi==0.1.10",
@@ -57,7 +57,7 @@ dev = [
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "aiosqlite==0.22.1",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
 ]
 
