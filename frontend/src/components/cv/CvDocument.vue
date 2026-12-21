@@ -120,8 +120,13 @@
     </section>
 
     <!-- Skills — left-aligned runs rather than a centred grid: ragged phrases
-         centred in fixed columns wrap badly and waste most of a page. -->
-    <section v-if="resume.skills.length" class="cv-section">
+         centred in fixed columns wrap badly and waste most of a page. The
+         section also renders for Languages or Other alone, which ride in its
+         grid, so neither vanishes with an empty skills list. -->
+    <section
+      v-if="resume.skills.length || resume.languages.length || resume.other?.length"
+      class="cv-section"
+    >
       <h2 class="cv-section-title">Skills</h2>
       <div class="cv-skill-columns">
         <div v-for="group in resume.skills" :key="group.name" class="cv-skill-group">
@@ -151,16 +156,16 @@
             </template>
           </p>
         </div>
-      </div>
-    </section>
-
-    <!-- Other (Övrigt) — logistics one-liners such as B-körkort. Deliberately
-         LAST and structurally separate from Certificates: these are logistics
-         facts, not credentials. -->
-    <section v-if="resume.other?.length" class="cv-section">
-      <h2 class="cv-section-title">Other</h2>
-      <div class="cv-skill-group">
-        <p class="cv-skill-items">{{ resume.other.join(' · ') }}</p>
+        <!-- Other (Övrigt) — logistics one-liners such as B-körkort — rides here
+             too, as the grid's LAST run. Its own section spent a heading and
+             rule on one line, and once the 2026 course joined Education that
+             section printed alone on a third page. It stays one line under the
+             label Other and structurally apart from Certificates: these are
+             logistics facts, not credentials. -->
+        <div v-if="resume.other?.length" class="cv-skill-group">
+          <p class="cv-skill-label">Other</p>
+          <p class="cv-skill-items">{{ resume.other.join(' · ') }}</p>
+        </div>
       </div>
     </section>
   </div>
@@ -451,7 +456,8 @@ const dateRange = (start: string, end?: string): string => {
 
 /* --- Skills / languages / other ----------------------------------------- */
 /* Two columns: the groups are short runs, and stacking six of them pushed
-   Languages and Other onto a near-empty final page. */
+   Languages and Other onto a near-empty final page. Both now ride this grid
+   as its last labelled runs. */
 .cv-skill-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;

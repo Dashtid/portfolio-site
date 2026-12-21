@@ -99,6 +99,19 @@ const emptyResume = (): CvResume => ({
   languages: []
 })
 
+/** The section whose heading reads `title`, if the document has one. */
+const sectionTitled = (wrapper: VueWrapper, title: string) =>
+  wrapper.findAll('section').find(s => s.find('h2').exists() && s.find('h2').text() === title)
+
+/** [label, items] of each labelled run in the Skills section's grid, in order. */
+const skillRuns = (wrapper: VueWrapper): Array<[string, string]> => {
+  const skills = sectionTitled(wrapper, 'Skills')
+  expect(skills, 'no Skills section').toBeDefined()
+  return skills!
+    .findAll('.cv-skill-columns > .cv-skill-group')
+    .map(run => [run.find('.cv-skill-label').text(), run.find('.cv-skill-items').text()])
+}
+
 describe('CvDocument', () => {
   // Track and unmount every wrapper: CvDocument attaches window
   // beforeprint/afterprint listeners in onMounted and removes them in
@@ -236,22 +249,50 @@ describe('CvDocument', () => {
     expect(wrapper.find('.cv-bullets').element.tagName).toBe('UL')
   })
 
-  it('renders Other (Övrigt) as the LAST section, separate from Certificates', () => {
+  it('renders Other (Övrigt) as the last labelled run of the Skills grid', () => {
     const wrapper = make(fullResume())
-    const headings = wrapper.findAll('h2').map(h => h.text())
-    // Logistics items render at the bottom of the CV and never as a
-    // credential.
-    expect(headings[headings.length - 1]).toBe('Other')
-    expect(wrapper.text()).toContain('B-körkort (category B driving licence)')
-    const certSection = wrapper
-      .findAll('section')
-      .find(s => s.find('h2').exists() && s.find('h2').text() === 'Certificates')!
-    expect(certSection.text()).not.toContain('körkort')
+    // Logistics items render at the bottom of the CV, one line under the
+    // label Other after Languages, and never as a credential.
+    const runs = skillRuns(wrapper)
+    expect(runs[runs.length - 1]).toEqual(['Other', 'B-körkort (category B driving licence)'])
+    expect(runs[runs.length - 2][0]).toBe('Languages')
+    expect(wrapper.findAll('h2').map(h => h.text())).not.toContain('Other')
+    expect(sectionTitled(wrapper, 'Certificates')!.text()).not.toContain('körkort')
   })
 
-  it('hides the Other section when the export carries none', () => {
-    const wrapper = make(emptyResume())
-    expect(wrapper.findAll('h2').map(h => h.text())).not.toContain('Other')
+  it('joins several Other items on one run', () => {
+    const resume = fullResume()
+    resume.other = ['B-körkort (category B driving licence)', 'Second item']
+    const runs = skillRuns(make(resume))
+    expect(runs[runs.length - 1]).toEqual([
+      'Other',
+      'B-körkort (category B driving licence) · Second item'
+    ])
+  })
+
+  it('renders no Other run when the export carries none', () => {
+    for (const other of [undefined, []]) {
+      const wrapper = make({ ...fullResume(), other })
+      expect(skillRuns(wrapper).map(([label]) => label)).toEqual([
+        'Security Engineering',
+        'Languages'
+      ])
+      expect(wrapper.text()).not.toContain('körkort')
+    }
+  })
+
+  it('keeps the Skills section for Other or Languages when there are no skill groups', () => {
+    // Both ride in the Skills grid, so an empty skills list must not take
+    // them off the CV.
+    const otherOnly = emptyResume()
+    otherOnly.other = ['B-körkort (category B driving licence)']
+    expect(skillRuns(make(otherOnly))).toEqual([
+      ['Other', 'B-körkort (category B driving licence)']
+    ])
+
+    const languagesOnly = emptyResume()
+    languagesOnly.languages = [{ language: 'Swedish', fluency: 'Native' }]
+    expect(skillRuns(make(languagesOnly))).toEqual([['Languages', 'Swedish (Native)']])
   })
 
   it('hides every empty section without error', () => {

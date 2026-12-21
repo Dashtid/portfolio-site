@@ -54,8 +54,9 @@ export interface CvResume {
   skills: Array<{ name: string; keywords: string[] }>
   languages: CvLanguage[]
   /**
-   * Övrigt / logistics one-liners (e.g. B-körkort), rendered LAST — a
-   * separate section so they can never be presented as credentials.
+   * Övrigt / logistics one-liners (e.g. B-körkort), rendered LAST — the
+   * Skills grid's final run, labelled Other, never under Certificates, so
+   * they can never be presented as credentials.
    */
   other?: string[]
 }
