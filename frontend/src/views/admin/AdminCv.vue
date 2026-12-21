@@ -759,6 +759,13 @@ onMounted(async (): Promise<void> => {
     background: none;
     border-radius: 0;
   }
+
+  /* App.vue makes #app a flex column, and Chrome prints a flex item at its
+     unbroken height: once that passed two pages, a CV that fit on two still
+     printed an empty third. */
+  :global(#app) {
+    display: block;
+  }
 }
 
 [data-theme='dark'] .admin-cv h2,

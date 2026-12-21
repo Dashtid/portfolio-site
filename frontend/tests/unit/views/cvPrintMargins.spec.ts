@@ -88,3 +88,21 @@ describe('CV print margins keep Chrome from stamping its own header', () => {
     expect(source).toMatch(/@page\s*\{[^}]*size:\s*A4/)
   })
 })
+
+/**
+ * App.vue makes #app a flex column, and Chrome prints a column flex item at
+ * its unbroken height. Once that height passed two A4 pages, a CV whose
+ * content fit on two still printed an empty third page. Measured 2026-12-21 in
+ * headless Chromium 140: with #app a block while printing, no blank page was
+ * left. On screen the app root stays a flex column.
+ */
+describe('CV print leaves no empty trailing page', () => {
+  it('makes #app a block while printing, and only then', () => {
+    const print = source.match(/@media print\s*\{([\s\S]*?)\n\}/)
+    expect(print, '@media print block not found in AdminCv.vue').toBeTruthy()
+    expect(print![1]).toMatch(/:global\(#app\)\s*\{[^}]*display:\s*block;/)
+    // The one #app rule sits in the print block, so the screen layout keeps
+    // App.vue's flex column.
+    expect(source.match(/:global\(#app\)/g)).toHaveLength(1)
+  })
+})
