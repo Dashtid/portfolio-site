@@ -4,11 +4,11 @@ The migration inserts the 2026 course row at order_index 3, unless a row with
 its institution and degree exists, and moves the 2024 course from the same
 school from order_index 3 to 5 while it is at 3; an empty table is left alone.
 Downgrade deletes the row while it is as inserted and moves the 2024 course
-back to 3 while it is at 5. These run the real upgrade() and downgrade()
-against sync in-memory SQLite tables built from the Education model, compare
-the upgraded rows with what seed_education writes to an empty table, and run
-the Alembic chain on a SQLite file from the previous head to this revision,
-down one step and up again.
+back to 3 while it is at 5 and no row holds 3. These run the real upgrade() and
+downgrade() against sync in-memory SQLite tables built from the Education
+model, compare the upgraded rows with what seed_education writes to an empty
+table, and run the Alembic chain on a SQLite file from the previous head to
+this revision, down one step and up again.
 """
 
 import importlib.util
@@ -242,14 +242,16 @@ class TestDowngrade:
         assert _rows(engine) == before
 
     @pytest.mark.parametrize(
-        ("column", "value"),
+        ("column", "value", "order_2024"),
         [
-            ("description", "Edited in /admin."),
-            ("order_index", 6),
-            ("logo_url", "https://example.com/logo.png"),
+            ("description", "Edited in /admin.", 5),
+            ("order_index", 6, 3),
+            ("logo_url", "https://example.com/logo.png", 5),
         ],
     )
-    def test_downgrade_keeps_a_row_edited_after_the_upgrade(self, column: str, value: Any):
+    def test_downgrade_keeps_a_row_edited_after_the_upgrade(
+        self, column: str, value: Any, order_2024: int
+    ):
         engine = _make_db(_deployed_rows())
         _run(engine)
         _set(engine, _COURSE_2026, **{column: value})
@@ -257,7 +259,20 @@ class TestDowngrade:
 
         [row] = _with_degree(engine, _COURSE_2026)
         assert row[column] == value
-        assert _with_degree(engine, _COURSE_2024)[0]["order_index"] == 3
+        # The 2024 course moves back to 3 only when the kept row has left it:
+        # the CV export orders by order_index alone, so no two rows may share one.
+        assert _with_degree(engine, _COURSE_2024)[0]["order_index"] == order_2024
+        orders = [entry["order_index"] for entry in _rows(engine)]
+        assert len(orders) == len(set(orders))
+
+    def test_downgrade_leaves_the_2024_course_at_5_while_another_row_holds_3(self):
+        engine = _make_db(_deployed_rows())
+        _run(engine)
+        _set(engine, "Security+", order_index=3)
+        _run(engine, "downgrade")
+
+        assert _with_degree(engine, _COURSE_2026) == []
+        assert _with_degree(engine, _COURSE_2024)[0]["order_index"] == 5
 
     def test_downgrade_leaves_a_2024_course_moved_after_the_upgrade(self):
         engine = _make_db(_deployed_rows())

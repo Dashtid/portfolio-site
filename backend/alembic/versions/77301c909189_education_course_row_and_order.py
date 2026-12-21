@@ -20,7 +20,8 @@ nothing.
 Downgrade reverses both writes, each only while the row still holds what the
 upgrade wrote. It deletes the row whose columns equal _ROW and whose logo_url
 and certificate_number are NULL, so a row edited in /admin stays, and moves the
-2024 course from _MOVED_TO back to _MOVED_FROM, only while it holds _MOVED_TO.
+2024 course from _MOVED_TO back to _MOVED_FROM, only while it holds _MOVED_TO
+and no row holds _MOVED_FROM, so it never ties with a row kept there.
 
 Revision ID: 77301c909189
 Revises: 0c6c75e2c56f
@@ -121,7 +122,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Delete the row while it is as inserted; move the 2024 course back while it is at 5."""
+    """Delete the row while it is as inserted; move the 2024 course from 5 back to a free 3."""
     bind = op.get_bind()
 
     bind.execute(
@@ -131,4 +132,12 @@ def downgrade() -> None:
         .where(_education.c.certificate_number.is_(None))
     )
 
-    _move_2024_course(bind, _MOVED_TO, _MOVED_FROM)
+    # A row at 3, such as one the delete kept, would tie with the 2024 course,
+    # and the CV export orders by order_index alone.
+    taken = bind.execute(
+        sa.select(sa.func.count())
+        .select_from(_education)
+        .where(_education.c.order_index == _MOVED_FROM)
+    ).scalar_one()
+    if not taken:
+        _move_2024_course(bind, _MOVED_TO, _MOVED_FROM)
