@@ -435,10 +435,12 @@ async def seed_education(session: AsyncSession):
         {
             # Labelled as a course (is_certification=False), like the 2024
             # course below from the same school. Revision 77301c909189 writes
-            # this row and the 2024 course's order_index to existing databases.
+            # this row and the 2024 course's order_index to existing databases,
+            # and 6672340fd89e clears the row's field_of_study there. No
+            # field_of_study key, so the column stays NULL: the degree names
+            # the subject, and the CV titles an entry "field of study | degree".
             "institution": "Företagsuniversitetet",
             "degree": "Management and Coordination of Information and Cyber Security (Course)",
-            "field_of_study": "Information and Cyber Security",
             "start_date": datetime(2026, 8, 31),
             "end_date": datetime(2026, 12, 18),
             "location": "Stockholm, Sweden",

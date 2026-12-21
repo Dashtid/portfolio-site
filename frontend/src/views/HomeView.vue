@@ -583,9 +583,6 @@
                 >
                   Management and Coordination of Information and Cyber Security (Course)
                 </p>
-                <p class="education-field mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                  Information and Cyber Security
-                </p>
                 <p
                   class="education-description mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
                 >

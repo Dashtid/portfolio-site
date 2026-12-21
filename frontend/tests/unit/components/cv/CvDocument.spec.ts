@@ -44,11 +44,12 @@ const fullResume = (): CvResume => ({
       url: 'https://example.com/utbildningsbevis-226768'
     },
     // The two course rows as the export emits them (is_certification false):
-    // under education, newest first, each with a verification link.
+    // under education, newest first, each with a verification link. The 2026
+    // course has no field of study, so its area is empty.
     {
       institution: 'Företagsuniversitetet',
       studyType: 'Management and Coordination of Information and Cyber Security (Course)',
-      area: 'Information and Cyber Security',
+      area: '',
       location: 'Stockholm, Sweden',
       startDate: '2026-08',
       endDate: '2026-12',
@@ -185,15 +186,19 @@ describe('CvDocument', () => {
     const wrapper = make(fullResume())
     const section = (title: string) =>
       wrapper.findAll('section').find(s => s.find('h2').exists() && s.find('h2').text() === title)!
-    // Field of study, then the course name; the school on the line below.
-    const course = section('Education').findAll('article')[1]
+    // No field of study: the course name alone; the school on the line below.
+    const [, course, earlierCourse] = section('Education').findAll('article')
     expect(course.find('h3').text()).toBe(
-      'Information and Cyber Security | Management and Coordination of Information and Cyber Security (Course)'
+      'Management and Coordination of Information and Cyber Security (Course)'
     )
     expect(course.find('.cv-entry-org').text()).toBe('Företagsuniversitetet')
     expect(course.find('.cv-meta').text()).toContain('08/2026 – 12/2026')
     expect(course.find('.cv-meta').text()).toContain('Stockholm, Sweden')
     expect(course.find('.cv-prose--entry').text()).toMatch(/^Sixteen-week YH course at half pace/)
+    // With a field of study, the field comes first, then the course name.
+    expect(earlierCourse.find('h3').text()).toBe(
+      'Information Security | Cybersecurity Fundamentals (Course)'
+    )
 
     const certificates = section('Certificates').text()
     expect(certificates).toContain('Security+')

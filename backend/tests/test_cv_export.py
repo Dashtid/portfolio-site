@@ -430,7 +430,8 @@ class TestCvSeededEducation:
         assert [c["name"] for c in cv["certificates"]] == ["Security+"]
 
         course = cv["education"][2]
-        assert course["area"] == "Information and Cyber Security"
+        # No field of study: the CV titles the entry with the course name alone.
+        assert course["area"] == ""
         assert course["location"] == "Stockholm, Sweden"
         assert (course["startDate"], course["endDate"]) == ("2026-08", "2026-12")
         [description] = course["courses"]

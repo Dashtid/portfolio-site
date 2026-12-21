@@ -272,10 +272,14 @@ class TestSeedEducation:
         for edu in education_items:
             assert edu.institution is not None
             assert edu.degree is not None
-            assert edu.field_of_study is not None
             assert edu.start_date is not None
             assert edu.end_date is not None
             assert edu.location is not None
+        # field_of_study is optional: the 2026 course has none, since its degree
+        # names the subject; every other row has one.
+        assert [edu.degree for edu in education_items if edu.field_of_study is None] == [
+            "Management and Coordination of Information and Cyber Security (Course)"
+        ]
 
 
 class TestClearExistingData:
