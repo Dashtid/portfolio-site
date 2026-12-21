@@ -335,6 +335,9 @@ class TestSeed:
         }
         assert course["logo_url"] is None
         assert course["certificate_number"] is None
+        # The database upgraded through both revisions holds the same course row, id aside.
+        [upgraded] = _with_degree(engine, _COURSE_2026)
+        assert {**upgraded, "id": None} == {**course, "id": None}
 
     @pytest.mark.asyncio
     async def test_downgrading_a_seeded_table_leaves_the_previous_four_rows(self):
