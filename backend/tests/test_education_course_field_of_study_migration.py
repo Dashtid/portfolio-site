@@ -162,6 +162,14 @@ class TestDowngrade:
         _run(engine, "downgrade")
         assert _course(_rows(engine))["field_of_study"] == _EDITED
 
+    def test_downgrade_rerun_changes_nothing(self):
+        engine = _after_previous()
+        _run(engine)
+        _run(engine, "downgrade")
+        first = _rows(engine)
+        _run(engine, "downgrade")
+        assert _rows(engine) == first
+
     def test_downgrade_on_an_empty_table_changes_nothing(self):
         engine = _make_db()
         _run(engine, "downgrade")
