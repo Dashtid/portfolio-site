@@ -223,8 +223,8 @@
         <fieldset>
           <legend>Other (Övrigt)</legend>
           <span class="field-hint">
-            Logistics one-liners (e.g. B-körkort). Rendered as the LAST section of the CV — never
-            under Certificates.
+            Logistics one-liners (e.g. B-körkort). Printed last on the CV, as one line labelled
+            Other — never under Certificates.
           </span>
           <div v-for="(_, index) in profile.other_items" :key="index" class="other-row">
             <input

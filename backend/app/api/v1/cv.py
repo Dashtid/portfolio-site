@@ -267,8 +267,8 @@ async def export_cv(db: DbSession, current_user: AdminUser) -> dict[str, Any]:
         "certificates": certificates,
         "skills": skills_out,
         "languages": profile.languages or [],
-        # Övrigt / logistics one-liners (B-körkort etc.). A separate section
-        # rendered LAST by CvDocument — structurally incapable of landing in
-        # certificates.
+        # Övrigt / logistics one-liners (B-körkort etc.). CvDocument prints
+        # them last, as the Skills grid's final run labelled Other; a key of
+        # its own, so they can never land in certificates.
         "other": list(profile.other_items or []),
     }

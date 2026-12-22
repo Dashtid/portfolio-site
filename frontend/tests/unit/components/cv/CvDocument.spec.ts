@@ -256,7 +256,10 @@ describe('CvDocument', () => {
     const runs = skillRuns(wrapper)
     expect(runs[runs.length - 1]).toEqual(['Other', 'B-körkort (category B driving licence)'])
     expect(runs[runs.length - 2][0]).toBe('Languages')
-    expect(wrapper.findAll('h2').map(h => h.text())).not.toContain('Other')
+    const headings = wrapper.findAll('h2').map(h => h.text())
+    expect(headings).not.toContain('Other')
+    // Skills stays the CV's last section, so Other still prints last.
+    expect(headings[headings.length - 1]).toBe('Skills')
     expect(sectionTitled(wrapper, 'Certificates')!.text()).not.toContain('körkort')
   })
 

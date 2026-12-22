@@ -17,8 +17,8 @@ class LanguageItem(BaseModel):
     fluency: str = Field("", max_length=100)
 
 
-# Övrigt / logistics one-liners (e.g. "B-körkort ..."), rendered under the
-# CV's bottom "Other" section — never under certificates. strip_whitespace
+# Övrigt / logistics one-liners (e.g. "B-körkort ..."), printed last on the CV
+# as one line labelled "Other" — never under certificates. strip_whitespace
 # runs BEFORE min_length, so a whitespace-only item is rejected rather than
 # persisted as a visually blank bullet.
 OtherItem = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
