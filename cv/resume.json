@@ -8,7 +8,7 @@
     "phone": "",
     "url": "https://dashti.se",
     "summary": "Security specialist in regulated medical software. Since 2024 I have authored the product cybersecurity evidence inside a medical-device manufacturer's ISO 13485 quality system — threat models, security risk assessments and the premarket security documentation — against FDA premarket cybersecurity requirements (FD&C Act section 524B) and IEC 81001-5-1. The role also covers EU AI Act readiness.",
-    "focus": "CI/CD and workload-identity security (OIDC trust policies) and secure SDLC for regulated software",
+    "focus": "CI/CD security and secure SDLC for regulated software",
     "location": {
       "city": "Stockholm",
       "countryCode": "SE",
