@@ -506,7 +506,7 @@ async def seed_cv_profile(session: AsyncSession):
 
     profile = CvProfile(
         name="David Dashti",
-        label="Product & Application Security Engineer — Regulated Medical Software",
+        label="Product Security Engineer — Regulated Medical Software (FDA 524B, IEC 81001-5-1)",
         summary=(
             "Biomedical Engineer focused on product cybersecurity for regulated medical "
             "software. Experienced in extending STRIDE-based threat models into concrete, "

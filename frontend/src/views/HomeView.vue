@@ -1097,7 +1097,7 @@ import { useHead } from '@unhead/vue'
 import { logger } from '../utils/logger'
 
 useHead({
-  title: 'David Dashti — Product & Application Security | Medical Devices',
+  title: 'David Dashti — Product Security | Medical Devices',
   script: [
     {
       type: 'application/ld+json',

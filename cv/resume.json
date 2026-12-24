@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
   "basics": {
     "name": "David Dashti",
-    "label": "Product & Application Security Engineer — Regulated Medical Software (FDA 524B, IEC 81001-5-1, EU AI Act)",
+    "label": "Product Security Engineer — Regulated Medical Software (FDA 524B, IEC 81001-5-1, EU AI Act)",
     "image": "",
     "email": "",
     "phone": "",

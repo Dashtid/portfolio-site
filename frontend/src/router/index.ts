@@ -24,7 +24,7 @@ const AdminDocuments = () => import('../views/admin/AdminDocuments.vue')
 const AdminOss = () => import('../views/admin/AdminOss.vue')
 const AdminCv = () => import('../views/admin/AdminCv.vue')
 
-export const DEFAULT_TITLE = 'David Dashti — Product & Application Security | Medical Devices'
+export const DEFAULT_TITLE = 'David Dashti — Product Security | Medical Devices'
 
 export const routes: RouteRecordRaw[] = [
   {
