@@ -151,9 +151,8 @@ describe('GitHubStats', () => {
   })
 
   describe('exclude prop (curated-card de-duplication)', () => {
-    // The backend allowlist and the curated project list are the SAME four
-    // repos, so without this filter every project rendered twice on the
-    // homepage — once with reviewed copy, once with its GitHub blurb.
+    // Without this filter every project rendered twice on the homepage —
+    // once with reviewed copy, once with its GitHub blurb.
     it('drops repos already shown as curated cards', async () => {
       mockedAxios.get.mockResolvedValue({ data: mockStats })
       const wrapper = mount(GitHubStats, { props: { exclude: ['cool-repo'] } })

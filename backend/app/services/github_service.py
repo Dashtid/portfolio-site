@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 PUBLIC_REPO_ALLOWLIST: frozenset[str] = frozenset(
     {
+        "seamcheck",
         "subvectors",
         "subcheck",
         "portfolio-site",

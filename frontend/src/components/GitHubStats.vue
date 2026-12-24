@@ -91,8 +91,7 @@ interface Props {
   username?: string
   /**
    * Repo/project names already rendered as curated cards above this block.
-   * The backend allowlist and the curated project list are the SAME four
-   * repos, so without this every project appeared twice on the homepage —
+   * Without this every project appeared twice on the homepage —
    * once with reviewed copy, once with its GitHub blurb. Matching is
    * normalised because the two sources spell them differently
    * ("Example Tool" vs "example-tool").

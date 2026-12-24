@@ -52,7 +52,7 @@ describe('hashedTerms digest lists', () => {
   })
 
   it('name none of the allowlisted repositories', () => {
-    const text = 'subvectors subcheck portfolio-site github.com/Dashtid/portfolio-site'
+    const text = 'seamcheck subvectors subcheck portfolio-site github.com/Dashtid/portfolio-site'
     const all = new Set([...EXCLUDED_REPO_DIGESTS, ...OTHER_REPO_DIGESTS])
     expect(findTerms(text, all)).toEqual([])
   })
