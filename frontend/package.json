@@ -43,7 +43,7 @@
     "@unhead/vue": "^2.1.19",
     "@vue/devtools-api": "^8.1.5",
     "@vueuse/core": "^15.1.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "marked": "^18.2.1",
     "pinia": "^4.1.0",
     "tailwindcss": "^4.3.1",
