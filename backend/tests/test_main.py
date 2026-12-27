@@ -347,8 +347,9 @@ class TestUrlsTheDatabaseCannotTake:
             for path, operations in app.openapi()["paths"].items()
             for method, operation in operations.items()
             for parameter in operation.get("parameters", [])
-            if parameter["schema"].get("type") == "integer"
-            and parameter["schema"].get("maximum", MAX_INTEGER + 1) > MAX_INTEGER
+            for schema in (parameter["schema"], *parameter["schema"].get("anyOf", []))
+            if schema.get("type") == "integer"
+            and schema.get("maximum", MAX_INTEGER + 1) > MAX_INTEGER
         ]
         assert unbounded == []
 
