@@ -73,14 +73,16 @@ updates:
       - dependency-name: "@unhead/vue"
         update-types: ["version-update:semver-major"]
       # Dependabot offers typescript up to 6.0.x (6.0.3, 2026-04-16, is the
-      # newest 6.x): typescript-eslint 8.73.0 (installed) and 8.74.0
-      # (newest) both peer ">=4.8.4 <6.1.0", and vue-tsc 3.3.14 peers
-      # ">=5.0.0". TypeScript 7.0 (the Go port; 7.0.2 on 2026-07-08) ships
-      # no programmatic API and no ./lib/tsc export, which vue-tsc patches
-      # when it starts, so vue-tsc and typescript-eslint cannot run on it;
-      # that API is planned for 7.1 (microsoft/TypeScript#63800,
-      # microsoft/typescript-go#4712). Raise the bound once
-      # typescript-eslint's peer range admits the version and
+      # newest 6.x). vue-tsc and typescript-eslint do not run on TypeScript
+      # 7 (the Go port; 7.1.2 on 2026-12-17). vue-tsc patches ./lib/tsc
+      # when it starts, and 7.x does not export it: 3.4.3 fails right
+      # there. typescript-eslint 8.76.0 throws on load. 7.1 ships a new
+      # API, typescript/sync and typescript/async, and typescript-eslint
+      # reads it only in an experimental mode, next to a typescript below
+      # 6.1 (typescript-eslint/typescript-eslint#13457). Its peer range is
+      # ">=4.8.4 <6.1.0", in 8.77.0 too. vue-tsc's is ">=5.0.0" and does
+      # not keep 7.x out. Raise the bound once typescript-eslint's peer
+      # range admits the version and
       # `npm i --no-save typescript@<version> && npx vue-tsc --noEmit`
       # passes. A vue-tsc release that names TypeScript 7 is not that
       # signal: vuejs/language-tools#6123 moved its own build to 7.0, and
