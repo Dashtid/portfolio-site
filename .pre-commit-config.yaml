@@ -231,12 +231,12 @@ repos:
   # releases. The executed prettier version stays pinned by
   # additional_dependencies either way.
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.10.1
+    rev: v3.10.3
     hooks:
       - id: prettier
         files: ^frontend/.*\.(js|ts|vue|json|css|scss|md)$
         additional_dependencies:
-          - prettier@3.10.1
+          - prettier@3.10.3
 
   # LOCAL PREREQUISITE: run `npm ci` in frontend/ before your first commit that
   # touches a .vue, .ts or .js file. frontend/eslint.config.js imports @eslint/js
@@ -257,7 +257,7 @@ repos:
   # lints with a different parser than the gate that blocks the merge. Pin what
   # the lock holds whenever these move.
   - repo: https://github.com/pre-commit/mirrors-eslint
-    rev: v10.15.0
+    rev: v10.17.0
     hooks:
       - id: eslint
         files: ^frontend/.*\.(js|ts|vue)$
@@ -272,14 +272,14 @@ repos:
         exclude: ^frontend/public/sw\.js$
         args: ['--fix', '--config', 'frontend/eslint.config.js']
         additional_dependencies:
-          - eslint@10.15.0
+          - eslint@10.17.0
           - '@eslint/js@10.0.1'
-          - '@typescript-eslint/eslint-plugin@8.73.0'
-          - '@typescript-eslint/parser@8.73.0'
-          - eslint-plugin-vue@10.12.1
+          - '@typescript-eslint/eslint-plugin@8.76.0'
+          - '@typescript-eslint/parser@8.76.0'
+          - eslint-plugin-vue@10.13.0
           - eslint-plugin-prettier@5.5.7
-          - eslint-config-prettier@10.1.8
-          - vue-eslint-parser@10.4.0
+          - eslint-config-prettier@10.2.0
+          - vue-eslint-parser@10.5.1
           - typescript@5.9.3
 
   # mypy follows backend/pyproject.toml's dev pin. CI runs mypy twice: this hook
@@ -288,7 +288,7 @@ repos:
   # disagree. From 2.0, mypy turns --strict-bytes and --local-partial-types on by
   # default, and the backend passes with both. Move this rev with the dev pin.
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
+    rev: v2.5.0
     hooks:
       - id: mypy
         files: ^backend/.*\.py$
@@ -299,4 +299,4 @@ repos:
         additional_dependencies:
           - fastapi==0.136.3
           - pydantic==2.14.4
-          - starlette==1.10.0
+          - starlette==1.11.2
