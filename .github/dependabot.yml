@@ -13,19 +13,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     ignore:
-      # fastapi is CAPPED <0.137 in pyproject.toml. 0.137.0 introduced
-      # _IncludedRouter (lazy include_router), which breaks slowapi's
-      # _find_route_handler — it needs route.endpoint, gets None, and
-      # _should_exempt(None) returns True, so RATE_LIMIT_DEFAULT goes
-      # silently dead on every /api/v1 route. It also regresses
-      # performance.py's _resolve_route_template to per-URL metric keys.
-      # Without this ignore the python-minor group PR regenerates weekly
-      # carrying a version the cap can never accept (see PR #128).
-      # Lift together with the pyproject cap, and only once
-      # test_undecorated_included_route_enforces_default_limit passes —
-      # slowapi 0.1.10 (Jun 2026) still does NOT resolve via scope['route'].
-      - dependency-name: "fastapi"
-        versions: [">=0.137"]
       # pydantic pins pydantic-core EXACTLY (e.g. 2.13.4 -> ==2.46.4), so a
       # pydantic-core bump without a matching pydantic release is
       # unresolvable by construction — and NO stable pydantic pinned 2.48.0

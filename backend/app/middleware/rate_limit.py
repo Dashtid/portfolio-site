@@ -9,7 +9,7 @@ import ipaddress
 
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import _find_route_handler, _get_route_name
+from slowapi.middleware import _get_route_name
 from slowapi.wrappers import LimitGroup
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.config import settings
 from app.core.ip_utils import get_client_ip
 from app.core.security import decode_token
+from app.middleware.matched_route import matched_route
 from app.utils.ip_hash import hash_ip
 from app.utils.logger import get_logger
 
@@ -171,15 +172,6 @@ rate_limit_public = limiter.limit(
     error_message="Too many requests. Please try again later.",
 )
 
-# NOTE: there is deliberately no decorator tier for
-# /documents/upload. Decorated routes are exempted from the middleware's
-# default limits, and the decorator only fires after auth dependencies
-# pass — but FastAPI parses the multipart body BEFORE auth runs, so a
-# decorator would exempt exactly the unauthenticated parse-flood traffic
-# it was meant to throttle. The middleware default limit counts upload
-# requests before any body parsing instead. (RouteLimitMiddleware below
-# now runs a decorator's check before the body is read as well.)
-
 # The default limit, in one window per client, for requests that match no
 # route endpoint: the /static and /media mounts and unknown paths.
 UNROUTED_LIMITS = list(
@@ -197,17 +189,22 @@ def _check_unrouted_limit(request: Request) -> None:
 
 
 class RouteLimitMiddleware:
-    """Check the limits slowapi's middleware leaves out, before any body is read.
+    """Check every request against its rate limit, before any body is read.
 
-    slowapi's middleware skips routes that carry a limit decorator, and the
-    decorator checks only once FastAPI has parsed the body and solved the
-    dependencies: a request that failed validation or authentication was
-    never counted, and one over the limit was parsed before its 429. This
-    runs the decorator's check first and marks the request as checked,
-    which the decorator honours, so nothing is counted twice.
+    A route with a limit decorator gets the decorator's limits, any other
+    route RATE_LIMIT_DEFAULT per path, and a request that no route endpoint
+    answers, one to a static mount included, UNROUTED_LIMITS.
 
-    The middleware also lets through every request it cannot resolve to a
-    route endpoint, the static mounts included; those get UNROUTED_LIMITS.
+    The decorator alone would check only once FastAPI has parsed the body and
+    solved the dependencies: a request that failed validation or
+    authentication would never count, and one over the limit would be parsed
+    before its 429. So its check runs here, and the request is marked as
+    checked, which the decorator honours: nothing is counted twice.
+
+    This takes the place of slowapi's own middleware. That one looks for an
+    endpoint on each entry of app.routes, where FastAPI 0.137 and later keep
+    one entry without an endpoint per included router, and it lets a request
+    it finds no endpoint for through without a limit.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -215,8 +212,8 @@ class RouteLimitMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and limiter.enabled:
-            routes = getattr(scope.get("app"), "routes", ())
-            handler = _find_route_handler(routes, scope)
+            route = matched_route(scope)
+            handler = route.endpoint if route is not None else None
             request = Request(scope, receive)
             try:
                 if handler is None:
@@ -224,6 +221,8 @@ class RouteLimitMiddleware:
                 elif _get_route_name(handler) in limiter._route_limits:
                     limiter._check_request_limit(request, handler, False)
                     request.state._rate_limiting_complete = True
+                else:
+                    limiter._check_request_limit(request, handler, True)
             except RateLimitExceeded as exc:
                 response = await rate_limit_exceeded_handler(request, exc)
                 await response(scope, receive, send)

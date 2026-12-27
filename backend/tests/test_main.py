@@ -5,6 +5,7 @@ Tests for main application
 import asyncio
 
 import pytest
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from starlette.types import Message
 
@@ -173,12 +174,9 @@ class TestApplicationLifecycle:
         assert app.user_middleware
 
     def test_app_routes_configured(self):
-        """Test that routes are configured."""
-        # starlette 1.x stopped flattening included routers into app.routes;
-        # the _IncludedRouter entries carry no .path, so enumerate only the
-        # direct path-bearing routes.
-        routes = [route.path for route in app.routes if hasattr(route, "path")]
-        assert "/" in routes or "/docs" in routes
+        """The app serves its own routes, its mounts and the included routers' routes."""
+        paths = {route.path for route in iter_route_contexts(app.routes)}
+        assert {"/", "/static", "/media", "/api/v1/health"} <= paths
 
 
 class TestSecurityHeaders:

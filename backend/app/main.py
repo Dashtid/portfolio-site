@@ -15,7 +15,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIASGIMiddleware
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -446,9 +445,9 @@ class HostCheckMiddleware(TrustedHostMiddleware):
 
 
 # The longest query string the app reads, in bytes. The longest real one is
-# GitHub's OAuth callback, a few hundred bytes. FastAPI below 0.157 matches
-# every query name against all the others (GHSA-f56c-v883-vx8r), so a long
-# list of names holds the event loop, and uvicorn accepts about 64 KB.
+# GitHub's OAuth callback, a few hundred bytes, and uvicorn accepts about
+# 64 KB. The names are read on the event loop: before FastAPI 0.163.2, 8,000
+# of them held it for about a second (GHSA-f56c-v883-vx8r).
 MAX_QUERY_LENGTH = 2048
 
 
@@ -729,26 +728,18 @@ if settings.RATE_LIMIT_ENABLED:
 #   CloseUnreadBody -> HTTPSScheme -> CORS -> Logging -> ErrorTracking
 #   -> Performance -> SecurityHeaders -> HostCheck -> QueryLengthLimit
 #   -> OriginCheck -> CacheControl -> Compression -> BodySizeLimit
-#   -> RouteLimit -> SlowAPI -> routes
-# BodySizeLimit sits just outside the rate limiters (RouteLimit, SlowAPI)
-# and the routes: nothing between it and the handlers reads request bodies,
-# so DoS protection is preserved while its 413s pass through every
-# header/logging layer on the way out. The limiters innermost means an
-# oversized request costs a 413 without also consuming rate budget, while
-# every request that reaches a handler has passed the limit check first.
+#   -> RouteLimit -> routes
+# BodySizeLimit sits just outside the rate limiter (RouteLimit) and the
+# routes: nothing between it and the handlers reads request bodies, so DoS
+# protection is preserved while its 413s pass through every header/logging
+# layer on the way out. The limiter innermost means an oversized request
+# costs a 413 without also consuming rate budget, while every request that
+# reaches a handler has passed the limit check first.
 
-# Rate limiting — innermost. Without this middleware, slowapi's
-# default_limits were dead config: only the ~15 decorated routes were
-# limited and every undecorated one (admin mutations, /documents/upload,
-# health) was unlimited, while startup logged "Rate limiting enabled".
-# The ASGI variant (not SlowAPIMiddleware) is deliberate: the BaseHTTP
-# variant silently swaps our async 429 handler for slowapi's default
-# (sync_check_limits can't await), losing the Retry-After contract and
-# the rate_limit.hits counter. Decorator-limited routes are exempted by
-# the middleware itself, so nothing is double-counted. RouteLimit, just
-# outside it, checks those routes' own limits before the body is read.
+# Rate limiting — innermost. Without it only the decorated routes have a
+# limit: slowapi's default_limits need a middleware to apply them to the
+# others (admin mutations, /documents/upload, health).
 if settings.RATE_LIMIT_ENABLED:
-    app.add_middleware(SlowAPIASGIMiddleware)
     app.add_middleware(RouteLimitMiddleware)
 
 # Body size limit (DoS protection) — just outside the rate limiter
@@ -761,11 +752,11 @@ app.add_middleware(CompressionMiddleware, minimum_size=1000)
 app.add_middleware(CacheControlMiddleware, max_age=300)
 
 # Origin check on cookie-authenticated writes — outside the body reads and
-# rate limiters, so a refused request is never parsed and costs no budget.
+# the rate limiter, so a refused request is never parsed and costs no budget.
 app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.CORS_ORIGINS)
 
 # Query length limit — inside the logging and security-header layers like
-# the host check, and outside the rate limiters, so a 414 costs no budget.
+# the host check, and outside the rate limiter, so a 414 costs no budget.
 app.add_middleware(QueryLengthLimitMiddleware)
 
 # Host check (production) — inside the logging and security-header layers,

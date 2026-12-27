@@ -63,20 +63,6 @@ and glob entry, and `npm audit --omit=dev` lists **none**. npm adds an entry
 for every package that depends on a vulnerable one, so count advisories, not
 entries: group `npm audit --json` by `via`.
 
-### FastAPI — slow matching of many parameter names (bounded)
-
-- [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),
-  high: a request with thousands of parameter names costs quadratic time. It
-  covers FastAPI 0.136.3 and is fixed in 0.163.2. Dependabot does not report
-  it, because GitHub's database does not hold it.
-- `backend/pyproject.toml` holds FastAPI below 0.137, because slowapi 0.1.10
-  stops applying its default rate limits from that release on.
-- What bounds it here: the API answers 414 to a query string over 2,048 bytes
-  (`MAX_QUERY_LENGTH` in `backend/app/main.py`), starlette refuses a form with
-  more than 1,000 fields, and no route declares a header parameter.
-- **Re-check trigger:** a slowapi release that works with FastAPI 0.137, or a
-  different rate limiter.
-
 ### Shipped packages — advisories Dependabot does not report (accepted)
 
 - httpx 0.29.0, [GHSA-f8mw-528c-5fc8](https://github.com/advisories/GHSA-f8mw-528c-5fc8),

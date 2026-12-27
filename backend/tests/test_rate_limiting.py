@@ -18,17 +18,15 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from app.config import settings
 from app.core.security import create_access_token
 from app.main import app
-from app.middleware import limiter
+from app.middleware import RouteLimitMiddleware, limiter
 
 
 class TestDefaultLimitEnforced:
     """The middleware must enforce RATE_LIMIT_DEFAULT on undecorated routes."""
 
-    def test_slowapi_asgi_middleware_installed(self):
-        from slowapi.middleware import SlowAPIASGIMiddleware
-
+    def test_the_limit_middleware_is_installed_once(self):
         installed: list[object] = [m.cls for m in app.user_middleware]
-        assert SlowAPIASGIMiddleware in installed
+        assert installed.count(RouteLimitMiddleware) == 1
 
     def test_undecorated_route_returns_real_429_with_retry_after(self, client: TestClient):
         """Drive the root endpoint past the default limit and demand a 429.
@@ -49,13 +47,11 @@ class TestDefaultLimitEnforced:
     def test_undecorated_included_route_enforces_default_limit(self, client: TestClient):
         """Same 429 demand, but through an include_router route.
 
-        fastapi 0.137+ registers included routers as _IncludedRouter
-        entries without .endpoint; slowapi's middleware then resolves no
-        handler and _should_exempt(None) silently EXEMPTS every /api/v1
-        route from the default limit while '/' (a direct app route, which
-        stays flattened) keeps working — so the test above cannot catch
-        it. This regression drove the fastapi<0.137 cap in pyproject.toml
-        and must fail again if the cap is lifted without a slowapi fix.
+        FastAPI 0.137 and later keep an included router as one entry of
+        app.routes, without an endpoint. slowapi's own middleware finds no
+        handler there and lets every /api/v1 route through unlimited, while
+        '/', a route of the app itself, keeps its limit, so the test above
+        cannot catch it.
         """
         limit = int(settings.RATE_LIMIT_DEFAULT.split("/")[0])
 
@@ -66,6 +62,8 @@ class TestDefaultLimitEnforced:
             )
 
         assert client.get("/api/v1/health").status_code == 429
+        # The window is the route's own, not the one unknown paths share.
+        assert client.get("/api/v1/oss/contributions").status_code == 200
 
     def test_decorated_routes_not_double_counted(self, client: TestClient):
         """A decorator-limited route must be exempt from the default limit.

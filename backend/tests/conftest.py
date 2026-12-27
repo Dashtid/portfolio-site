@@ -143,7 +143,7 @@ def event_loop() -> Generator[asyncio.AbstractEventLoop, Any, None]:
 def _reset_rate_limiter() -> Generator[None, Any, None]:
     """Reset limiter storage before EVERY test, not just `client` users.
 
-    With SlowAPIASGIMiddleware installed, default limits apply
+    With RouteLimitMiddleware installed, default limits apply
     to all undecorated routes. The limiter's fixed windows live in
     process-global storage keyed by client IP — "unknown" for every
     TestClient, whose "testclient" peer is not an address — so without an

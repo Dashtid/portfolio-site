@@ -9,8 +9,8 @@ from collections.abc import Callable
 
 from fastapi import HTTPException, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.routing import Match
 
+from app.middleware.matched_route import matched_route
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -152,24 +152,11 @@ def _resolve_route_template(request: Request) -> str:
     and we lose the aggregate. The template gives us one stable key per
     handler.
 
-    Looks up the matching route via the app router on the request's scope;
-    returns UNMATCHED_ROUTE when none matches fully. Resolved BEFORE
-    call_next: routing into a Mount rewrites root_path in the scope, after
-    which the Mount itself no longer matches.
+    Returns UNMATCHED_ROUTE when no route matches fully. Call it before
+    call_next (see matched_route).
     """
-    app = request.scope.get("app")
-    if app is None:
-        return UNMATCHED_ROUTE
-    router = getattr(app, "router", None)
-    if router is None:
-        return UNMATCHED_ROUTE
-    for route in router.routes:
-        match, _child_scope = route.matches(request.scope)
-        if match == Match.FULL:
-            template = getattr(route, "path", None)
-            if isinstance(template, str) and template:
-                return template
-    return UNMATCHED_ROUTE
+    route = matched_route(request.scope)
+    return (route.path if route is not None else None) or UNMATCHED_ROUTE
 
 
 class PerformanceMiddleware(BaseHTTPMiddleware):

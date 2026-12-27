@@ -5,19 +5,7 @@ description = "Portfolio website backend API"
 requires-python = ">=3.11"
 dependencies = [
     # Core
-    # fastapi capped BELOW 0.137: 0.137.0 introduced _IncludedRouter (lazy
-    # include_router), which slowapi 0.1.10's middleware cannot resolve —
-    # _find_route_handler needs route.endpoint, gets None, and
-    # _should_exempt(None) silently DISABLES the default rate limit on
-    # every /api/v1 route (verified empirically on 0.140.9: 120 unthrottled
-    # GETs vs 429 at 101 on a direct route). performance.py's
-    # _resolve_route_template has the same blind spot (per-URL metric-key
-    # explosion). Lift the cap only when slowapi resolves handlers via
-    # scope['route'] (or equivalent) AND both paths are regression-tested.
-    # The cap also keeps fastapi inside GHSA-f56c-v883-vx8r (slow matching
-    # of many parameter names, fixed in 0.163.2): MAX_QUERY_LENGTH in
-    # app/main.py bounds the query, starlette's 1,000-field limit a form.
-    "fastapi>=0.115.0,<0.137",
+    "fastapi==0.168.3",
     "uvicorn[standard]==0.58.0",
     "python-multipart==0.0.37",
     # Database

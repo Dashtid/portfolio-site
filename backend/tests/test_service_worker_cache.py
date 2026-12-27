@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, RouteContext, iter_route_contexts
 
 from app.core.deps import get_current_user
 from app.main import app
@@ -53,7 +53,7 @@ def _routed(url: str) -> bool:
     return match is not None and (same_origin or match.start() == 0)
 
 
-def _needs_a_signed_in_user(route: APIRoute) -> bool:
+def _needs_a_signed_in_user(route: RouteContext) -> bool:
     """Whether get_current_user is in the route's dependency tree.
 
     get_current_admin_user depends on it, so every admin route counts too.
@@ -70,9 +70,11 @@ def _needs_a_signed_in_user(route: APIRoute) -> bool:
 def _signed_in_reads() -> list[str]:
     """The path of every GET route that needs a signed-in user, ids filled in."""
     return sorted(
-        re.sub(r"\{[^}]+\}", SAMPLE_ID, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute) and "GET" in route.methods and _needs_a_signed_in_user(route)
+        re.sub(r"\{[^}]+\}", SAMPLE_ID, route.path or "")
+        for route in iter_route_contexts(app.routes)
+        if isinstance(route.original_route, APIRoute)
+        and "GET" in (route.methods or ())
+        and _needs_a_signed_in_user(route)
     )
 
 
