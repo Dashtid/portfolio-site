@@ -73,6 +73,9 @@ KNOWN_PUBLIC_REPOS = frozenset(
         # Verified public 2026-11-29 (PR #7610 readable with an
         # unauthenticated call).
         "bridgecrewio/checkov",
+        # Verified public 2026-12-27 (PR #6358 readable with an
+        # unauthenticated call).
+        "superfly/flyctl",
     }
 )
 
@@ -272,7 +275,7 @@ class TestBuildDashboardVariables:
 class TestConstants:
     def test_tracked_repos_immutable_and_complete(self):
         assert isinstance(TRACKED_REPOS, tuple)
-        assert len(TRACKED_REPOS) == 13
+        assert len(TRACKED_REPOS) == 14
         # Sanity-check a couple of well-known entries.
         assert "anchore/syft" in TRACKED_REPOS
         # A renamed repo returns empty search results (the TRACKED_REPOS
@@ -362,9 +365,9 @@ class TestShardTrackedRepos:
     def test_current_list_needs_exactly_two_shards(self):
         """The clause budget is 202 chars. The first 7 repos use 177 of it,
         data-privacy-stack/presidio would take the shard to 210, so it opens
-        a second shard and the other 5 join it (180). If a template edit ever
-        changes this, the assertion forces a conscious look rather than a
-        silent repack."""
+        a second shard and the other 6 join it (201, so the next repo opens a
+        third). If a template edit ever changes this, the assertion forces a
+        conscious look rather than a silent repack."""
         shards = shard_tracked_repos()
         assert len(shards) == 2
         assert shards[0] == TRACKED_REPOS[:7]
@@ -375,6 +378,7 @@ class TestShardTrackedRepos:
             "scanoss/purl2cpe",
             "flameshot-org/flameshot",
             "bridgecrewio/checkov",
+            "superfly/flyctl",
         )
 
     def test_merged_template_leaves_the_shard_budget_alone(self):

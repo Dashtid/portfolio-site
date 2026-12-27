@@ -39,5 +39,7 @@ export const OSS_BLURBS: Record<string, string> = {
   'scanoss/purl2cpe#32':
     'A PURL-to-CPE mapping for Crypto++, whose 29 NVD CPE entries previously resolved to nothing.',
   'flameshot-org/flameshot#4967':
-    'Enabled Control Flow Guard for the Windows MSVC builds, shipped in v15.0.0.'
+    'Enabled Control Flow Guard for the Windows MSVC builds, shipped in v15.0.0.',
+  'superfly/flyctl#6358':
+    "On Windows, the background agent of Fly.io's command-line tool kept the directory it was started in from being deleted or renamed; it now runs from the config directory."
 }

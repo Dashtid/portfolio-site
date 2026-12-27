@@ -50,8 +50,9 @@ TRACKED_REPOS: tuple[str, ...] = (
     "scanoss/purl2cpe",
     "flameshot-org/flameshot",
     "bridgecrewio/checkov",
+    "superfly/flyctl",
 )
-"""The 13 upstream repos covered by the dashboard.
+"""The upstream repos covered by the dashboard.
 
 INVARIANT: every entry MUST be a public repository accessible to a PAT
 scoped only to ``public_repo``. Private / archived / renamed repos
