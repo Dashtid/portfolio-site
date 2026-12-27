@@ -53,19 +53,20 @@ Only the current `main` branch is supported. Older versions are not patched.
 
 ## Accepted Dependency-Audit Residuals
 
-Reviewed **2026-12-01**, superseding the 2026-11-30, 2026-11-23, 2026-11-15,
-2026-10-20, 2026-09-29 and 2026-09-20 reviews and the 2026-08-07 list before
-them (see the notes at the end).
+Reviewed **2026-12-27**, superseding the 2026-12-01, 2026-11-30, 2026-11-23,
+2026-11-15, 2026-10-20, 2026-09-29 and 2026-09-20 reviews and the 2026-08-07
+list before them (see the notes at the end).
 
-On 2026-12-01, `npm audit` reports **8 entries (7 moderate, 1 critical),
-which are 4 advisories**: one for minimatch, one for cross-spawn and two for
-glob. npm lists one entry per package name, including each package that only
-depends on a vulnerable one, so the entry count is not a finding count.
-`npm audit --omit=dev` reports **0** — none of this reaches the deployed
-frontend or the backend.
+On 2026-12-27, `npm audit` reports **12 entries (8 moderate, 4 high), which
+are 6 advisories**: two for minimatch, two for glob, one for semver and one
+for parse5. npm lists one entry per package name, including each package that
+only depends on a vulnerable one, so the entry count is not a finding count.
+`npm audit --omit=dev` reports **the 4 high entries**, all from parse5's one
+advisory: `@unhead/vue`, which brings the copy in, is not a dev dependency.
+None of the six reaches the deployed frontend or the backend.
 
-minimatch and cross-spawn have entries below, and glob's GHSA-qxr8-q827-836c
-is covered in the minimatch entry. glob
+minimatch and parse5 have entries below, and glob's GHSA-qxr8-q827-836c is
+covered in the minimatch entry. glob
 ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), in
 glob 13.0.6 and `workbox-build`'s 11.1.0) has none: GitHub auto-dismissed its
 development-scope Dependabot alert, #246, which now answers HTTP 410 ("Alert
@@ -73,12 +74,16 @@ number 246 has been withdrawn"), and auto-dismissed it again as #251 on
 2026-12-01. On 2026-11-30 the advisory began naming glob 13.0.7 as the fix
 for 9.0.0 to 13.0.6. `js-beautify` 2.0.3 asks for `^13.0.6`, which 13.0.7
 meets, and `workbox-build` 7.4.1 for `^11.0.1`, which no fixed release meets.
-On 2026-12-01 Dependabot opened three alerts: #250 (GHSA-qxr8-q827-836c,
-glob 13.0.6), #252 (GHSA-ghv9-86vm-4v8m, cross-spawn 7.0.6) and #253
-(GHSA-c859-jr93-m5j4, minimatch 10.2.6). On 2026-12-03 alerts #250 and #253
-were dismissed with the minimatch entry as the reason. Alert #252 is open,
-and the cross-spawn entry has its fix. The nine advisories that left the
-audit since 2026-11-15 are listed in the dated note at the end.
+
+semver
+([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6),
+published 2026-12-15: a crafted version range takes quadratic time to parse)
+has none either: GitHub auto-dismissed its two development-scope alerts, #288
+and #291. 7.8.5 and six copies of 6.3.1 are in range, all dev-only. Babel,
+which `workbox-build` runs during `build:ssg`, and
+`@typescript-eslint/typescript-estree`, at lint time, are what parses ranges
+with them, and every range is a literal in those packages. 7.8.6 and 6.3.2
+fix it, inside the ranges that ask for semver here.
 
 glob's GHSA-3g3m-2fjr-6pw4 needs a caller that passes glob an `AbortSignal`:
 an aborted walk rejects but goes on reading directories. Nothing here passes
@@ -94,11 +99,9 @@ GHSA-qxr8-q827-836c. OpenSSF Scorecard's Vulnerabilities check runs
 OSV-Scanner over `frontend/package-lock.json`, and OSV-Scanner skips the IDs
 that file lists, so the check does not count them. Each entry lapses on
 2027-02-24, and the check counts its advisory again until the entry is
-re-checked and renewed. OSV has carried GHSA-c859-jr93-m5j4,
-GHSA-qxr8-q827-836c and GHSA-ghv9-86vm-4v8m since 2026-12-01, so on that day
-the check counted those three and Scorecard's code-scanning alert 69 opened
-again. The file does not list GHSA-ghv9-86vm-4v8m: the lock move in the
-cross-spawn entry fixes it, and until then the check counts it.
+re-checked and renewed. The file lists neither parse5's GHSA-wp8c-jm64-5g84
+nor semver's GHSA-rfgr-cjwv-66j6, so the check, which reports as Scorecard's
+code-scanning alert 69, counts both.
 
 Code-scanning alert 120 needs no entry: Trivy opened it on 2026-11-17 for
 `picomatch` 4.0.7 and CVE-2026-112366 (ReDoS through single-branch repeated
@@ -110,7 +113,7 @@ picomatch still at 4.0.7, the newest release, closed the alert as fixed.
 
 ### minimatch — denial of service through pattern amplification (accepted)
 
-Checked **2026-11-30**.
+Checked **2026-12-27**.
 
 - [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
   (CVE-2026-118764), moderate: from 7.0.0, at `optimizationLevel: 2`, each
@@ -123,19 +126,16 @@ Checked **2026-11-30**.
   unsupported, isaacs/minimatch#333). Dependabot alert #247 is dismissed with
   this entry as the reason.
 - Eight copies are installed, and only `minimatch@10.2.6` (dev-only) is in
-  range: 3.1.5 and 5.1.9 are below 7.0.0, and four 11.0.8 copies and one
-  11.0.9 are above the fix. eslint 10.15.0 and `@eslint/config-array` 0.23.6
-  ask for `^11.0.5` and `@typescript-eslint/typescript-estree` 8.73.0 for
-  `^11.0.1`, so each nests its own 11.0.8. The fourth 11.0.8 sits beside
-  `glob` 14.0.6 (`^11.0.5`) under the `@sentry/node` that Lighthouse 13 brings
-  with `@lhci/cli` 0.16.1, and the 11.0.9 beside another `glob` 14.0.6 under
-  `@sentry/bundler-plugins` 11.15.0. Neither `glob` loads the copy beside it:
-  its `.` entry, for `import` and `require` alike, is a bundle that inlines
-  minimatch 11.0.5 (see below), and only its `./raw` subpath, which neither
-  `@sentry/bundler-plugins` copy imports, would load the installed one. 11.0.8
-  and 11.0.9 are also past the 11.0.7 floor set by
-  [GHSA-cf2h-pxjq-68xw](https://github.com/isaacs/minimatch/security/advisories/GHSA-cf2h-pxjq-68xw)
-  (quadratic compile time in 11.0.0 to 11.0.6).
+  range: 3.1.5 and 5.1.9 are below 7.0.0, and the five 11.0.13 copies are
+  above the fix. eslint 10.15.0 and `@eslint/config-array` 0.23.6 ask for
+  `^11.0.5` and `@typescript-eslint/typescript-estree` 8.73.0 for `^11.0.1`,
+  so each nests its own. The other two sit beside a `glob` 14.0.6
+  (`^11.0.5`): one under the `@sentry/node` that Lighthouse 13 brings with
+  `@lhci/cli` 0.16.1, one under `@sentry/bundler-plugins` 11.15.0. Neither
+  `glob` loads the copy beside it: its `.` entry, for `import` and `require`
+  alike, is a bundle that inlines minimatch 11.0.5 (see below), and only its
+  `./raw` subpath, which neither `@sentry/bundler-plugins` copy imports,
+  would load the installed one.
 - At lint time nothing uses 10.2.6 any more (see the counts below). Of its
   remaining consumers, `editorconfig` 3.0.2 (under `@vue/test-utils` 2.6.0 →
   `js-beautify` 2.0.3; 2.6.0 asks for the same `js-beautify ^2.0.0` as 2.5.1)
@@ -150,27 +150,29 @@ Checked **2026-11-30**.
   which files exist, and file names are matched, never compiled. Checked by
   logging every `Minimatch` construction through `npm run lint`, the unit
   tests with coverage, `build:ssg`, the end-to-end suite and `verify:csp`.
-  On 10.2.6 that is 0, 0, 42, 0 and 0, all from this `glob` at level 2. The
-  27 that lint made on 10.2.6 before eslint 10.15.0 now go to eslint's and
-  `@eslint/config-array`'s own 11.0.8, and no phase constructs one on 11.0.9.
+  On 10.2.6 that is 0, 0, 42, 0 and 0, all from this `glob` at level 2, and
+  lint makes 27 on eslint's and `@eslint/config-array`'s own 11.x copies.
+  Lint and `build:ssg` gave the same counts on 2026-12-27.
 - `glob@13.0.6`, which only `js-beautify` uses now, never loads the installed
   copy: its entry point is a bundle with its own minimatch. The entry points
   of both `glob` 14.0.6 copies are bundles too, and they inline minimatch
   11.0.5: the sources in the ESM bundle's source map are byte-identical to
   11.0.5's and differ from every other release from 11.0.3 to 11.0.9, and the
-  CommonJS bundle inlines the same. 11.0.5 is inside GHSA-cf2h-pxjq-68xw
-  (11.0.0 to 11.0.6), GHSA-c859-jr93-m5j4 (7.4.0 to 11.0.7) and
-  GHSA-hqmv-qgp3-jx75 (11.0.3 to 11.0.7). No scanner sees an inlined copy and
-  no override reaches one. `vite.config.ts` imports `@sentry/vite-plugin`, so
-  every `build:ssg` loads that ESM bundle through `@sentry/bundler-plugins`
-  11.15.0, but it compiles patterns only when the plugin is enabled
-  (`SENTRY_AUTH_TOKEN` set): `dist/**/*.map` and, with no `sourcemaps.assets`
-  set, the build's own output paths, which the plugin first passes through
-  glob's `escape()` (`build/esm/core/build-plugin-manager.js:377` in
-  `@sentry/bundler-plugins`). The plugin's other `escape()` call, on the working
-  directory (`build/esm/core/upload-filter.js:37`), runs only when
-  `sourcemaps.assets` is set, which `vite.config.ts` does not set. None of those
-  comes from a visitor, a CMS row or an API response.
+  CommonJS bundle inlines the same. 11.0.5 is inside
+  [GHSA-cf2h-pxjq-68xw](https://github.com/isaacs/minimatch/security/advisories/GHSA-cf2h-pxjq-68xw)
+  (quadratic compile time; 11.0.0 to 11.0.6), GHSA-c859-jr93-m5j4 (7.4.0 to
+  11.0.7) and GHSA-hqmv-qgp3-jx75 (11.0.3 to 11.0.7). No scanner sees an
+  inlined copy and no override reaches one. `vite.config.ts` imports
+  `@sentry/vite-plugin`, so every `build:ssg` loads that ESM bundle through
+  `@sentry/bundler-plugins` 11.15.0, but it compiles patterns only when the
+  plugin is enabled (`SENTRY_AUTH_TOKEN` set): `dist/**/*.map` and, with no
+  `sourcemaps.assets` set, the build's own output paths, which the plugin
+  first passes through glob's `escape()`
+  (`build/esm/core/build-plugin-manager.js:377` in `@sentry/bundler-plugins`).
+  The plugin's other `escape()` call, on the working directory
+  (`build/esm/core/upload-filter.js:37`), runs only when `sourcemaps.assets`
+  is set, which `vite.config.ts` does not set. None of those comes from a
+  visitor, a CMS row or an API response.
 - isaacs/minimatch's
   [GHSA-c859-jr93-m5j4](https://github.com/isaacs/minimatch/security/advisories/GHSA-c859-jr93-m5j4)
   (`escape()` output that matches more or less than the literal input; up to
@@ -180,27 +182,29 @@ Checked **2026-11-30**.
   [GHSA-hqmv-qgp3-jx75](https://github.com/isaacs/minimatch/security/advisories/GHSA-hqmv-qgp3-jx75)
   (the global pattern cache keeps large expansions and can exhaust the heap;
   11.0.3 to 11.0.7, fixed in 11.0.8) covers no installed copy: 10.2.6 is below
-  its range, and 11.0.8 and 11.0.9 are past it. Only the inlined 11.0.5 is
-  inside it. GitHub's global advisory database has listed
-  GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 since
-  2026-12-01. Of the installed copies only 10.2.6 is inside one of them
-  (GHSA-c859-jr93-m5j4, which Dependabot alert #253 reports); no scanner sees
-  the inlined 11.0.5. No 10.x release has that advisory's fix, and an 11.x
-  override cuts the service-worker precache from 25 entries to 1 (see
-  below). Alert #253 was dismissed on 2026-12-03 with this entry as the
-  reason.
-- isaacs/minimatch published
-  [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w)
-  on 2026-11-30 (low: an options object with its own `__proto__` key, as
-  `JSON.parse` returns one, changes the matcher that `minimatch()` caches for
-  later calls with the same pattern and default options; 11.0.6 to 11.0.9,
-  fixed in 11.0.10, published the same day). It covers the four 11.0.8 copies
-  and the 11.0.9 one; the global database does not list it on 2026-12-01.
-  No caller here builds minimatch options from parsed JSON: eslint and
-  `@eslint/config-array` construct `Minimatch` with constant options, which
-  bypasses that cache, and `@typescript-eslint/typescript-estree` calls
-  `minimatch()` with `{ dot: true }`. The 11.0.9 copy and the 11.0.8 under
-  `@sentry/node` are never loaded (see above).
+  its range and 11.0.13 past it. Only the inlined 11.0.5 is inside it.
+  GitHub's global advisory database has listed GHSA-cf2h-pxjq-68xw,
+  GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 since 2026-12-01. Of the
+  installed copies only 10.2.6 is inside one of them (GHSA-c859-jr93-m5j4,
+  which Dependabot alert #253 reports); no scanner sees the inlined 11.0.5. No
+  10.x release has that advisory's fix, and an 11.x override cuts the
+  service-worker precache from 25 entries to 1 (see below). Alert #253 was
+  dismissed on 2026-12-03 with this entry as the reason.
+- Three of
+  [isaacs/minimatch's advisories](https://github.com/isaacs/minimatch/security/advisories)
+  cover 11.0.13, all medium denials of service published in December:
+  GHSA-x3pc-7mcg-p4r2 (fixed in 11.0.14), GHSA-69rp-mmxg-f33g (11.0.23) and
+  GHSA-p9q2-3w37-w9wr (11.0.25). GHSA-69rp-mmxg-f33g and
+  [GHSA-5r2g-5pfx-4x5m](https://github.com/isaacs/nonrecursive-glob-match/security/advisories/GHSA-5r2g-5pfx-4x5m)
+  (medium: one match can take minutes) cover the
+  `@isaacs/nonrecursive-glob-match` 1.1.0 that all five copies ask for. All
+  but the first also cover the code that `glob` 14.0.6 inlines, and the global
+  database lists none of the four on 2026-12-27. Each needs patterns, or for
+  GHSA-69rp-mmxg-f33g the strings matched, from outside. Of the 11.x copies
+  only eslint's and `@eslint/config-array`'s compile any: those of the lint
+  command and the ESLint configuration, matched against this repository's own
+  paths. 11.0.13 is the newest release whose dependencies the lock meets:
+  11.0.14 asks for `@isaacs/nonrecursive-glob-match ^1.1.3`.
 - isaacs/path-scurry's
   [GHSA-86h8-372j-hxmj](https://github.com/isaacs/path-scurry/security/advisories/GHSA-86h8-372j-hxmj)
   (low, published 2026-11-29: `stream()` and `iterate()` walk into a
@@ -220,17 +224,25 @@ Checked **2026-11-30**.
   (low, published 2026-11-12: `ignore` patterns get minimatch's default
   `braceExpandMax` instead of the lower limit `glob` sets for patterns;
   13.0.5 to 14.0.5) covers 13.0.6; both `glob` 14.0.6 copies are past both
-  advisories. Neither reaches a `glob` call that runs here: `js-beautify`
-  loads 13.0.6 only in its command-line tool, which nothing here runs;
-  `workbox-build`'s `globSync()` gets the relative `globIgnores` literals in
-  `vite.config.ts` and the two names `generateSW()` adds; and `rimraf` 3.0.2,
-  under `@lhci/cli`'s `chrome-launcher`, calls 7.2.3 with no `ignore`. Since
+  advisories. Four more low ones, published in December, cover installed
+  copies: GHSA-hp5p-9wvv-f553 and GHSA-c2rc-mfgr-7g6v (an absolute `ignore`
+  pattern under a `root` with braces or a backslash; fixed in 14.0.8 and
+  14.0.9), GHSA-ph72-6qx5-m2gq (`includeChildMatches: false`; 15.0.5) and
+  GHSA-w4g8-mp59-hhc3 (an `ignore` object with its own methods; 15.0.14).
+  None of the six reaches a `glob` call that runs here: `js-beautify` loads
+  13.0.6 only in its command-line tool, which nothing here runs;
+  `workbox-build`'s `globSync()` gets no other option than `cwd`, `follow` and
+  the relative `ignore` strings, the `globIgnores` literals in
+  `vite.config.ts` and the two names `generateSW()` adds; and
+  `@sentry/bundler-plugins`, with no `sourcemaps.ignore` set, and `rimraf`
+  3.0.2, under `@lhci/cli`'s `chrome-launcher`, pass no `ignore`. Since
   2026-12-01 the global database lists GHSA-qxr8-q827-836c, rated moderate
-  there, and Dependabot alert #250 reports it against `glob` 13.0.6; on that
-  day it lists neither GHSA-86h8-372j-hxmj nor GHSA-c6wh-w8c3-cv3g. Its fix,
+  there, and Dependabot alert #250 reports it against `glob` 13.0.6. Its fix,
   `glob` 14.0.6, is outside the `^13.0.6` that `js-beautify` 2.0.3, the
   newest, asks for. Alert #250 was dismissed on 2026-12-03 with this entry as
-  the reason.
+  the reason. Since 2026-12-04 the database also lists GHSA-c6wh-w8c3-cv3g,
+  but only for 14.0.0 to 14.0.5, which no installed copy is; on 2026-12-27 it
+  lists neither GHSA-86h8-372j-hxmj nor the four from December.
 - **An override was tried and does not work.** The override
   `"minimatch@>=7.0.0 <11.0.1": "11.0.1"` moves only the 10.2.6 copy, passes
   `npm ci` and the npm 11.6.1 `ci --dry-run` gate, and leaves the lint output,
@@ -249,42 +261,58 @@ Checked **2026-11-30**.
   consumer asks for one: `editorconfig` 3.0.2 asks for `~10.2.4`
   (4.0.3, the newest, published 2026-12-02, asks for `~11.0.10`, but
   `js-beautify` 2.0.3, the newest, still asks for `^3.0.2`), and `glob` 13.x
-  for `^10.2.2` (under `js-beautify`). Re-check
-  too when a `glob` release, or a `@sentry/bundler-plugins` release on a newer
-  `glob`, has a bundle that inlines minimatch 11.0.8 or later; when the lock
-  moves the 11.x copies to 11.0.10 or later; and when GHSA-3924-r96c-gp9w
-  (the 11.x copies), GHSA-86h8-372j-hxmj (path-scurry 2.0.2 and 3.0.0) or
-  GHSA-c6wh-w8c3-cv3g (`glob` 13.0.6, 11.1.0 and 7.2.3) reaches the global
-  database, where Dependabot would raise it. GHSA-c859-jr93-m5j4 (10.2.6) and
-  GHSA-qxr8-q827-836c (`glob` 13.0.6) reached it on 2026-12-01; re-check both
-  before their `frontend/osv-scanner.toml` entries lapse on 2027-02-24.
+  for `^10.2.2` (under `js-beautify`). Re-check too when the lock moves `glob`
+  14.0.6 to 14.0.9 (published 2026-12-08), which is inside the `^14.0.3` of
+  both `@sentry/bundler-plugins` copies and inlines minimatch 11.0.10; when it
+  moves the 11.x minimatch copies to 11.0.25 or later; and when one of the
+  advisories above that the global database does not list on 2026-12-27
+  reaches it, where Dependabot would raise it. Re-check GHSA-c859-jr93-m5j4
+  (10.2.6) and GHSA-qxr8-q827-836c (`glob` 13.0.6) before their
+  `frontend/osv-scanner.toml` entries lapse on 2027-02-24.
 
-### cross-spawn — command injection on Windows batch files (fix pending)
+### parse5 - an uncaught error on two low surrogates (accepted)
 
-Checked **2026-12-01**.
+Checked **2026-12-27**.
 
-- [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
-  (CVE-2026-137199), critical, published 2026-12-01: on Windows,
-  `cross-spawn` runs a batch file through `cmd.exe`, and a crafted argument to
-  a batch file that forwards its arguments can break out of its quoting and
-  run commands. Releases below 6.0.7 and 7.0.0 to 7.0.6 are affected; 6.0.7
-  and 7.1.0 (both 2026-11-28) fix it. Dependabot alert #252 reports it.
-- One copy is installed, `cross-spawn@7.0.6` (dev-only), and two packages ask
-  for it with `^7.0.6`: `eslint`, which spawns through it only for `--init`,
-  `--mcp`, `--inspect-config` and `--env-info`, and `foreground-child`, which
-  `workbox-build`'s `glob` 11.1.0 uses only in its command-line tool and which
-  calls it only on Windows. Neither gets an argument from outside: no visitor
-  input, CMS row or API response reaches a spawn, CI runs on Linux, and the
-  built site does not contain the package.
-- `playwright-core` 1.65.1 also inlines a `cross-spawn` older than 7.1.0 in
-  `lib/utilsBundle.js`, which no scanner sees and no lock move reaches. Only
-  the bundled MCP SDK's `StdioClientTransport` calls it, and nothing in
-  `playwright` or `playwright-core` uses that class.
-- **Fix:** move the lock to 7.1.x in place, inside those `^7.0.6` ranges, once
-  a 7.1 release is 7 days old, the minimum age for new releases here. 7.1.0
-  reaches it on 2026-12-05T18:48Z and 7.1.2 on 2026-12-06T03:57Z. The copy
-  inlined in `playwright-core` stays until a Playwright release bundles 7.1.0
-  or later.
+- [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)
+  (CVE-2026-133245), high, published 2026-11-19: parse5 7.0.0 to 8.1.0 throws
+  a `RangeError` on two consecutive low surrogates, so whoever writes the HTML
+  can crash the process that parses it. 8.1.1 fixes it; no 7.x release does.
+  Dependabot alert #289 and Trivy's code-scanning alert 162 report it.
+- Two copies are installed. jsdom's, which parses every page `build:ssg`
+  prerenders, API data included, is 8.1.1. `parse5@7.3.0` is in range:
+  `unhead` 2.1.19, the newest 2.x, asks for `^7.3.0`.
+- Nothing calls that copy's parser. `unhead` parses with it only in its
+  `unhead/parser` module, which nothing here imports, and in three functions
+  of `unhead/server` that neither `frontend/src` nor another installed
+  package calls: `transformHtmlTemplate()`, `transformHtmlTemplateRaw()` and
+  `extractUnheadInputFromHtml()`. `build:ssg` loads the copy, because
+  `vite-ssg` gets its server-side `createHead()` through `unhead/server`, but
+  coverage of a whole build shows no call to its `parse()` or
+  `parseFragment()`, while jsdom's copy parsed all 13 pages. The client
+  bundle holds none of parse5's code, and the deployed site is static files.
+  So no visitor input, CMS row or API response reaches it.
+- **Re-check trigger:** a move to `vite-ssg` 29 and `@unhead/vue` 3, which
+  removes the copy (no `unhead` 3 release depends on parse5, and `vite-ssg`
+  28.3.0 asks for `@unhead/vue ^2.1.2`); an `unhead` 2.x release that asks
+  for parse5 8; or code here that imports `unhead/parser` or calls one of
+  those three functions.
+
+### cross-spawn - command injection on Windows, inlined in Playwright (accepted)
+
+Checked **2026-12-27**.
+
+- `playwright-core` 1.65.1 inlines `cross-spawn` 7.0.6 in
+  `lib/utilsBundle.js`, which no scanner sees and no lock move reaches. Three
+  advisories cover it, all about untrusted input in an argument on Windows:
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+  (critical), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
+  and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+  (both high). The installed `cross-spawn`, 7.1.2, is past all three.
+- Only the bundled MCP SDK's `StdioClientTransport` calls the inlined copy,
+  and nothing in `playwright` or `playwright-core` uses that class.
+- **Re-check trigger:** the next Playwright bump. 1.65.2 inlines 7.1.0, which
+  GHSA-w3gc-668g-rf8f still covers, and 1.66.1 inlines 7.1.2.
 
 ### Scorecard image — a tag the action's commit pin does not fix (accepted)
 
@@ -421,13 +449,23 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
 
 ### What changed since 2026-08-07, and the lesson
 
+- **2026-12-27:** the lock moved four packages past their advisories, inside
+  the ranges that ask for them: cross-spawn 7.0.6 to 7.1.2
+  (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f; alerts
+  #252, #285 and #287), axios 1.21.1 to 1.22.0 (GHSA-26pv-57r2-4g6r, #290),
+  the five minimatch 11.x copies from 11.0.8 and 11.0.9 to 11.0.13
+  (GHSA-3924-r96c-gp9w, #255) and jsdom's parse5 8.0.0 to 8.1.1
+  (GHSA-wp8c-jm64-5g84, #289). Of the four only axios is in the deployed
+  bundle, and its flaw needs a slash-only `baseURL`, where this site's is
+  the API's absolute URL. `unhead`'s parse5 7.3.0 and the cross-spawn that
+  `playwright-core` inlines did not move (see their entries).
 - **2026-12-03:** Dependabot alerts #250 (`glob` 13.0.6) and #253
   (minimatch 10.2.6) were dismissed with the minimatch entry as the reason,
   and `frontend/osv-scanner.toml` began listing their advisories,
   GHSA-qxr8-q827-836c and GHSA-c859-jr93-m5j4, until 2027-02-24 (see
-  above). It does not list GHSA-ghv9-86vm-4v8m, which the cross-spawn
-  entry's lock move fixes. The same day the backend moved to CPython 3.15.2
-  on `python:3.15-slim` (see the base-image entry).
+  above). It does not list GHSA-ghv9-86vm-4v8m, which a lock move fixed (see
+  2026-12-27). The same day the backend moved to CPython 3.15.2 on
+  `python:3.15-slim` (see the base-image entry).
 - **2026-12-01:** GitHub's global advisory database began listing five
   advisories this file had described as repository advisories:
   GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75,
@@ -435,8 +473,8 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
   (minimatch 10.2.6) and #250 (`glob` 13.0.6) report two of them,
   GHSA-cf2h-pxjq-68xw and GHSA-hqmv-qgp3-jx75 cover only the minimatch copies
   that `glob` bundles inline, and terser 5.51.4 is past GHSA-6jpm-p5cq-9q44.
-  The same day it published GHSA-ghv9-86vm-4v8m, which covers the installed
-  cross-spawn 7.0.6 (alert #252; see its entry).
+  The same day it published GHSA-ghv9-86vm-4v8m, which covers cross-spawn
+  7.0.6, the copy installed then (alert #252; see 2026-12-27).
 - **2026-11-30:** `@sentry/vite-plugin` 11.15.0 and its
   `@sentry/bundler-plugins` 11.15.0 call Sentry through the `sentry` CLI SDK,
   so `@sentry/cli`, its platform packages and its install script left the
@@ -453,7 +491,8 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
   (Debian 13.8), and the one match it still carries is recorded in its entry
   above. The same day, isaacs/minimatch published GHSA-3924-r96c-gp9w and
   isaacs/node-glob GHSA-c6wh-w8c3-cv3g, and glob's advisory began naming
-  13.0.7 as a fix (see the minimatch entry and the residuals above).
+  13.0.7 as a fix (see 2026-12-27, the minimatch entry and the residuals
+  above).
 - **2026-11-26:** CI now installs flyctl from a sha256 committed beside its
   version, in each of the three jobs that run it, and the Vercel CLI from
   the lock above. The grype and Scorecard images are held to recorded
