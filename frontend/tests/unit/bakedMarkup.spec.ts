@@ -15,6 +15,8 @@ const page = (name: string): string => `<!DOCTYPE html><html lang="en"><head><me
 <meta property="og:description" content="What ${name} holds">
 <meta property="og:url" content="https://dashti.se/${name}">
 <meta property="og:image" content="https://dashti.se/images/share-card.png">
+<meta name="twitter:title" content="${name}">
+<meta name="twitter:description" content="What ${name} holds">
 ${SITE_GRAPH}
 <meta name="description" content="What ${name} holds">
 <link rel="canonical" href="https://dashti.se/${name}">
@@ -96,7 +98,9 @@ describe('headProblems', () => {
       `canonical https://dashti.se/home instead of ${address}`,
       "the homepage's og:title",
       "the homepage's og:description",
-      `og:url https://dashti.se/home instead of ${address}`
+      `og:url https://dashti.se/home instead of ${address}`,
+      "the homepage's twitter:title",
+      "the homepage's twitter:description"
     ])
     expect(headProblems(home, { address: 'https://dashti.se/home' })).toEqual([])
   })

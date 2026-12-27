@@ -109,6 +109,7 @@ useHead({
       content: computed(() => post.value?.date ?? '')
     },
     { name: 'twitter:title', content: headTitle },
+    { name: 'twitter:description', content: headDescription },
     {
       name: 'robots',
       content: computed(() => (post.value ? 'index, follow' : 'noindex'))

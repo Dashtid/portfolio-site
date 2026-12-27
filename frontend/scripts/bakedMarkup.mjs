@@ -5,7 +5,16 @@
  */
 
 /** The head tags that say which page this is. Each belongs in the head once. */
-const IDENTITY = ['title', 'description', 'canonical', 'og:title', 'og:description', 'og:url']
+const IDENTITY = [
+  'title',
+  'description',
+  'canonical',
+  'og:title',
+  'og:description',
+  'og:url',
+  'twitter:title',
+  'twitter:description'
+]
 
 /** A title, meta or link tag: its name, its attributes and the text after it. */
 const HEAD_TAG = /<(title|meta|link)\b((?:"[^"]*"|[^>"])*)>([^<]*)/gi

@@ -67,6 +67,14 @@ const contents = (page: Document, names: string[]): Array<string | null | undefi
       ?.getAttribute('content')
   )
 
+const TEXTS = ['description', 'og:description', 'twitter:description']
+
+/** The page's title and the two a link preview shows. */
+const titles = (page: Document): Array<string | null | undefined> => [
+  page.title,
+  ...contents(page, ['og:title', 'twitter:title'])
+]
+
 const PAGES = [
   ['an experience page', ExperienceDetail, '/experience/co-1', 2],
   ['an article page', WritingArticleView, '/writing/first', 1]
@@ -74,6 +82,8 @@ const PAGES = [
 
 describe('text from the API or an article in the head', () => {
   beforeEach(() => {
+    // Every case in the browser writes to this one document.
+    document.head.replaceChildren()
     vi.mocked(apiClient.get).mockResolvedValue({
       data: {
         id: 'co-1',
@@ -90,17 +100,12 @@ describe('text from the API or an article in the head', () => {
     const html = await bake(view, path)
     const page = parse(html)
 
-    expect(contents(page, ['description', 'og:description'])).toEqual([TEXT, TEXT])
-    for (const title of contents(page, ['og:title', 'twitter:title'])) expect(title).toContain(NAME)
+    expect(contents(page, TEXTS)).toEqual([TEXT, TEXT, TEXT])
+    for (const title of titles(page)) expect(title).toContain(NAME)
     // What the dist invariants read is the markup itself.
     expect(html).not.toMatch(/<iframe|<style|<!--/)
     const address = `https://dashti.se${path}`
     expect(headProblems(html, { address, home: template, ldJson })).toEqual([])
-  })
-
-  it('reads as typed in the twitter description of an experience page', async () => {
-    const page = parse(await bake(ExperienceDetail, '/experience/co-1'))
-    expect(contents(page, ['twitter:description'])).toEqual([TEXT])
   })
 
   it.each(PAGES)('reads as typed on %s in the browser', async (_, view, path) => {
@@ -108,9 +113,7 @@ describe('text from the API or an article in the head', () => {
     await open(view, path, head)
     renderDOMHead(head)
 
-    expect(contents(document, ['description', 'og:description'])).toEqual([TEXT, TEXT])
-    for (const title of contents(document, ['og:title', 'twitter:title'])) {
-      expect(title).toContain(NAME)
-    }
+    expect(contents(document, TEXTS)).toEqual([TEXT, TEXT, TEXT])
+    for (const title of titles(document)) expect(title).toContain(NAME)
   })
 })
