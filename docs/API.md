@@ -13,7 +13,7 @@ since there are no third-party API consumers.
 | `/api/v1/education`                                      | GET, POST, PUT, DELETE | Public read, admin write                                                                                                                      |
 | `/api/v1/projects`                                       | GET, POST, PUT, DELETE | Public read, admin write                                                                                                                      |
 | `/api/v1/skills`                                         | GET, POST, PUT, DELETE | Public read, admin write                                                                                                                      |
-| `/api/v1/documents`                                      | GET                    | Public                                                                                                                                        |
+| `/api/v1/documents`                                      | GET, POST, PUT, DELETE | Public read, admin write                                                                                                                      |
 | `/api/v1/documents/upload`                               | POST                   | Admin (26 MB cap gated on valid JWT)                                                                                                          |
 | `/api/v1/github/stats/{user}`                            | GET                    | Public (the site owner's account only; other names get 404)                                                                                   |
 | `/api/v1/oss/contributions`                              | GET                    | Public (the homepage OSS contributions strip)                                                                                                 |
@@ -26,8 +26,8 @@ since there are no third-party API consumers.
 | `/api/v1/admin/*`                                        | GET                    | Admin (dashboard summary, Sentry panel)                                                                                                       |
 | `/api/v1/admin/cv/profile`, `/api/v1/admin/cv/export`    | GET, PUT / GET         | Admin (CV profile + JSON Resume export)                                                                                                       |
 | `/api/v1/admin/oss/*`                                    | GET, POST              | Admin (OSS contribution dashboard + refresh)                                                                                                  |
-| `/api/v1/metrics/*`                                      | GET                    | Admin (performance counters)                                                                                                                  |
-| `/api/v1/health`, `/api/v1/health/{ready,live,detailed}` | GET                    | Public (`ready` probes the DB)                                                                                                                |
+| `/api/v1/metrics/*`                                      | GET, POST              | Admin (performance counters and their reset)                                                                                                  |
+| `/api/v1/health`, `/api/v1/health/ready`                 | GET                    | Public (`ready` probes the DB)                                                                                                                |
 
 ## Authentication
 
@@ -38,13 +38,14 @@ since there are no third-party API consumers.
 
 ## Rate Limits
 
-Configured in `app/config.py` (slowapi):
+Configured in `app/config.py` (slowapi) and counted per client and route, so
+a new id in the path starts no new count:
 
-- Default: 100 requests/minute per IP
-- Auth endpoints (`/api/v1/auth/*`): 5 requests/minute per IP
-- General API tier: 60/minute; public read-only tier: 120/minute
-- Health checks: unlimited
-- "Per IP" is per address for IPv4 and per /64 for IPv6, taken from Fly's `Fly-Client-IP` header
+- Default: 100 requests/minute, health checks included; static files and unknown paths share one count
+- Sign-in, its callback, the token refresh and the OSS refresh: 5/minute
+- `/api/v1/auth/me` and `/api/v1/auth/logout`: 60/minute
+- Public reads of companies, education, projects, skills, documents and GitHub stats, and the page-view beacon: 120/minute
+- A client is a signed-in user, else an address: one IPv4 address or one IPv6 /64, taken from Fly's `Fly-Client-IP` header
 
 ## Analytics & Privacy
 

@@ -86,6 +86,7 @@ limiter = Limiter(
     storage_uri=getattr(settings, "RATE_LIMIT_STORAGE_URI", None),
     strategy="fixed-window",
     headers_enabled=False,  # Disable header injection to avoid response issues
+    key_style="endpoint",  # Per route: per URL, each new id in a path opened a new window
 )
 
 
@@ -192,8 +193,9 @@ class RouteLimitMiddleware:
     """Check every request against its rate limit, before any body is read.
 
     A route with a limit decorator gets the decorator's limits, any other
-    route RATE_LIMIT_DEFAULT per path, and a request that no route endpoint
-    answers, one to a static mount included, UNROUTED_LIMITS.
+    route RATE_LIMIT_DEFAULT, both counted per client and route. A request
+    that no route endpoint answers, one to a static mount included, gets
+    UNROUTED_LIMITS.
 
     The decorator alone would check only once FastAPI has parsed the body and
     solved the dependencies: a request that failed validation or

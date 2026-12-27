@@ -85,6 +85,27 @@ class TestDefaultLimitEnforced:
         assert client.get("/api/v1/projects/").status_code == 429
 
 
+class TestLimitsCountPerRoute:
+    """All URLs of a route share its window, so a new id in the path opens no new one."""
+
+    def test_reads_by_id(self, client: TestClient):
+        limit = int(settings.RATE_LIMIT_PUBLIC.split("/")[0])
+        for i in range(limit):
+            assert client.get(f"/api/v1/companies/{i}").status_code == 404
+
+        assert client.get("/api/v1/companies/one-more").status_code == 429
+        # The list is another route, with a window of its own.
+        assert client.get("/api/v1/companies/").status_code == 200
+
+    def test_writes_by_id(self, client: TestClient):
+        """The same for a route without a decorator, on the default limit."""
+        limit = int(settings.RATE_LIMIT_DEFAULT.split("/")[0])
+        for i in range(limit):
+            assert client.delete(f"/api/v1/companies/{i}").status_code == 401
+
+        assert client.delete("/api/v1/companies/one-more").status_code == 429
+
+
 class TestDecoratedLimitsCountFailedRequests:
     """A decorated route's limit is checked before its body is read.
 
