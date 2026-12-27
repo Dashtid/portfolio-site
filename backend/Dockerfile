@@ -1,6 +1,6 @@
 # Multi-stage build for FastAPI backend
 # Stage 1: Builder - install dependencies
-FROM python:3.15-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5 AS builder
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install --require-hashes --only-binary=:all: -r requirements.txt
 
 # Stage 2: Runtime - minimal production image
-FROM python:3.15-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 
 # Create non-root user. It owns no file in the image: the code is
 # root-owned and read-only for it, and the server writes only to UPLOAD_DIR
