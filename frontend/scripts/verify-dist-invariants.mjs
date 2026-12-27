@@ -36,9 +36,14 @@
  * 8. No baked page may carry an <iframe>. VideoEmbed and MapEmbed render a
  *    placeholder and create their frame only after a click, so a frame in the
  *    baked HTML would load YouTube or Google Maps as the page loads.
+ * 9. Every baked page's head must name that page, once: its own address as
+ *    canonical link and og:url, a title, description and og texts other than
+ *    the homepage's, its JSON-LD blocks, and the charset within the first
+ *    1024 bytes.
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { headProblems } from './bakedMarkup.mjs'
 import { bakedTexts } from './bakedText.mjs'
 import { BANNED_IN_BAKED_PAGES, findBannedTerms } from './bannedTerms.mjs'
 import { EXCLUDED_REPO_DIGESTS, digest, findTerms } from './hashedTerms.mjs'
@@ -316,6 +321,40 @@ for (const file of walkHtml(dist)) {
   bakedPlaceholders += (html.match(/class="[^"]*\bembed-facade\b/g) ?? []).length
 }
 
+// ---------------------------------------------------------------------------
+// 9. Every baked page's head must name that page, once.
+//
+// index.html holds the homepage's title, description and og tags, and each
+// view puts its own in their place through useHead while its page is baked.
+// If that step fails the page still renders, and no other gate sees it: the
+// unit suite mocks useHead, and the browser tests read the head after
+// hydration, which puts the right tags back. Crawlers and link previews read
+// the baked ones. Every view makes the canonical link and og:url from its
+// route, also when the API fails during the bake and the texts stay general.
+// offline.html is a static file with no address of its own.
+// ---------------------------------------------------------------------------
+let namedHeads = 0
+for (const file of walkHtml(dist)) {
+  const rel = path.relative(dist, file).replace(/\\/g, '/')
+  if (rel === 'offline.html') continue
+  const isHome = rel === 'index.html' || rel === 'admin.html'
+  const problems = headProblems(fs.readFileSync(file, 'utf-8'), {
+    // vercel.json's cleanUrls serves each file without its extension.
+    address: `https://dashti.se/${isHome ? '' : rel.replace(/\.html$/, '')}`,
+    home: isHome ? undefined : indexHtml,
+    // index.html's site-wide graph is on every page; the homepage and the
+    // experience pages add a block of their own.
+    ldJson: isHome || rel.startsWith('experience/') ? 2 : 1
+  })
+  if (problems.length > 0) {
+    fail(
+      `the head of baked ${rel} has ${problems.join(', ')}. Its tags come from index.html and ` +
+        "the view's useHead call; vite-ssg and @unhead/vue must share one unhead (npm ls unhead)."
+    )
+  }
+  namedHeads++
+}
+
 console.log(
   `[dist-invariants] OK: marked lazy-only (lives in ${markerLivesIn.join(', ')}), ` +
     `${eagerRefs.length} eager chunks clean, Admin excluded + ExperienceDetail present in precache, ` +
@@ -326,5 +365,6 @@ console.log(
     `${homeCards} project cards prerendered, ` +
     `${backdropRules} backdrop-filter rules carry both forms, ` +
     `${dsnOrigins.size} Sentry DSN origin(s) allowed by connect-src, ` +
-    `no <iframe> baked (${bakedPlaceholders} media placeholders)`
+    `no <iframe> baked (${bakedPlaceholders} media placeholders), ` +
+    `${namedHeads} heads give their own address`
 )
