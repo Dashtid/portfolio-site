@@ -66,6 +66,7 @@ describe('headProblems', () => {
     [address, 'og:url', '/privacy'],
     [address, 'canonical', elsewhere],
     [article, 'og:url', elsewhere],
+    [article, 'canonical', 'https://dashti.se/writing/second'],
     [article, 'canonical', 'http://example.com/first']
   ])('reports %s with the %s %s', (at, name, value) => {
     expect(headProblems(carrying(at, name, value), { address: at, home })).toEqual([

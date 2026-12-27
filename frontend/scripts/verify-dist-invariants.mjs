@@ -37,9 +37,10 @@
  *    placeholder and create their frame only after a click, so a frame in the
  *    baked HTML would load YouTube or Google Maps as the page loads.
  * 9. Every baked page's head must name that page, once: its own address as
- *    canonical link and og:url, a title, description and og texts other than
- *    the homepage's, its JSON-LD blocks, and the charset within the first
- *    1024 bytes.
+ *    canonical link and og:url (an article's canonical may name the site that
+ *    published it first), a title, description, og and twitter texts other
+ *    than the homepage's, its JSON-LD blocks, and the charset within the
+ *    first 1024 bytes.
  * 10. No baked page may carry a comment from a source file. Template notes in
  *    a page mean that Vue's development build compiled the site.
  */
