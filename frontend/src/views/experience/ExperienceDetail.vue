@@ -371,7 +371,7 @@ import VideoEmbed from '@/components/VideoEmbed.vue'
 import MapEmbed from '@/components/MapEmbed.vue'
 import NavBar from '@/components/NavBar.vue'
 import FooterSection from '@/components/FooterSection.vue'
-import { formatDescription } from '@/utils/markdown'
+import { escapeHtml, formatDescription } from '@/utils/markdown'
 import { safeUrl } from '@/utils/safeUrl'
 
 // AbortController for cancelling pending requests on route change
@@ -572,19 +572,30 @@ const structuredData = computed<Record<string, unknown>>(() => {
   return { '@context': 'https://schema.org', '@graph': graph }
 })
 
+// The description, og and twitter tags take these two. unhead's server
+// renderer escapes only the double quote in an attribute: a company text that
+// names a tag such as </head> would stop the build at its own checks, and a
+// typed &copy; would read as the sign. In the browser unhead sets attributes
+// through the DOM, which takes the text as it is. A <title> is escaped by
+// unhead itself.
+const headTitle = import.meta.env.SSR ? computed(() => escapeHtml(pageTitle.value)) : pageTitle
+const headDescription = import.meta.env.SSR
+  ? computed(() => escapeHtml(metaDescription.value))
+  : metaDescription
+
 useHead({
   title: pageTitle,
   meta: [
     {
       name: 'description',
-      content: metaDescription
+      content: headDescription
     },
-    { property: 'og:title', content: pageTitle },
-    { property: 'og:description', content: metaDescription },
+    { property: 'og:title', content: headTitle },
+    { property: 'og:description', content: headDescription },
     { property: 'og:url', content: canonicalUrl },
     { property: 'og:type', content: 'article' },
-    { name: 'twitter:title', content: pageTitle },
-    { name: 'twitter:description', content: metaDescription },
+    { name: 'twitter:title', content: headTitle },
+    { name: 'twitter:description', content: headDescription },
     // Unknown IDs are served 200 by the SPA rewrite — noindex is the honest
     // crawler signal for the not-found state.
     {

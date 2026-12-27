@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { headProblems } from '../../scripts/bakedMarkup.mjs'
+import { headProblems, sourceComments } from '../../scripts/bakedMarkup.mjs'
 
 /**
- * scripts/bakedMarkup.mjs judges a baked page's head for invariant 9 in
- * scripts/verify-dist-invariants.mjs. `page` writes a head the way vite-ssg
- * does: one tag a line, values in double quotes.
+ * scripts/bakedMarkup.mjs judges a baked page's head and its comments for
+ * invariants 9 and 10 in scripts/verify-dist-invariants.mjs. `page` writes a
+ * head the way vite-ssg does: one tag a line, values in double quotes.
  */
 
 const SITE_GRAPH = '<script type="application/ld+json">{"@type":"Person"}</script>'
@@ -101,5 +101,19 @@ describe('headProblems', () => {
     expect(headProblems(padded(1025), { address, home })).toEqual([
       'no charset within the first 1024 bytes'
     ])
+  })
+})
+
+describe('sourceComments', () => {
+  it('leaves out the comments Vue hydrates by', () => {
+    const html =
+      '<div><!--[--><p>One</p><!--]--><!----><!--teleport start--><!--teleport end--></div>'
+    expect(sourceComments(html)).toEqual([])
+  })
+
+  it('returns the text of every other comment, line breaks included', () => {
+    const html =
+      '<!-- a note --><div><!--[--><!-- eslint-disable\n  vue/no-v-html --><!--]--></div>'
+    expect(sourceComments(html)).toEqual([' a note ', ' eslint-disable\n  vue/no-v-html '])
   })
 })

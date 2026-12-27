@@ -40,10 +40,12 @@
  *    canonical link and og:url, a title, description and og texts other than
  *    the homepage's, its JSON-LD blocks, and the charset within the first
  *    1024 bytes.
+ * 10. No baked page may carry a comment from a source file. Template notes in
+ *    a page mean that Vue's development build compiled the site.
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { headProblems } from './bakedMarkup.mjs'
+import { headProblems, sourceComments } from './bakedMarkup.mjs'
 import { bakedTexts } from './bakedText.mjs'
 import { BANNED_IN_BAKED_PAGES, findBannedTerms } from './bannedTerms.mjs'
 import { EXCLUDED_REPO_DIGESTS, digest, findTerms } from './hashedTerms.mjs'
@@ -355,6 +357,26 @@ for (const file of walkHtml(dist)) {
   namedHeads++
 }
 
+// ---------------------------------------------------------------------------
+// 10. No comment from a source file in any baked page.
+//
+// Vue's production compiler drops template comments and its development one
+// keeps them, in the pages and in the app chunk. Which one Node loads depends
+// on NODE_ENV at the moment vite-ssg starts, so build-ssg.mjs sets it first.
+// index.html's own notes are dropped by onBeforePageRender in vite.config.ts.
+// ---------------------------------------------------------------------------
+for (const file of walkHtml(dist)) {
+  const rel = path.relative(dist, file).replace(/\\/g, '/')
+  const [note] = sourceComments(fs.readFileSync(file, 'utf-8'))
+  if (note !== undefined) {
+    fail(
+      `baked ${rel} carries the source comment "${note.trim().replace(/\s+/g, ' ').slice(0, 80)}". ` +
+        "If it is a template's, NODE_ENV was not set before vite-ssg loaded Vue (build-ssg.mjs); " +
+        "if it is index.html's, onBeforePageRender in vite.config.ts did not drop it."
+    )
+  }
+}
+
 console.log(
   `[dist-invariants] OK: marked lazy-only (lives in ${markerLivesIn.join(', ')}), ` +
     `${eagerRefs.length} eager chunks clean, Admin excluded + ExperienceDetail present in precache, ` +
@@ -366,5 +388,5 @@ console.log(
     `${backdropRules} backdrop-filter rules carry both forms, ` +
     `${dsnOrigins.size} Sentry DSN origin(s) allowed by connect-src, ` +
     `no <iframe> baked (${bakedPlaceholders} media placeholders), ` +
-    `${namedHeads} heads give their own address`
+    `${namedHeads} heads give their own address, no source comments baked`
 )

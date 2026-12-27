@@ -68,6 +68,7 @@ import NavBar from '@/components/NavBar.vue'
 import FooterSection from '@/components/FooterSection.vue'
 import { findPost, findPostBody } from '@/data/writing'
 import { renderMarkdown } from '@/data/renderMarkdown'
+import { escapeHtml } from '@/utils/markdown'
 
 const route = useRoute()
 const post = computed(() => findPost(route.params.slug as string))
@@ -82,14 +83,22 @@ const html = computed(() => {
 
 const selfUrl = computed(() => `https://dashti.se/writing/${route.params.slug as string}`)
 
+const title = computed(() => post.value?.title ?? '')
+const description = computed(() => post.value?.description ?? '')
+// Escaped for the baked page alone; ExperienceDetail.vue says why.
+const headTitle = import.meta.env.SSR ? computed(() => escapeHtml(title.value)) : title
+const headDescription = import.meta.env.SSR
+  ? computed(() => escapeHtml(description.value))
+  : description
+
 useHead({
   title: computed(() =>
     post.value ? `${post.value.title} | David Dashti` : '404 — Article Not Found | David Dashti'
   ),
   meta: [
-    { name: 'description', content: computed(() => post.value?.description ?? '') },
-    { property: 'og:title', content: computed(() => post.value?.title ?? '') },
-    { property: 'og:description', content: computed(() => post.value?.description ?? '') },
+    { name: 'description', content: headDescription },
+    { property: 'og:title', content: headTitle },
+    { property: 'og:description', content: headDescription },
     { property: 'og:type', content: 'article' },
     // og:url stays the SELF url even for cross-posted pieces: shares of
     // this page should attribute to this page; rel=canonical alone
@@ -99,7 +108,7 @@ useHead({
       property: 'article:published_time',
       content: computed(() => post.value?.date ?? '')
     },
-    { name: 'twitter:title', content: computed(() => post.value?.title ?? '') },
+    { name: 'twitter:title', content: headTitle },
     {
       name: 'robots',
       content: computed(() => (post.value ? 'index, follow' : 'noindex'))

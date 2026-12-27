@@ -46,9 +46,22 @@ export default defineConfig({
   // Use temp directory to avoid OneDrive path issues with spaces
   cacheDir: path.join(os.tmpdir(), 'vite-cache-portfolio'),
   // vite-ssg reads `ssgOptions` from the resolved config (Object.assign of
-  // config.ssgOptions then CLI args). onFinished runs once after every
-  // route is prerendered.
+  // config.ssgOptions then CLI args). onBeforePageRender gets the built
+  // index.html once per route; onFinished runs once after every route is
+  // prerendered.
   ssgOptions: {
+    // Drop index.html's comments, which explain its tags to whoever edits it.
+    // unhead 3 moves all head tags into one block at the end of <head>, so the
+    // comments would come first and push <meta charset> out of the first 1024
+    // bytes, where HTML wants it (invariant 9 in verify-dist-invariants.mjs).
+    // The app's own markup goes in after this hook, so the comment nodes that
+    // hydration needs are not touched.
+    onBeforePageRender: (_route, html) =>
+      html
+        .split('<!--')
+        .map((part, i) => (i === 0 ? part : part.slice(part.indexOf('-->') + '-->'.length)))
+        .join(''),
+
     // Inject the experience detail pages into the sitemap. They're derived
     // from the actual prerendered output (dist/experience/*.html) — the same
     // route set includedRoutes builds from the live company list — so the

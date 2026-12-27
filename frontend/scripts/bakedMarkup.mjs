@@ -1,6 +1,7 @@
 /**
- * What invariant 9 in verify-dist-invariants.mjs reads from the markup of one
- * baked page: the head tags that say which page it is.
+ * What invariants 9 and 10 in verify-dist-invariants.mjs read from the markup
+ * of one baked page: the head tags that say which page it is, and the
+ * comments that came from a source file.
  */
 
 /** The head tags that say which page this is. Each belongs in the head once. */
@@ -65,3 +66,14 @@ export const headProblems = (html, { address, home, ldJson = 1 }) => {
   }
   return problems
 }
+
+/** The comments Vue writes and hydrates by: fragment ends, v-if gaps, teleports. */
+const VUE_COMMENT = /^(?:\[|\]|teleport .*)?$/
+
+/** The text of every comment in the page that Vue did not write. */
+export const sourceComments = html =>
+  html
+    .split('<!--')
+    .slice(1)
+    .map(part => part.split('-->')[0])
+    .filter(text => !VUE_COMMENT.test(text))
