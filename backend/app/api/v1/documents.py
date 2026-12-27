@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.db_helpers import MAX_INTEGER
 from app.core.deps import get_current_admin_user
 from app.database import get_db
 from app.middleware.rate_limit import rate_limit_public
@@ -97,7 +98,7 @@ def _safe_filename(original: str) -> str:
 async def get_documents(
     request: Request,
     db: DbSession,
-    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    skip: int = Query(0, ge=0, le=MAX_INTEGER, description="Number of records to skip"),
     limit: int = Query(50, ge=1, le=200, description="Maximum records to return"),
 ):
     """

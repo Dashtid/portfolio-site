@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db_helpers import Pagination, db_mutation, pagination_params
+from app.core.db_helpers import MAX_INTEGER, Pagination, db_mutation, pagination_params
 from app.core.deps import get_current_admin_user
 from app.database import get_db
 from app.middleware.rate_limit import rate_limit_public
@@ -23,6 +23,7 @@ router = APIRouter(prefix="/education", tags=["education"])
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 AdminUser = Annotated[User, Depends(get_current_admin_user)]
 PaginationDep = Annotated[Pagination, Depends(pagination_params)]
+EducationId = Annotated[int, Path(gt=0, le=MAX_INTEGER, description="Education record ID")]
 
 
 @router.get("/", response_model=list[EducationSchema])
@@ -66,7 +67,7 @@ async def get_all_education_admin(
 async def get_education(
     request: Request,
     db: DbSession,
-    education_id: int = Path(..., gt=0, description="Education record ID"),
+    education_id: EducationId,
 ):
     """Get a single education record by ID"""
     _ = request  # Required for rate limiting
@@ -97,7 +98,7 @@ async def update_education(
     education_update: EducationUpdate,
     db: DbSession,
     current_user: AdminUser,
-    education_id: int = Path(..., gt=0, description="Education record ID"),
+    education_id: EducationId,
 ):
     """Update an education record (requires admin authentication)"""
     _ = current_user  # Used for authentication
@@ -138,7 +139,7 @@ async def update_education(
 async def delete_education(
     db: DbSession,
     current_user: AdminUser,
-    education_id: int = Path(..., gt=0, description="Education record ID"),
+    education_id: EducationId,
 ):
     """Delete an education record (requires admin authentication)"""
     _ = current_user  # Used for authentication

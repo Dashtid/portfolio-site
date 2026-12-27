@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from starlette.types import Message
 
 from app.config import settings
+from app.core.db_helpers import MAX_INTEGER
 from app.main import MAX_QUERY_LENGTH, app
 
 
@@ -334,6 +335,41 @@ class TestQueryLengthLimit:
             follow_redirects=False,
         )
         assert response.status_code != 414
+
+
+class TestUrlsTheDatabaseCannotTake:
+    """A URL with a number or a character Postgres cannot take is a 4xx, not a 500."""
+
+    def test_every_whole_number_has_an_upper_bound(self):
+        """No number in a path or a query is larger than an INTEGER column takes."""
+        unbounded = [
+            f"{method} {path} {parameter['name']}"
+            for path, operations in app.openapi()["paths"].items()
+            for method, operation in operations.items()
+            for parameter in operation.get("parameters", [])
+            if parameter["schema"].get("type") == "integer"
+            and parameter["schema"].get("maximum", MAX_INTEGER + 1) > MAX_INTEGER
+        ]
+        assert unbounded == []
+
+    def test_a_list_starts_at_the_bound_and_not_past_it(self, client: TestClient):
+        response = client.get(f"/api/v1/skills/?offset={MAX_INTEGER}")
+        assert (response.status_code, response.json()) == (200, [])
+        assert client.get(f"/api/v1/skills/?offset={MAX_INTEGER + 1}").status_code == 422
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "/api/v1/companies/%00",
+            "/api/v1/documents/a%00b",
+            "/api/v1/auth/github/callback?code=a&state=%00",
+            "/no-such-route/%00",
+        ],
+    )
+    def test_a_nul_character_is_refused(self, client: TestClient, url: str):
+        response = client.get(url)
+        assert response.status_code == 400
+        assert response.json() == {"detail": "The URL holds a NUL character."}
 
 
 class TestSlashRedirectEncodedPath:

@@ -14,6 +14,10 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# The largest number a Postgres INTEGER column takes. The driver raises on a
+# larger one, so a request that holds one would be a 500.
+MAX_INTEGER = 2**31 - 1
+
 
 class Pagination(BaseModel):
     """Optional pagination params, shared across public list endpoints.
@@ -35,7 +39,7 @@ class Pagination(BaseModel):
 
 def pagination_params(
     limit: Annotated[int, Query(ge=1, le=100, description="Max rows to return (1-100)")] = 100,
-    offset: Annotated[int, Query(ge=0, description="Number of rows to skip")] = 0,
+    offset: Annotated[int, Query(ge=0, le=MAX_INTEGER, description="Number of rows to skip")] = 0,
 ) -> Pagination:
     return Pagination(limit=limit, offset=offset)
 

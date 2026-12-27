@@ -451,19 +451,29 @@ class HostCheckMiddleware(TrustedHostMiddleware):
 MAX_QUERY_LENGTH = 2048
 
 
-class QueryLengthLimitMiddleware:
-    """Answer 414 to a query string longer than MAX_QUERY_LENGTH bytes."""
+class UrlLimitMiddleware:
+    """Refuse a URL the app could only fail on.
+
+    A query string longer than MAX_QUERY_LENGTH bytes is a 414. A URL with a
+    NUL character is a 400: Postgres text cannot hold one, so a lookup by an
+    id with one in it raises in the database.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and len(scope["query_string"]) > MAX_QUERY_LENGTH:
+        response = self._refusal(scope) if scope["type"] == "http" else None
+        await (response or self.app)(scope, receive, send)
+
+    @staticmethod
+    def _refusal(scope: Scope) -> JSONResponse | None:
+        if len(scope["query_string"]) > MAX_QUERY_LENGTH:
             detail = f"Query string too long. Maximum length is {MAX_QUERY_LENGTH} bytes."
-            response = JSONResponse({"detail": detail}, status_code=414)
-            await response(scope, receive, send)
-            return
-        await self.app(scope, receive, send)
+            return JSONResponse({"detail": detail}, status_code=414)
+        if "\0" in scope["path"] or b"%00" in scope["query_string"]:
+            return JSONResponse({"detail": "The URL holds a NUL character."}, status_code=400)
+        return None
 
 
 class CanonicalStaticFiles(StaticFiles):
@@ -726,7 +736,7 @@ if settings.RATE_LIMIT_ENABLED:
 # headers, so frontend JS could not read the error. Layers below are added
 # innermost-first; effective order outermost -> innermost:
 #   CloseUnreadBody -> HTTPSScheme -> CORS -> Logging -> ErrorTracking
-#   -> Performance -> SecurityHeaders -> HostCheck -> QueryLengthLimit
+#   -> Performance -> SecurityHeaders -> HostCheck -> UrlLimit
 #   -> OriginCheck -> CacheControl -> Compression -> BodySizeLimit
 #   -> RouteLimit -> routes
 # BodySizeLimit sits just outside the rate limiter (RouteLimit) and the
@@ -755,9 +765,9 @@ app.add_middleware(CacheControlMiddleware, max_age=300)
 # the rate limiter, so a refused request is never parsed and costs no budget.
 app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.CORS_ORIGINS)
 
-# Query length limit — inside the logging and security-header layers like
-# the host check, and outside the rate limiter, so a 414 costs no budget.
-app.add_middleware(QueryLengthLimitMiddleware)
+# URL limits — inside the logging and security-header layers like the host
+# check, and outside the rate limiter, so a refusal costs no budget.
+app.add_middleware(UrlLimitMiddleware)
 
 # Host check (production) — inside the logging and security-header layers,
 # so a rejected Host is still logged and its 400 carries the headers.
