@@ -381,7 +381,7 @@ Checked **2026-11-30**.
 
 ### Backend base image — scanned weekly, gating no deploy (accepted)
 
-Checked **2026-12-03**.
+Checked **2026-12-27**.
 
 - `.github/workflows/image-scan.yml` scans the base of `backend/Dockerfile`'s
   runtime stage, its last `FROM`, and fails unless that names the image by
@@ -403,21 +403,19 @@ Checked **2026-12-03**.
   with a fixable vulnerability must not hold up unrelated pull requests: the
   scan is not part of `security-scan`, the one status check `main` requires
   (through its classic branch protection rule, not its ruleset).
-- Since 2026-12-03 both `FROM` lines pin `python:3.15-slim` at `63bb298d`
-  (CPython 3.15.2 on Debian 13.8), the index of 2026-11-24, whose
+- Since 2026-12-27 both `FROM` lines pin `python:3.15-slim` at `614f3605`
+  (CPython 3.15.3 on Debian 13.8), the index of 2026-12-19, whose
   `linux/amd64` image the tag still serves; CI's backend jobs run 3.15 too.
-  Scanned by grype with its database of 2026-12-03, it carries no High or
-  Critical match with a fix. It carries 11 lower ones: eight in CPython
-  3.15.2 that grype lists as fixed in 3.16, and three in Debian packages
-  (`libzstd1`, `login.defs` and `passwd`) whose fixed `+deb13u1` versions
-  no `python:3.15-slim` `linux/amd64` image carries yet. Since githubkit
-  moved to httpx2, the GitHub client's TLS trust also comes from this
-  image's CA store, so it moves with the base.
-- The `python:3.14-slim` index it replaces, `22eafb37`, carried one High
-  match with a fix: CPython 3.14.10's CVE-2026-119170, a regression in how
-  `hashlib` enforces FIPS algorithms that matters only when OpenSSL runs in
-  FIPS mode, which that image's OpenSSL did not. Its fix, 3.14.11, was in no
-  `python:3.14-slim` index, and the 3.15 base carries no match for it.
+  Scanned by grype on 2026-12-27, it carries no High or Critical match with a
+  fix. It carries eight lower ones, all in CPython 3.15.3, that grype lists as
+  fixed in 3.16. Since githubkit moved to httpx2, the GitHub client's TLS
+  trust also comes from this image's CA store, so it moves with the base.
+- The index it replaces, `63bb298d` of 2026-11-24, failed the weekly scan from
+  2026-12-07 on. On 2026-12-21 it carried 33 High matches with a fix, one per
+  advisory and package: nine OpenSSL advisories in three packages, two glibc
+  ones in two, and one in shadow's `passwd` and `login.defs`. The new index
+  has the fixed Debian builds: OpenSSL 3.5.10, glibc 2.41-12+deb13u6 and
+  shadow 4.17.5.
 - **Re-check trigger:** a red run. Move both `FROM` lines together to the
   newest index of the tag that is at least 7 days old (Dependabot proposes
   tag bumps here, but digest refreshes land by hand), and record here, with
@@ -458,7 +456,10 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
   (GHSA-wp8c-jm64-5g84, #289). Of the four only axios is in the deployed
   bundle, and its flaw needs a slash-only `baseURL`, where this site's is
   the API's absolute URL. `unhead`'s parse5 7.3.0 and the cross-spawn that
-  `playwright-core` inlines did not move (see their entries).
+  `playwright-core` inlines did not move (see their entries). The same day the
+  backend image moved to a newer `python:3.15-slim` (CPython 3.15.3), which
+  clears the 33 High matches that had failed the weekly image scan since
+  2026-12-07 (see the base-image entry).
 - **2026-12-03:** Dependabot alerts #250 (`glob` 13.0.6) and #253
   (minimatch 10.2.6) were dismissed with the minimatch entry as the reason,
   and `frontend/osv-scanner.toml` began listing their advisories,
@@ -488,11 +489,11 @@ that stood on 2026-11-15 was dropped after the lock was written without it:
   GHSA-6jpm-p5cq-9q44 (terser copied an input source map's `sourcesContent`
   into its output map despite `includeSources: false`, before 5.51.3). The
   backend base image moved to the `python:3.14-slim` index of 2026-11-24
-  (Debian 13.8), and the one match it still carries is recorded in its entry
-  above. The same day, isaacs/minimatch published GHSA-3924-r96c-gp9w and
-  isaacs/node-glob GHSA-c6wh-w8c3-cv3g, and glob's advisory began naming
-  13.0.7 as a fix (see 2026-12-27, the minimatch entry and the residuals
-  above).
+  (Debian 13.8), which carried one High match with a fix, CVE-2026-119170 in
+  CPython 3.14.10. The same day, isaacs/minimatch published
+  GHSA-3924-r96c-gp9w and isaacs/node-glob GHSA-c6wh-w8c3-cv3g, and glob's
+  advisory began naming 13.0.7 as a fix (see 2026-12-27, the minimatch entry
+  and the residuals above).
 - **2026-11-26:** CI now installs flyctl from a sha256 committed beside its
   version, in each of the three jobs that run it, and the Vercel CLI from
   the lock above. The grype and Scorecard images are held to recorded
