@@ -319,7 +319,7 @@ jobs:
         # service images: move it by hand to the newest index of the tag that
         # is at least 7 days old, and check it with
         #   docker buildx imagetools inspect postgres@<digest>
-        image: postgres:17@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf
+        image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
         env:
           # A throwaway: the server holds only fixtures and lives for this job.
           POSTGRES_PASSWORD: postgres
