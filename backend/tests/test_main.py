@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from starlette.types import Message
 
 from app.config import settings
-from app.main import app
+from app.main import MAX_QUERY_LENGTH, app
 
 
 class TestCORSMiddleware:
@@ -298,6 +298,44 @@ class TestHostCheck:
         )
         assert response.status_code == 307
         assert response.headers["location"] == "http://evil.example/api/v1/companies/"
+
+
+class TestQueryLengthLimit:
+    """A query string over MAX_QUERY_LENGTH bytes is a 414 on every route."""
+
+    def test_a_query_at_the_limit_is_served(self, client: TestClient):
+        response = client.get("/api/v1/companies/?" + "a" * MAX_QUERY_LENGTH)
+        assert response.status_code == 200
+
+    @pytest.mark.parametrize("path", ["/api/v1/companies/", "/api/v1/health", "/no-such-route"])
+    def test_one_byte_more_is_refused(self, client: TestClient, path: str):
+        response = client.get(f"{path}?" + "a" * (MAX_QUERY_LENGTH + 1))
+        assert response.status_code == 414
+        assert response.json() == {
+            "detail": f"Query string too long. Maximum length is {MAX_QUERY_LENGTH} bytes."
+        }
+
+    def test_the_refusal_carries_the_outer_layers_headers(self, client: TestClient):
+        response = client.get(
+            "/api/v1/companies/?" + "a" * (MAX_QUERY_LENGTH + 1),
+            headers={"Origin": "https://dashti.se"},
+        )
+        assert response.status_code == 414
+        assert response.headers["access-control-allow-origin"] == "https://dashti.se"
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+        assert response.headers["X-Request-ID"]
+
+    def test_github_error_callback_is_not_too_long(self, client: TestClient):
+        """The longest query a real caller sends: an error with its description and link."""
+        response = client.get(
+            "/api/v1/auth/github/callback?error=redirect_uri_mismatch&error_description="
+            "The+redirect_uri+MUST+match+the+registered+callback+URL+for+this+application."
+            "&error_uri=https%3A%2F%2Fdocs.github.com%2Fapps%2Fmanaging-oauth-apps%2F"
+            "troubleshooting-authorization-request-errors%2F%23redirect-uri-mismatch"
+            "&state=" + "s" * 43,
+            follow_redirects=False,
+        )
+        assert response.status_code != 414
 
 
 class TestSlashRedirectEncodedPath:

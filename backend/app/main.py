@@ -445,6 +445,28 @@ class HostCheckMiddleware(TrustedHostMiddleware):
         await super().__call__(scope, receive, send)
 
 
+# The longest query string the app reads, in bytes. The longest real one is
+# GitHub's OAuth callback, a few hundred bytes. FastAPI below 0.157 matches
+# every query name against all the others (GHSA-f56c-v883-vx8r), so a long
+# list of names holds the event loop, and uvicorn accepts about 64 KB.
+MAX_QUERY_LENGTH = 2048
+
+
+class QueryLengthLimitMiddleware:
+    """Answer 414 to a query string longer than MAX_QUERY_LENGTH bytes."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and len(scope["query_string"]) > MAX_QUERY_LENGTH:
+            detail = f"Query string too long. Maximum length is {MAX_QUERY_LENGTH} bytes."
+            response = JSONResponse({"detail": detail}, status_code=414)
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
 class CanonicalStaticFiles(StaticFiles):
     """StaticFiles that serves a file at its canonical path only.
 
@@ -705,9 +727,9 @@ if settings.RATE_LIMIT_ENABLED:
 # headers, so frontend JS could not read the error. Layers below are added
 # innermost-first; effective order outermost -> innermost:
 #   CloseUnreadBody -> HTTPSScheme -> CORS -> Logging -> ErrorTracking
-#   -> Performance -> SecurityHeaders -> HostCheck -> OriginCheck
-#   -> CacheControl -> Compression -> BodySizeLimit -> RouteLimit
-#   -> SlowAPI -> routes
+#   -> Performance -> SecurityHeaders -> HostCheck -> QueryLengthLimit
+#   -> OriginCheck -> CacheControl -> Compression -> BodySizeLimit
+#   -> RouteLimit -> SlowAPI -> routes
 # BodySizeLimit sits just outside the rate limiters (RouteLimit, SlowAPI)
 # and the routes: nothing between it and the handlers reads request bodies,
 # so DoS protection is preserved while its 413s pass through every
@@ -741,6 +763,10 @@ app.add_middleware(CacheControlMiddleware, max_age=300)
 # Origin check on cookie-authenticated writes — outside the body reads and
 # rate limiters, so a refused request is never parsed and costs no budget.
 app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.CORS_ORIGINS)
+
+# Query length limit — inside the logging and security-header layers like
+# the host check, and outside the rate limiters, so a 414 costs no budget.
+app.add_middleware(QueryLengthLimitMiddleware)
 
 # Host check (production) — inside the logging and security-header layers,
 # so a rejected Host is still logged and its 400 carries the headers.

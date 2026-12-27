@@ -14,6 +14,9 @@ dependencies = [
     # _resolve_route_template has the same blind spot (per-URL metric-key
     # explosion). Lift the cap only when slowapi resolves handlers via
     # scope['route'] (or equivalent) AND both paths are regression-tested.
+    # The cap also keeps fastapi inside GHSA-f56c-v883-vx8r (slow matching
+    # of many parameter names, fixed in 0.163.2): MAX_QUERY_LENGTH in
+    # app/main.py bounds the query, starlette's 1,000-field limit a form.
     "fastapi>=0.115.0,<0.137",
     "uvicorn[standard]==0.58.0",
     "python-multipart==0.0.37",
