@@ -5,7 +5,7 @@
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-02-24
-reason = "minimatch 10.2.6 is dev-only and no 10.x release has the fix. Its one optimizationLevel 2 caller, workbox-build's glob 11.1.0, compiles only the literal workbox patterns from vite.config.ts and two names workbox-build adds, during build:ssg, none containing '..'. See SECURITY.md."
+reason = "minimatch 10.2.6 is dev-only and no 10.x release has the fix. The one optimizationLevel 2 caller that runs here, workbox-build's glob 11.1.0, compiles only the literal workbox patterns from vite.config.ts and two names workbox-build adds, during build:ssg, none containing '..'. See SECURITY.md."
 
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"
