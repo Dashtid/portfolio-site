@@ -34,6 +34,7 @@ jobs:
     name: Scorecard analysis
     needs: image-pin
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       security-events: write # upload SARIF to code-scanning
       id-token: write # publish_results: true (sigstore signing)

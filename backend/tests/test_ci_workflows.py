@@ -629,6 +629,15 @@ def _all_jobs() -> dict[tuple[str, str], dict[str, Any]]:
     }
 
 
+def test_every_job_has_a_time_limit() -> None:
+    # GitHub's default is six hours. A checkout that hangs in the pipeline's
+    # first job holds every job behind it, the deploys included, that long.
+    unset = [
+        key for key, job in _all_jobs().items() if not isinstance(job.get("timeout-minutes"), int)
+    ]
+    assert unset == []
+
+
 FLYCTL_JOBS = [
     ("ci-cd.yml", "deploy-backend"),
     ("db-backup.yml", "backup"),
