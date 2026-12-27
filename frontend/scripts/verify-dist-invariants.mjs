@@ -329,11 +329,12 @@ for (const file of walkHtml(dist)) {
 // index.html holds the homepage's title, description and og tags, and each
 // view puts its own in their place through useHead while its page is baked.
 // If that step fails the page still renders, and no other gate sees it: the
-// unit suite mocks useHead, and the browser tests read the head after
-// hydration, which puts the right tags back. Crawlers and link previews read
-// the baked ones. Every view makes the canonical link and og:url from its
-// route, also when the API fails during the bake and the texts stay general.
-// offline.html is a static file with no address of its own.
+// unit suite mocks useHead everywhere but in bakedHead.spec.ts, and the
+// browser tests read the head after hydration, which puts the right tags
+// back. Crawlers and link previews read the baked ones. No view takes its
+// canonical link or og:url from the API, so both are right even when a call
+// fails during the bake and the texts stay general. offline.html is a static
+// file with no address of its own.
 // ---------------------------------------------------------------------------
 let namedHeads = 0
 for (const file of walkHtml(dist)) {

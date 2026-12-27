@@ -22,6 +22,14 @@ ${SITE_GRAPH}
 
 const home = page('home')
 const address = 'https://dashti.se/privacy'
+const article = 'https://dashti.se/writing/first'
+const elsewhere = 'https://example.com/first'
+
+/** The page at `at` with `value` as its canonical or its og:url. */
+const carrying = (at: string, name: string, value: string): string => {
+  const tag = name === 'canonical' ? 'rel="canonical" href="' : 'property="og:url" content="'
+  return page(at.replace('https://dashti.se/', '')).replace(`${tag}${at}"`, `${tag}${value}"`)
+}
 
 describe('headProblems', () => {
   it('accepts a page that names itself once, and ignores titles outside the head', () => {
@@ -34,8 +42,14 @@ describe('headProblems', () => {
   })
 
   it('accepts a canonical on another site, where an article was first published', () => {
-    const html = page('privacy').replace(`href="${address}"`, 'href="https://example.com/first"')
-    expect(headProblems(html, { address, home })).toEqual([])
+    const html = carrying(article, 'canonical', elsewhere)
+    expect(headProblems(html, { address: article, home })).toEqual([])
+  })
+
+  it('accepts an address with a letter that a browser encodes', () => {
+    const html = page('writing/s\u00e4kerhet')
+    const at = 'https://dashti.se/writing/s\u00e4kerhet'
+    expect(headProblems(html, { address: at, home })).toEqual([])
   })
 
   it('reports the head of another page', () => {
@@ -46,12 +60,14 @@ describe('headProblems', () => {
   })
 
   it.each([
-    ['canonical', `href="${address}"`, 'href="/privacy"'],
-    ['og:url', `og:url" content="${address}"`, 'og:url" content="/privacy"']
-  ])('reports a %s without a site', (name, from, to) => {
-    const html = page('privacy').replace(from, to)
-    expect(headProblems(html, { address, home })).toEqual([
-      `${name} /privacy instead of ${address}`
+    [address, 'canonical', '/privacy'],
+    [address, 'og:url', '/privacy'],
+    [address, 'canonical', elsewhere],
+    [article, 'og:url', elsewhere],
+    [article, 'canonical', 'http://example.com/first']
+  ])('reports %s with the %s %s', (at, name, value) => {
+    expect(headProblems(carrying(at, name, value), { address: at, home })).toEqual([
+      `${name} ${value} instead of ${at}`
     ])
   })
 

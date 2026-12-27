@@ -26,14 +26,16 @@ const identityOf = html => {
 }
 
 /**
- * Whether a page at `address` may carry `value` as its og:url or canonical.
- * Both give the page's own address, except that the canonical of an article
- * first published on another site names that site.
+ * Whether the page at `address` may carry `value` as its og:url or canonical.
+ * Both give the page's own address. Only the canonical of an article may name
+ * another https site: the one that published it first.
  */
 const fitsAddress = (name, value, address) => {
   const url = URL.parse(value)
-  const elsewhere = url?.protocol === 'https:' && url.host !== new URL(address).host
-  return url?.href === address || (name === 'canonical' && elsewhere)
+  const own = new URL(address)
+  if (url?.href === own.href) return true
+  const article = own.pathname.startsWith('/writing/')
+  return name === 'canonical' && article && url?.protocol === 'https:' && url.host !== own.host
 }
 
 /**
