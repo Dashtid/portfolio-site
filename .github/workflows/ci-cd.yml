@@ -685,6 +685,11 @@ jobs:
           uploadArtifacts: false
           runs: 3
 
+      - name: Check that Lighthouse measured the page
+        # When a signal kills its collect process, the action passes with no
+        # report at all, and the frontend deploy relies on this job.
+        run: jq --exit-status 'length == 3' .lighthouseci/manifest.json
+
   # The deploy jobs' Vercel CLI install, on pull requests and with no secrets:
   # a CLI bump that does not install or run fails here, not in the first
   # deploy after it lands.
@@ -768,10 +773,9 @@ jobs:
         run: bash scripts/vercel-cli/install.sh
 
       - name: Deploy to Vercel
-        # The Vercel CLI does not authenticate from the VERCEL_TOKEN env var on
-        # its own ("No existing credentials found ... pass --token") — the token
-        # has to be passed explicitly. VERCEL_ORG_ID/PROJECT_ID are still read
-        # from the environment to select the project without a linked .vercel dir.
+        # The token is passed explicitly; the CLI would also read it from
+        # VERCEL_TOKEN. It reads VERCEL_ORG_ID and VERCEL_PROJECT_ID from the
+        # environment to select the project without a linked .vercel dir.
         #
         # --build-env: the build runs on Vercel's infra, so CI env
         # vars don't reach it unless forwarded. VITE_APP_VERSION gives Sentry a
