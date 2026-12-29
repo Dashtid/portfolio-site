@@ -63,10 +63,10 @@ choices. The site also describes its own build and security in plain words, on
 # (requirements.txt is the production lockfile: hash-pinned and compiled
 # for the Linux deploy image, not for local installs.)
 cd backend && uv sync --extra dev
-uv run uvicorn app.main:app --reload
+SECRET_KEY=dev-mode-insecure uv run uvicorn app.main:app --reload
 
 # Frontend (new terminal)
-cd frontend && npm install && npm run dev
+cd frontend && npm install && VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
 Frontend: `http://localhost:3000` — API: `http://localhost:8000/api/docs`

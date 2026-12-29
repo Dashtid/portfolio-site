@@ -13,7 +13,7 @@ and falls back to a local SQLite file (`./portfolio.db`) when unset.
   command writes `DATABASE_URL` as a Fly secret and configures the
   internal-network DNS name.
 - **Development**: SQLite default — no setup required beyond the first
-  `uvicorn` run, which creates the file and applies migrations.
+  `uvicorn` run, which creates the file and its tables.
 - **Tests**: a separate SQLite database (`./test.db`) defined in
   `backend/tests/conftest.py`. The test conftest also enables SQLite
   foreign-key enforcement so cascade-delete behaviour is covered. Set

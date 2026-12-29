@@ -493,13 +493,14 @@ async def seed_education(session: AsyncSession):
 
 
 async def seed_cv_profile(session: AsyncSession):
-    """Seed the singleton CV profile with the curated prose + public links.
+    """Seed the singleton CV profile with starter prose + public links.
 
-    Prose mirrors the accurate cv/resume.json basics (the hand-curated
-    source). Private contact (email / phone / personnummer) is intentionally
-    left blank — the owner fills those through the admin CV form after deploy,
-    so the real values are never committed to the repo. The admin-only CV
-    export assembles experience / education / skills from their own tables.
+    The prose is a starting text of its own; the hand-curated CV is
+    cv/resume.json. Private contact (email / phone / personnummer) is
+    intentionally left blank — the owner fills those through the admin CV form
+    after deploy, so the real values are never committed to the repo. The
+    admin-only CV export assembles experience / education / skills from their
+    own tables.
     """
     if await _already_seeded(session, CvProfile, "cv_profile"):
         return

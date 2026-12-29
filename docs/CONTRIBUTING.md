@@ -12,12 +12,12 @@ the codebase is set up locally for the author's own reference.
 # the Linux deploy image — don't install from it locally.)
 cd backend
 uv sync --extra dev
-uv run uvicorn app.main:app --reload
+SECRET_KEY=dev-mode-insecure uv run uvicorn app.main:app --reload
 
 # Frontend (separate terminal)
 cd frontend
 npm install
-npm run dev
+VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
 ## Code Style
