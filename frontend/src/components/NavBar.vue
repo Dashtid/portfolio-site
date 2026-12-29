@@ -1,6 +1,8 @@
 <template>
+  <!-- Absolute in print: a fixed box is printed on every sheet, on top of the
+       text. The links and buttons stay off paper. -->
   <nav
-    class="navbar-custom fixed inset-x-0 top-0 z-50 transition-all duration-300"
+    class="navbar-custom fixed inset-x-0 top-0 z-50 transition-all duration-300 print:absolute"
     :class="scrolled ? 'navbar-scrolled' : ''"
     data-testid="navbar"
     role="navigation"
@@ -25,7 +27,7 @@
 
       <!-- Desktop nav — center column of the 3-col grid, truly centered
            regardless of brand or actions width. -->
-      <ul class="hidden items-center justify-self-center gap-1 lg:flex">
+      <ul class="hidden items-center justify-self-center gap-1 lg:flex print:hidden">
         <li v-for="item in navItems" :key="item.href">
           <!-- aria-current is 'location', not 'page'. These are in-page fragment
                links, and on /experience/<id> routeSection() marks 'experience'
@@ -49,7 +51,7 @@
       </ul>
 
       <!-- Right cluster: theme toggle + mobile menu button -->
-      <div class="flex items-center justify-self-end gap-2">
+      <div class="flex items-center justify-self-end gap-2 print:hidden">
         <ThemeToggle />
         <button
           ref="mobileMenuToggle"
@@ -88,7 +90,7 @@
          max-h-0 + overflow-hidden alone left them keyboard-activatable. -->
     <div
       id="navbarNav"
-      class="navbar-collapse mx-6 mt-2 overflow-hidden border-t border-slate-200 transition-[max-height] duration-300 ease-out lg:hidden dark:border-slate-800"
+      class="navbar-collapse mx-6 mt-2 overflow-hidden border-t border-slate-200 transition-[max-height] duration-300 ease-out lg:hidden dark:border-slate-800 print:hidden"
       :class="mobileMenuOpen ? 'show max-h-96' : 'max-h-0 border-transparent'"
       :inert="!mobileMenuOpen"
     >

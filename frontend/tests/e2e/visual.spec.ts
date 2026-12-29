@@ -713,6 +713,80 @@ test.describe('Visual Regression Tests', () => {
       await page.waitForTimeout(300)
       await expect(page).toHaveScreenshot('home-print.png', { fullPage: true })
     })
+
+    // Functional (non-snapshot): what someone gets who prints a page or saves
+    // it as PDF.
+    test('home page on paper: nothing fixed, which every sheet would repeat', async ({ page }) => {
+      await page.goto('/')
+      await waitForStableUI(page)
+      await page.evaluate(() => window.scrollTo(0, 900))
+      await expect(page.locator('[data-testid="back-to-top"]')).toBeVisible()
+      await page.emulateMedia({ media: 'print' })
+      const fixed = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('body *'))
+          .filter(element => element.getClientRects().length > 0)
+          .filter(element => getComputedStyle(element).position === 'fixed')
+          .map(element => element.getAttribute('class'))
+      )
+      expect(fixed).toEqual([])
+    })
+
+    for (const path of ['/', '/experience/fixture-hermes']) {
+      test(`${path} on paper: every part is there without a scroll`, async ({ page }) => {
+        await page.goto(path)
+        await page.waitForSelector('[data-anim="hidden"]', { state: 'attached' })
+        await page.emulateMedia({ media: 'print' })
+        const missing = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('[data-anim]'))
+            .filter(part => getComputedStyle(part).opacity !== '1')
+            .map(part => part.textContent?.trim().slice(0, 40))
+        )
+        expect(missing).toEqual([])
+        // This one waits for a scroll before it loads anything.
+        await expect(page.locator('.github-stats .loading-spinner')).toBeHidden()
+      })
+
+      // Compared element by element, at a width where the rules from lg up
+      // apply and at that of upright A4. A dark rule that reaches paper and
+      // sets one of these properties shows up here by name.
+      test(`${path} on paper: the dark theme prints like the light one`, async ({ page }) => {
+        const looks = async () => {
+          const found: string[] = []
+          for (const width of [1280, 718]) {
+            await page.setViewportSize({ width, height: 900 })
+            const elements = await page.evaluate(() =>
+              Array.from(document.querySelectorAll('body *'))
+                .filter(element => element.getClientRects().length > 0)
+                .map(element => {
+                  const style = getComputedStyle(element)
+                  return [
+                    `${element.tagName} ${element.getAttribute('class') ?? ''}`,
+                    style.color,
+                    style.backgroundColor,
+                    style.backgroundImage,
+                    style.borderTopColor,
+                    style.boxShadow,
+                    style.filter,
+                    style.opacity
+                  ].join(' | ')
+                })
+            )
+            found.push(...elements)
+          }
+          return found
+        }
+        await page.goto(path)
+        await waitForStableUI(page)
+        await page.emulateMedia({ media: 'print' })
+        const light = await looks()
+
+        await page.emulateMedia({ media: 'screen' })
+        await page.locator('[data-testid="theme-toggle"]').click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        await page.emulateMedia({ media: 'print' })
+        expect(await looks()).toEqual(light)
+      })
+    }
   })
 
   test.describe('Reduced Motion', () => {

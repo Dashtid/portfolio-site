@@ -34,8 +34,9 @@
              LIGHT page (no canvas), so v-if="isDark" alone made every
              dark-preference client hydrate against unexpected DOM
              ("Hydration completed but contains mismatches"). The CSS glow
-             above covers first paint either way. -->
-        <CanvasHeroField v-if="heroCanvasReady && isDark" key="dark" />
+             above covers first paint either way. print:hidden because the
+             dark theme stays off paper (tailwind.css). -->
+        <CanvasHeroField v-if="heroCanvasReady && isDark" key="dark" class="print:hidden" />
 
         <div
           class="relative z-[2] mx-auto grid w-full max-w-7xl items-center gap-12 px-6 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12"
@@ -1389,7 +1390,8 @@ watch(
 /* Light-mode signal trace. pathLength="1" on the SVG path
    normalizes the dash math so a 1-unit dash covers the whole trace; the
    draw runs once on load, and each gate node fades in as the trace
-   reaches it (staggered by --node-i). Reduced motion: fully drawn. */
+   reaches it (staggered by --node-i). Fully drawn for reduced motion, and
+   for print, which takes the first frame of an animation. */
 .trace-path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -1453,7 +1455,7 @@ watch(
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media print, (prefers-reduced-motion: reduce) {
   .trace-path {
     animation: none;
     stroke-dashoffset: 0;

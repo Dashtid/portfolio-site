@@ -245,6 +245,36 @@
     background: #fff !important;
     min-height: 0 !important;
   }
+
+  /* App.vue makes #app a flex column, and Chrome prints a flex item at its
+     unbroken height, which can add an empty last sheet. */
+  #app {
+    display: block !important;
+  }
+
+  /* For emulateMedia('print') in the browser tests, which starts transitions;
+     Chrome's own print takes their end. It takes the first frame of an
+     animation, so one that fades something in needs a print rule of its own
+     (.trace-node in HomeView.vue). */
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
+
+  /* Parts that fade in on scroll are printed whether or not the reader has
+     scrolled to them (useIntersectionAnimation). */
+  [data-anim] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* No heading alone at the foot of a sheet. */
+  h2,
+  h3,
+  dt {
+    break-after: avoid;
+  }
 }
 
 /* Pre-mount loading skeleton (index.html). Dev-only in practice: vite-ssg

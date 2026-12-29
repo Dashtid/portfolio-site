@@ -156,9 +156,11 @@ async function show() {
    the map stops glaring white on slate-950 pages. Softened from the
    original invert(0.86)/saturate(0.7)/contrast(0.95) recipe:
    less invert and no contrast crush keep the location pin and the
-   attribution line legible. */
-[data-theme='dark'] .map-iframe {
-  filter: invert(0.8) hue-rotate(180deg) saturate(0.9) brightness(1.05);
+   attribution line legible. Print wears the light theme (tailwind.css). */
+@media not print {
+  [data-theme='dark'] .map-iframe {
+    filter: invert(0.8) hue-rotate(180deg) saturate(0.9) brightness(1.05);
+  }
 }
 
 /* Fallback UI when map cannot be loaded. Uses semantic tokens that

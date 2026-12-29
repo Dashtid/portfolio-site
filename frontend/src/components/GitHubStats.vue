@@ -309,6 +309,14 @@ onUnmounted(() => {
   }
 }
 
+/* The fetch waits until the block is near the viewport, so a page printed
+   before that would say "Loading" on paper. */
+@media print {
+  .loading-spinner {
+    display: none;
+  }
+}
+
 /* Dark mode overrides. Most surfaces swap via semantic tokens or the
    shared Tailwind card recipe; only the brighter error tint and the
    higher-opacity empty-state border need explicit dark treatment. */

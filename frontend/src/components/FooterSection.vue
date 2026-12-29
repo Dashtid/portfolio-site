@@ -1,6 +1,7 @@
 <template>
+  <!-- print:pb-0: the space below the last line can cost a sheet of its own. -->
   <footer
-    class="footer-section border-t border-slate-200 bg-white py-16 text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400"
+    class="footer-section border-t border-slate-200 bg-white py-16 text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 print:pb-0"
   >
     <div
       class="mx-auto flex max-w-7xl flex-col items-center gap-5 px-6 text-center sm:px-8 lg:px-12"

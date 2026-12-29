@@ -22,8 +22,18 @@
    ThemeToggle component on <html>) instead of prefers-color-scheme.
    Without this override, clicking the theme toggle wouldn't flip any
    `dark:bg-slate-900` / `dark:text-slate-300` utilities — only the
-   user's system preference would. */
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+   user's system preference would.
+
+   `not print`, here and on the dark tokens in variables.css: browsers print
+   no backgrounds by default, so the dark theme came out as pale grey text on
+   white paper. Print always wears the light theme. */
+@custom-variant dark {
+  @media not print {
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+      @slot;
+    }
+  }
+}
 
 /* `static` is required: admin scoped styles consume these tokens directly
    via var(--color-slate-*) / var(--radius-*), which Tailwind's scanner

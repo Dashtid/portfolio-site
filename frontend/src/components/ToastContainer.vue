@@ -232,4 +232,11 @@ onMounted(() => {
     opacity: 0;
   }
 }
+
+/* A fixed box is printed on every sheet. */
+@media print {
+  .toast-container {
+    display: none;
+  }
+}
 </style>

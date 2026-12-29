@@ -206,4 +206,11 @@ onUnmounted(() => {
     transform: none;
   }
 }
+
+/* A fixed box is printed on every sheet. */
+@media print {
+  .back-to-top {
+    display: none;
+  }
+}
 </style>
