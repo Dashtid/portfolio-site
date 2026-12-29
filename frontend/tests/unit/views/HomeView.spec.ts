@@ -345,14 +345,14 @@ describe('HomeView', () => {
 
       const lead = wrapper.find('.custom-hero-lead')
       expect(lead.exists()).toBe(true)
-      expect(lead.text()).toContain('Securing regulated medical software')
+      expect(lead.text()).toContain('From the first threat model to vulnerability monitoring')
     })
 
-    it('names the role and employer in the hero lead', async () => {
+    it('names the employer and the city in the hero lead', async () => {
       const wrapper = await createWrapper()
 
       const lead = wrapper.find('.custom-hero-lead').text()
-      expect(lead).toContain('QA/RA & Security Specialist at Hermes Medical Solutions, Stockholm.')
+      expect(lead).toContain('at Hermes Medical Solutions in Stockholm.')
     })
   })
 

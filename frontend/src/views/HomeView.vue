@@ -59,8 +59,8 @@
             <p
               class="custom-hero-lead mt-6 max-w-xl text-balance text-base font-light leading-relaxed text-slate-600 sm:text-lg dark:text-slate-400"
             >
-              Securing regulated medical software from design through market clearance. QA/RA &amp;
-              Security Specialist at Hermes Medical Solutions, Stockholm.
+              From the first threat model to vulnerability monitoring after release, at Hermes
+              Medical Solutions in Stockholm.
             </p>
 
             <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -111,7 +111,7 @@
               fill="none"
               role="presentation"
             >
-              <!-- staircase trace: each gate one step up — design to clearance -->
+              <!-- staircase trace: each gate one step up — design to monitoring -->
               <path
                 class="trace-path"
                 d="M8 330 H74 L138 275 H204 L268 220 H334 L398 165 H464 L512 124"
@@ -141,7 +141,7 @@
                 <g class="trace-node">
                   <circle cx="512" cy="124" r="5" class="node-end" />
                   <text x="518" y="106" text-anchor="end" class="node-label node-label-end">
-                    Clearance
+                    Monitoring
                   </text>
                 </g>
               </g>
@@ -917,16 +917,14 @@
               <p
                 class="text-balance text-lg font-medium leading-relaxed text-slate-800 dark:text-slate-100"
               >
-                Product and application security for regulated medical software. I write the
-                cybersecurity documentation that a medical device has to bring to a regulator.
+                Product and application security for regulated medical software. I turn threat
+                models into security requirements that engineers build into the product.
               </p>
               <p class="mt-5 leading-relaxed">
-                I'm a QA/RA &amp; Security Specialist at Hermes Medical Solutions, where I author
-                the product cybersecurity evidence that goes into regulatory submissions — threat
-                models, security risk assessments and the premarket security documentation itself —
-                inside an ISO 13485 quality system, against IEC 81001-5-1 and FDA premarket
-                cybersecurity requirements (FD&amp;C Act section 524B). The role also covers EU AI
-                Act readiness.
+                My job at Hermes Medical Solutions is product security: threat modeling, security
+                risk assessments, SBOM-based vulnerability monitoring and dynamic security testing.
+                I also write the cybersecurity documentation for FDA premarket submissions (FD&amp;C
+                Act section 524B) and run gap analyses against IEC 81001-5-1.
               </p>
               <div class="mt-6">
                 <p
