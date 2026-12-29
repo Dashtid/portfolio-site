@@ -7,7 +7,7 @@
     "email": "",
     "phone": "",
     "url": "https://dashti.se",
-    "summary": "Security specialist in regulated medical software. Since 2024 I have authored the product cybersecurity evidence inside a medical-device manufacturer's ISO 13485 quality system — threat models, security risk assessments and the premarket security documentation — against FDA premarket cybersecurity requirements (FD&C Act section 524B) and IEC 81001-5-1. The role also covers EU AI Act readiness.",
+    "summary": "Product and application security for regulated medical software. I build and present every product's threat model, turn the results into security requirements that engineers implement, and run the SBOM-based vulnerability analysis. The work also covers the cybersecurity documentation for FDA premarket submissions (FD&C Act section 524B) and gap analyses against IEC 81001-5-1.",
     "focus": "CI/CD security and secure SDLC for regulated software",
     "location": {
       "city": "Stockholm",
@@ -35,12 +35,13 @@
       "startDate": "2024-05",
       "endDate": "",
       "highlights": [
-        "Author product cybersecurity documentation supporting regulatory submissions — threat models, security risk assessments and premarket security evidence — inside an ISO 13485 quality system.",
-        "Build and present every product STRIDE threat model, and translate them into traceable, product-specific security requirements.",
-        "Run gap analyses against IEC 81001-5-1 and FDA premarket cybersecurity requirements (FD&C Act section 524B), and drive the secure-SDLC improvements that come out of them.",
-        "Support vulnerability evaluation through SBOM-driven SCA: generate SBOMs with Syft and complete them by hand from SOUP documentation. Validated Syft and Grype and built ongoing vulnerability monitoring on Grype across our SBOMs, with matching against known-exploited (KEV) lists, then assess every finding and feed the outcomes into risk assessments and post-market monitoring.",
-        "Authored the product's build-time security analyzer ruleset (Roslyn CA rules, warning-level), derived from the threat model so that every enabled rule traces to a modelled threat.",
-        "Introduced black-box dynamic security testing into the product verification approach."
+        "Build and present every product's STRIDE threat model with engineers, product management and QA, and turn the results into traceable security requirements.",
+        "Run software composition analysis (SCA): generate SBOMs with Syft, scan them with Grype, and assess every finding as input to risk assessments and post-market surveillance.",
+        "Built vulnerability monitoring on Grype that runs across multiple SBOMs with known-exploited (KEV) matching.",
+        "Defined the product's static-analysis (SAST) ruleset: selected Roslyn rules, with every enabled rule traced to a threat in the threat model.",
+        "Introduced black-box dynamic security testing (DAST) into product verification.",
+        "Run gap analyses against IEC 81001-5-1 and FDA premarket cybersecurity requirements (FD&C Act section 524B), and work on the secure-SDLC improvements that come out of them.",
+        "Carry out security risk assessments, and write the cybersecurity documentation for FDA premarket submissions."
       ]
     },
     {
