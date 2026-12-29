@@ -979,10 +979,10 @@
                 patients by making sure the software inside their care is secure by design.
               </p>
               <!-- The site as its own work sample. Every claim here is checkable in
-                   the repo README: script-src 'self' CSP, a post-deploy smoke test
-                   that asserts the production security headers, SHA-pinned actions
-                   and checksum-verified scanning. Keep the wording tied to what the
-                   README actually documents. -->
+                   the repo README and docs/ENGINEERING.md: script-src 'self' CSP, a
+                   post-deploy check of the production security headers, SHA-pinned
+                   actions and checksum-verified scanning. Keep the wording tied to
+                   what those two files actually document. -->
               <p
                 class="mt-6 border-t border-slate-200 pt-6 text-sm leading-relaxed dark:border-slate-800"
               >
