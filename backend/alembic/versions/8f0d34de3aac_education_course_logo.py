@@ -6,7 +6,7 @@ leaves logo_url NULL, so the course's card on the home page has no logo, while
 the 2024 course from the same school shows _LOGO, a file the site serves.
 
 Upgrade sets logo_url to _LOGO on that row only while it is NULL, so a logo
-set in /admin stays. An empty table, or one without the row, is left alone,
+set by hand stays. An empty table, or one without the row, is left alone,
 and a re-run changes nothing. seed_data.py gives no education row a logo.
 
 Downgrade sets logo_url back to NULL on that row only while it holds _LOGO.
