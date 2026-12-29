@@ -6,7 +6,7 @@
       id="main-content"
       role="main"
       tabindex="-1"
-      class="flex flex-1 items-center justify-center px-6 pt-20"
+      class="flex flex-1 items-center justify-center px-6 py-24"
     >
       <div class="max-w-xl text-center">
         <p class="font-mono text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">

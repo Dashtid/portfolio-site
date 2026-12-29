@@ -7,7 +7,11 @@
     aria-label="Main navigation"
     @keydown.escape="closeMobileMenu"
   >
-    <div class="mx-auto grid max-w-7xl grid-cols-3 items-center gap-4 px-6 sm:px-8 lg:px-12">
+    <!-- Two columns below lg, three from lg up: the link list is not laid out
+         below lg, so in three the right cluster would take the middle one. -->
+    <div
+      class="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-6 sm:px-8 lg:grid-cols-3 lg:px-12"
+    >
       <a
         aria-label="David Dashti - Home"
         class="navbar-brand justify-self-start"

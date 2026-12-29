@@ -13,7 +13,7 @@
            is never flat black before hydration). -->
       <section
         id="hero"
-        class="hero-section relative flex min-h-screen items-center overflow-hidden bg-white pb-24 pt-20 dark:bg-slate-950"
+        class="hero-section relative flex min-h-screen items-center overflow-hidden bg-white py-24 dark:bg-slate-950"
       >
         <!-- Light: dot grid, radially masked so it reads as paper, not
              wallpaper. Pure CSS — no JS required for first paint. -->
@@ -436,7 +436,7 @@
                   />
                   <div class="min-w-0 flex-1">
                     <h3
-                      class="education-institution text-lg font-semibold text-slate-900 dark:text-white"
+                      class="education-institution wrap-anywhere text-lg font-semibold text-slate-900 dark:text-white"
                     >
                       {{ edu.institution }}
                     </h3>

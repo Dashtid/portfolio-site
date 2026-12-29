@@ -152,6 +152,47 @@ test.describe('Home Page', () => {
 
       await expect(page.locator('h1')).toBeVisible()
     })
+
+    // The widths stand on both sides of lg (1024px), where the header's grid
+    // changes, down to the narrowest phone.
+    for (const width of [320, 375, 768, 1023, 1024, 1920]) {
+      test(`header at ${width}px: the name on one line, the buttons at the right edge`, async ({
+        page
+      }) => {
+        await page.setViewportSize({ width, height: 800 })
+        const layout = await page.locator('nav.navbar-custom').evaluate(nav => {
+          const row = nav.querySelector('.grid') as HTMLElement
+          const name = document.createRange()
+          name.selectNodeContents(row.querySelector('.navbar-brand') as HTMLElement)
+          const buttons = (row.lastElementChild as HTMLElement).getBoundingClientRect()
+          const edge =
+            row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight)
+          return {
+            nameLines: new Set([...name.getClientRects()].map(rect => Math.round(rect.top))).size,
+            buttonsToEdge: Math.round(edge - buttons.right)
+          }
+        })
+        expect(layout).toEqual({ nameLines: 1, buttonsToEdge: 0 })
+      })
+    }
+
+    // These two pages center their text in the height of the screen. On a phone
+    // on its side the text is higher than that, so it starts at the top
+    // padding, which has to clear the fixed header.
+    for (const path of ['/', '/404']) {
+      test(`${path} on a low screen: the first line starts below the header`, async ({ page }) => {
+        await page.setViewportSize({ width: 667, height: 375 })
+        await page.goto(path)
+        const gap = await page
+          .locator('main p')
+          .first()
+          .evaluate(line => {
+            const header = document.querySelector('nav.navbar-custom') as HTMLElement
+            return line.getBoundingClientRect().top - header.getBoundingClientRect().bottom
+          })
+        expect(gap).toBeGreaterThanOrEqual(0)
+      })
+    }
   })
 
   test.describe('Hydration', () => {

@@ -467,6 +467,28 @@ test.describe('Visual Regression Tests', () => {
       await page.waitForTimeout(500)
       await expect(page).toHaveScreenshot('home-desktop.png', { fullPage: true })
     })
+
+    // Functional (non-snapshot): beside a logo, a one-word name is wider than
+    // the text column of a card at 320px. It breaks instead of widening the
+    // page, which would then scroll sideways (WCAG 1.4.10 Reflow).
+    test('a long name in a card keeps the page at 320px', async ({ page }) => {
+      await page.route('**/api/v1/education', route =>
+        route.fulfill({
+          json: [
+            {
+              ...FIXTURE_EDUCATION[1],
+              institution: 'Företagsuniversitetet',
+              logo_url: '/images/foretagsuniversitet.png'
+            }
+          ]
+        })
+      )
+      await page.setViewportSize({ width: 320, height: 700 })
+      await page.goto('/')
+      await expect(page.locator('.education-institution')).toHaveText('Företagsuniversitetet')
+      await expect(page.locator('.education-card img')).toBeAttached()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    })
   })
 
   test.describe('Component States', () => {
