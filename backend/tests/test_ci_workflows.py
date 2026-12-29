@@ -510,6 +510,19 @@ def test_every_artifact_upload_sets_its_retention_and_lighthouse_uploads_none() 
     assert lighthouse["with"]["temporaryPublicStorage"] is True
 
 
+def test_an_upload_from_a_hidden_folder_includes_hidden_files() -> None:
+    # upload-artifact leaves out what lies in a folder whose name starts with a
+    # dot. Without the setting it warns, uploads nothing, and the step passes.
+    hidden = {
+        step["with"]["name"]: step["with"].get("include-hidden-files")
+        for job in _all_jobs().values()
+        for step in _uses(job, "actions/upload-artifact")
+        if re.search(r"(?:^|/)\.\w", step["with"]["path"], re.MULTILINE)
+    }
+    assert {"frontend-coverage", "playwright-report", "playwright-videos"} <= set(hidden)
+    assert [name for name, included in hidden.items() if included is not True] == []
+
+
 def test_lighthouse_gives_chrome_its_flags_as_one_string() -> None:
     # LHCI appends " --headless=new" to chromeFlags with +=, so an array is
     # joined with commas. Lighthouse reads switches joined by a comma as one
