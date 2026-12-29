@@ -8,13 +8,15 @@
     @keydown.escape="closeMobileMenu"
   >
     <!-- Two columns below lg, three from lg up: the link list is not laid out
-         below lg, so in three the right cluster would take the middle one. -->
+         below lg, so in three the right cluster would take the middle one.
+         minmax(0, 1fr): on a zoomed phone the name gives way, not the buttons.
+         Below 194px the longer of its words has no room beside them. -->
     <div
-      class="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-6 sm:px-8 lg:grid-cols-3 lg:px-12"
+      class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 sm:px-8 lg:grid-cols-3 lg:px-12"
     >
       <a
         aria-label="David Dashti - Home"
-        class="navbar-brand justify-self-start"
+        class="navbar-brand justify-self-start max-[194px]:invisible"
         href="#hero"
         @click.prevent="scrollToSection('hero')"
       >
@@ -481,6 +483,15 @@ onUnmounted(() => {
 
   .nav-link.active {
     background: var(--color-primary-alpha-10);
+  }
+}
+
+/* A screen lower than the open menu, such as a small phone on its side: the
+   menu scrolls, so that its last links can be reached. */
+@media (max-height: 24rem) {
+  .navbar-collapse.show {
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
   }
 }
 

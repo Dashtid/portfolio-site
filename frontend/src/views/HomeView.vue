@@ -435,8 +435,12 @@
                     loading="lazy"
                   />
                   <div class="min-w-0 flex-1">
+                    <!-- Below 323px the longest one-word name we have
+                         (Företagsuniversitetet) is wider than its card, and the
+                         page would scroll sideways: only there may a name break
+                         anywhere. -->
                     <h3
-                      class="education-institution wrap-anywhere text-lg font-semibold text-slate-900 dark:text-white"
+                      class="education-institution text-lg font-semibold text-slate-900 max-[323px]:wrap-anywhere dark:text-white"
                     >
                       {{ edu.institution }}
                     </h3>

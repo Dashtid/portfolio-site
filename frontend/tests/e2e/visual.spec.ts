@@ -469,26 +469,43 @@ test.describe('Visual Regression Tests', () => {
     })
 
     // Functional (non-snapshot): beside a logo, a one-word name is wider than
-    // the text column of a card at 320px. It breaks instead of widening the
-    // page, which would then scroll sideways (WCAG 1.4.10 Reflow).
-    test('a long name in a card keeps the page at 320px', async ({ page }) => {
-      await page.route('**/api/v1/education', route =>
-        route.fulfill({
-          json: [
-            {
-              ...FIXTURE_EDUCATION[1],
-              institution: 'Företagsuniversitetet',
-              logo_url: '/images/foretagsuniversitet.png'
-            }
-          ]
+    // its card at 320px. It breaks there instead of widening the page, which
+    // would then scroll sideways (WCAG 1.4.10 Reflow); where the card holds it,
+    // it stands whole.
+    for (const [width, lines] of [
+      [320, 2],
+      [344, 1]
+    ]) {
+      test(`a long name in a card at ${width}px: lines and page width`, async ({ page }) => {
+        await page.route('**/api/v1/education', route =>
+          route.fulfill({
+            json: [
+              {
+                ...FIXTURE_EDUCATION[1],
+                institution: 'Företagsuniversitetet',
+                logo_url: '/images/foretagsuniversitet.png'
+              }
+            ]
+          })
+        )
+        await page.setViewportSize({ width, height: 700 })
+        await page.goto('/')
+        // The picture first: the built-in cards, which stand here until the
+        // answer is in, have none.
+        await expect(page.locator('.education-card img')).toBeAttached()
+        const name = page.locator('.education-institution')
+        await expect(name).toHaveText('Företagsuniversitetet')
+        const layout = await name.evaluate(heading => {
+          const text = document.createRange()
+          text.selectNodeContents(heading)
+          return {
+            lines: new Set([...text.getClientRects()].map(rect => Math.round(rect.top))).size,
+            page: document.documentElement.scrollWidth
+          }
         })
-      )
-      await page.setViewportSize({ width: 320, height: 700 })
-      await page.goto('/')
-      await expect(page.locator('.education-institution')).toHaveText('Företagsuniversitetet')
-      await expect(page.locator('.education-card img')).toBeAttached()
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-    })
+        expect(layout).toEqual({ lines, page: width })
+      })
+    }
   })
 
   test.describe('Component States', () => {

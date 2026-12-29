@@ -176,9 +176,48 @@ test.describe('Home Page', () => {
       })
     }
 
-    // These two pages center their text in the height of the screen. On a phone
-    // on its side the text is higher than that, so it starts at the top
-    // padding, which has to clear the fixed header.
+    // Phones zoomed to 200%: one of 320px lays the page out at 160px, one of
+    // 390px at 195px. The name gives way there, not the buttons.
+    for (const [width, shown] of [
+      [160, false],
+      [195, true]
+    ] as const) {
+      test(`header at ${width}px: both buttons on the screen, the name not under them`, async ({
+        page
+      }) => {
+        await page.setViewportSize({ width, height: 284 })
+        for (const button of ['theme-toggle', 'mobile-menu-toggle']) {
+          await expect(page.locator(`[data-testid="${button}"]`)).toBeInViewport({ ratio: 0.9 })
+        }
+        await expect(page.locator('.navbar-brand')).toBeVisible({ visible: shown })
+        const room = await page.locator('nav.navbar-custom').evaluate(nav => {
+          const name = document.createRange()
+          name.selectNodeContents(nav.querySelector('.navbar-brand') as HTMLElement)
+          const buttons = nav.querySelector('.grid')?.lastElementChild as HTMLElement
+          return buttons.getBoundingClientRect().left - name.getBoundingClientRect().right
+        })
+        if (shown) expect(room).toBeGreaterThanOrEqual(0)
+      })
+    }
+
+    // A small phone on its side: the open menu is higher than the screen.
+    test('menu on a low screen: its last link can be pressed', async ({ page }) => {
+      await page.setViewportSize({ width: 568, height: 320 })
+      const menu = page.locator('#navbarNav')
+      await page.locator('[data-testid="mobile-menu-toggle"]').click()
+      await expect(menu).toHaveClass(/\bshow\b/)
+      // Fully open first: while its height grows, the browser can still scroll
+      // the menu for the click below, which no visitor can.
+      await menu.evaluate(async element => {
+        await Promise.all(element.getAnimations().map(animation => animation.finished))
+      })
+      await page.locator('[data-testid="nav-link-about-mobile"]').click({ timeout: 5000 })
+      await expect(menu).not.toHaveClass(/\bshow\b/)
+    })
+
+    // These two pages center their text in the height that is left free. On a
+    // phone on its side none is, so the text starts at the top padding, which
+    // has to clear the fixed header.
     for (const path of ['/', '/404']) {
       test(`${path} on a low screen: the first line starts below the header`, async ({ page }) => {
         await page.setViewportSize({ width: 667, height: 375 })
