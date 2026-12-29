@@ -5,10 +5,8 @@ import path from 'node:path'
 /**
  * /.well-known/gpc.json states that the site honours Global Privacy Control:
  * a JSON object whose gpc member is true and whose lastUpdate is the date of
- * the statement, an RFC 3339 full-date. The service worker's navigation
- * fallback skips paths that end in a file extension, and no header rule in
- * vercel.json sets this file's Content-Type, so it is served as the JSON its
- * extension names.
+ * the statement, an RFC 3339 full-date. No header rule in vercel.json sets
+ * this file's Content-Type, so it is served as the JSON its extension names.
  */
 
 const FILE = path.resolve(__dirname, '../../public/.well-known/gpc.json')

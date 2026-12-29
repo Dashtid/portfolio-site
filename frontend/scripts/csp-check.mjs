@@ -65,8 +65,8 @@ const TYPES = {
 // LOOKUP KEY into this map — no filesystem path is derived from user input
 // at all, so a traversal has nothing to traverse (this replaces a
 // resolve-and-check guard that was both weaker and opaque to CodeQL's
-// js/path-injection model). Unknown routes fall back to index.html, which
-// is what the SPA serves for them in production anyway.
+// js/path-injection model). Unknown routes get 404.html, as vercel.json
+// answers them in production.
 const FILES = new Map()
 const indexDist = dir => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -76,7 +76,7 @@ const indexDist = dir => {
   }
 }
 indexDist(DIST)
-const INDEX_HTML = FILES.get('/index.html')
+const NOT_FOUND_HTML = FILES.get('/404.html')
 
 const server = http.createServer((req, res) => {
   let rel
@@ -89,7 +89,7 @@ const server = http.createServer((req, res) => {
     FILES.get(rel) ??
     FILES.get(`${rel}.html`) ??
     FILES.get(`${rel.replace(/\/+$/, '')}/index.html`) ??
-    INDEX_HTML
+    NOT_FOUND_HTML
   const ext = path.extname(file)
   // On every response, as vercel.json's "/(.*)" rule sends it: a worker runs
   // under the policy served with its own script.
@@ -272,8 +272,9 @@ check(
 // worker-src admits /sw.js or that the worker runs under the policy served
 // with it. A refused registration changes nothing on the page itself:
 // register() rejects, the precache stays empty and offline support is gone.
-// Under the worker, a precached page must come from the precache, and the
-// denylisted paths must reach the network.
+// Under the worker, a precached page must come from the precache, behind a
+// query string too, and every other address must reach the network: a page
+// answered with another page's markup logs a hydration mismatch.
 const swContext = await browser.newContext({
   viewport: { width: 1280, height: 900 },
   serviceWorkers: 'allow'
@@ -331,12 +332,12 @@ const answeredBy = async route => {
     return `failed: ${String(error).split('\n')[0]}`
   }
 }
-for (const route of ['/', '/colophon', '/privacy', '/writing']) {
+for (const route of ['/', '/?from=mail', '/colophon', '/privacy', '/writing']) {
   const by = await answeredBy(route)
   check(`service worker: ${route} answered from the precache`, by === 'worker', by)
 }
 const experienceRoute = routes.find(route => route.startsWith('/experience/'))
-for (const route of ['/admin', ...(experienceRoute ? [experienceRoute] : [])]) {
+for (const route of ['/admin', '/no-such-page', ...(experienceRoute ? [experienceRoute] : [])]) {
   const by = await answeredBy(route)
   check(`service worker: ${route} left to the network`, by === 'network', by)
 }

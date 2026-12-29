@@ -369,7 +369,7 @@ export default defineConfig({
           // The 8 prerendered experience pages were ~248KB of
           // precache whose revision hashes churn every deploy — returning
           // visitors re-downloaded all of them each time. Their navigations
-          // are left to the network (see navigateFallbackDenylist below), so
+          // are left to the network (see navigateFallback below), so
           // opening one directly while offline shows the browser's offline
           // page. An in-app navigation to one is a client route change: the
           // (still-precached) ExperienceDetail chunk renders either api-cache
@@ -381,7 +381,7 @@ export default defineConfig({
           '**/experience/*.html',
           // The bare /admin shell (emitted in onFinished): pointless weight
           // in every public visitor's precache, and admin must always hit
-          // the network anyway (see navigateFallbackDenylist below).
+          // the network anyway (see navigateFallback below).
           '**/admin.html',
           // Non-Latin Geist/Geist Mono subsets the browser never requests
           // on an English-only site; the font-cache runtime rule would
@@ -394,24 +394,17 @@ export default defineConfig({
         ],
         // Backstop against a single chunk bloating the precache
         maximumFileSizeToCacheInBytes: 1024 * 1024,
-        // Navigations to real files (writing/rss.xml, images) must hit the
-        // network, not the SPA shell — without this denylist an
-        // offline-capable SW could answer a click on such a link with
-        // index.html. Extension-suffixed paths are never SPA routes here.
-        // /cv is denylisted too: the route was removed, so a returning
-        // visitor's SW must let /cv reach the Vercel edge 301 (-> home)
-        // instead of serving the cached shell, which would client-side 404
-        // on the removed route.
-        // /admin is denylisted so the SW never answers an admin navigation
-        // with the precached homepage shell — it must reach the Vercel edge,
-        // which rewrites /admin/* to the bare admin.html (empty app div, no
-        // hydration mismatch, no homepage flash).
-        // /experience/ is denylisted because its pages are not precached
-        // (globIgnores above): the fallback would answer them, online as well
-        // as offline, with index.html, the homepage's prerendered markup — a
-        // homepage flash, a hydration mismatch and the page's own baked state
-        // unused. The network serves each its own prerendered page.
-        navigateFallbackDenylist: [/\/[^/]+\.[a-z0-9]+$/i, /^\/cv$/, /^\/admin/, /^\/experience\//],
+        // A stored page is the same page behind any query string, and other
+        // sites add theirs to a link. The default ignores utm_* and fbclid.
+        ignoreURLParametersMatching: [/./],
+        // No fallback: the network answers an address that the precache does
+        // not hold, so a returning visitor gets what everyone gets. That is the
+        // edge's redirect for /cv, the bare shell for /admin, an experience
+        // page's own prerendered markup, the not-found page for a dead link.
+        // The plugin's default answers them all with index.html: the homepage
+        // flashed up, hydration patched its markup into the other page, and
+        // on a dead link the first line ended up under the header.
+        navigateFallback: null,
         // Runtime caching strategies
         runtimeCaching: [
           {
