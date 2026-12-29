@@ -57,7 +57,7 @@ async def seed_companies(session: AsyncSession):
             "name": "Hermes Medical Solutions",
             "title": "QA/RA & Security Specialist",
             # Renders on the public homepage.
-            "description": "Product security for regulated medical software: threat modeling, FDA premarket security documentation, IEC 81001-5-1 secure-lifecycle work, SBOM and vulnerability management — alongside QA/RA work on V&V and regulatory submissions.",
+            "description": "Product security for regulated medical software: threat modeling, security requirements, SBOM-based vulnerability monitoring, dynamic security testing, IEC 81001-5-1 secure-lifecycle work and FDA premarket security documentation.",
             "location": "Stockholm, Sweden",
             "start_date": datetime(2024, 5, 1),
             "end_date": None,

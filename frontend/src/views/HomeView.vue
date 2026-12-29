@@ -287,10 +287,9 @@
                 <p
                   class="company-description mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
                 >
-                  Product security for regulated medical software: threat modeling, FDA premarket
-                  security documentation, IEC 81001-5-1 secure-lifecycle work, SBOM and
-                  vulnerability management — alongside QA/RA work on V&amp;V and regulatory
-                  submissions.
+                  Product security for regulated medical software: threat modeling, security
+                  requirements, SBOM-based vulnerability monitoring, dynamic security testing, IEC
+                  81001-5-1 secure-lifecycle work and FDA premarket security documentation.
                 </p>
               </article>
               <article

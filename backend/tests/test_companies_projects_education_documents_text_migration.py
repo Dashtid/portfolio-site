@@ -277,9 +277,12 @@ class TestTextRowsMigration:
         assert _snapshot(engine) == upgraded
 
     def test_new_companies_projects_and_education_values_are_the_seed_values(self):
-        """A seeded database and an upgraded one end up with the same text."""
+        """A seeded database and an upgraded one end up with the same text. 9919bef2d2d8
+        replaces one company's description again, and its test compares that one."""
         seed = (_BACKEND / "app" / "seed_data.py").read_text(encoding="utf-8")
-        for mapping in (_migration._COMPANY_DESCRIPTIONS, _migration._PROJECT_DESCRIPTIONS):
+        companies = dict(_migration._COMPANY_DESCRIPTIONS)
+        del companies["Hermes Medical Solutions"]
+        for mapping in (companies, _migration._PROJECT_DESCRIPTIONS):
             for _old_value, new_value in mapping.values():
                 assert f'"description": "{new_value}"' in seed
         for location in _migration._EDUCATION_LOCATIONS.values():
